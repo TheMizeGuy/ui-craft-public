@@ -89,7 +89,7 @@ const sources = [
   ...walk(join(root, 'agents'), (n) => n.endsWith('.md')),
   ...walk(join(root, 'skills'), (n) => n.endsWith('.md')),
   ...walk(REFERENCE_ROOT, (n) => n.endsWith('.md')),
-  ...['README.md', 'ARCHITECTURE.md', 'USAGE.md', 'CLAUDE.md', join('ci', 'README.md')]
+  ...['README.md', 'ARCHITECTURE.md', 'USAGE.md', 'AGENTS.md', 'CLAUDE.md', join('ci', 'README.md')]
     .map((p) => join(root, p))
     .filter((p) => existsSync(p)),
   ...walk(join(root, 'tests'), (n) => n === 'README.md'),
