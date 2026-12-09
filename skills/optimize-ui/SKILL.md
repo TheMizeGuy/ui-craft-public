@@ -1,7 +1,7 @@
 ---
 name: optimize-ui
 description: |-
-  Use this skill when the user asks to optimize UI performance: Core Web Vitals (LCP, INP, CLS), bundle size, rendering performance, runtime smoothness, font loading, image optimization, or framework-specific patterns (React compiler, RSC, Suspense, hydration; SwiftUI/Compose re-render stability). Triggers: "optimize my UI", "make the page faster", "fix LCP", "reduce bundle size", "optimize for Core Web Vitals", "UI performance audit", "speed up the page", "reduce CLS", "fix INP", "the UI feels janky", "dropped frames". Dispatches the ui-craft:ui-perf-engineer agent, which measures first (Lighthouse / tsc / bundle analysis if available), then produces severity-tagged findings with estimated metric impact and concrete code fixes.
+  Audit and optimize UI performance (Core Web Vitals LCP/INP/CLS, bundle size, fonts, images, rendering, React/RSC/hydration, or native SwiftUI/Compose scroll jank). Dispatches ui-craft:ui-perf-engineer to measure first and produce metric-impacted fixes.
 argument-hint: '[path | file | directory | url | "staged" | "diff" | "pr" | "all"]'
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent
 ---

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3 — 2026-12-09
+
+Unhobbling pass over always-loaded skill and agent frontmatter listings.
+
+- **Listings.** Tightened all four skill descriptions and all ten agent descriptions, dropping repetitive trigger-phrase enumerations while preserving every routing boundary, tool grant, and mode distinction. Always-loaded description text drops 62% (9,670 B to 3,700 B; skills 3,767 B to 1,202 B, agents 5,903 B to 2,498 B). Agent bodies, references, scanner rules, and corpus labels are unchanged.
+
 ## 0.7.2 — 2026-11-17
 
 The seven specialists that drive a browser could open one and had no way to close

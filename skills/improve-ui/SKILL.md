@@ -1,7 +1,7 @@
 ---
 name: improve-ui
 description: |-
-  Use this skill when the user wants the full UI treatment: a comprehensive multi-specialist pass covering visual + usability/flow + accessibility + responsive + motion + performance + type safety + anti-AI aesthetics in one review, plus (for improvement asks) a prioritized fix plan. Triggers: "improve this UI", "make this UI better", "make this god tier", "polish these components", "refactor the UI", "level up the design", "make this look like a human team built it", "full UI pass", "comprehensive UI review", "thorough UI audit", "improve the whole interface". Dispatches the team lead (the `ui-team-lead` body, run as a general-purpose subagent), which coordinates every applicable specialist in parallel plus a dedicated verifier, deduplicates findings, and produces a unified per-dimension-verdict report ordered by impact. This is the heavy-hitter, and the only skill that writes the CI verdict artifact.
+  Full multi-specialist UI pass covering visual/usability, anti-AI aesthetics, accessibility, responsive, motion, performance, and TypeScript, plus a prioritized fix plan. Dispatches ui-team-lead (inlined as general-purpose) with applicable specialists and ui-verifier last; the only skill that writes the CI verdict artifact.
 argument-hint: '[path | file | directory | url | screenshot | "staged" | "diff" | "pr" | "all"]'
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent, Artifact
 ---

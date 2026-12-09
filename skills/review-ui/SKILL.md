@@ -1,7 +1,7 @@
 ---
 name: review-ui
 description: |-
-  Use this skill when the user asks to review any UI for quality: visual defects, alignment, spacing, typography, color, responsiveness, motion, accessibility, task flow, and AI-generated aesthetic tells. Works across web, iOS, Android, desktop, live URLs, and screenshots. Triggers: "review this UI", "check the UI quality", "review my screen", "is this UI good quality", "check alignment", "review the design", "audit this interface", "does this screen look right", "does this look AI-generated?", "is this accessible?", "can a user actually finish this flow?", "find UI problems", "review-ui". Standard mode dispatches 3-5 specialists chosen by scope and platform, then merges findings with inline verifier rules. For maximum coverage (all 7 dimensions + verifier + CI artifact), use improve-ui.
+  Review any UI (web, iOS, Android, desktop, URL, or screenshot) for visual quality, usability/flow, responsive layout, motion, accessibility, and AI-default tells. Adaptively dispatches 3-5 specialists and merges with inline verifier rules; use improve-ui for all 7 dimensions plus dedicated verifier and CI artifact.
 argument-hint: '[path | file | directory | url | screenshot | "diff" | "staged" | "pr" | "all"]'
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent, Artifact
 ---

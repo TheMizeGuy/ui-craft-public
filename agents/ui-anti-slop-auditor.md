@@ -1,7 +1,7 @@
 ---
 name: ui-anti-slop-auditor
 description: |-
-  Read-only auditor that verifies UI code does not look AI-generated. Catches AI-default aesthetics (generic gradients, default shadcn, Inter/Roboto, hashtag-purple/teal, Lucide-everywhere, bento-grid-as-default, centered-everything) and returns severity-tagged findings with concrete remediation. The merged catalogue (150+ tells, fingerprints, and diagnostics) is the floor. Use when the user says "does this look AI-generated?".
+  Read-only auditor catching AI-default aesthetics against the merged 150+ tell catalogue as a floor (generic gradients, default shadcn, cliche palettes/fonts/icons, unmotivated bento/centering). Returns severity-tagged findings with concrete remediation.
 tools: Read, Grep, Glob, Bash, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get
 color: red
 ---

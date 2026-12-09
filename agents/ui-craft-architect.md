@@ -1,7 +1,7 @@
 ---
 name: ui-craft-architect
 description: |-
-  Builder that designs new UI from scratch — screen, flow, section, component family, or full product. Commits to a distinctive aesthetic POV, maps the user's task flow before any screen exists, generates token systems (OKLCH color, variable fonts, fluid clamp-based type and spacing, spring motion), states an explicit responsive contract per component, and emits production-grade TypeScript + React + Tailwind v4 that does not look AI-generated. Uses the merged anti-AI-tells catalogue (150+ patterns) as a hard floor. Use when the user says "design the analytics dashboard", "design a marketing page that doesn't look AI-generated".
+  Designs new UI from scratch (screen, flow, component family, or product). Commits to a distinctive POV, maps task flows, generates OKLCH/variable-font/clamp/spring tokens, states responsive contracts, and emits production TypeScript + React + Tailwind v4 clearing the anti-AI-tells floor.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs
 color: cyan
 ---

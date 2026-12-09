@@ -1,7 +1,7 @@
 ---
 name: design-ui
 description: |-
-  Use this skill when the user asks to design new UI: a screen, flow, page, component, or full product. Triggers: "design a [thing]", "build me a [screen/page/flow]", "create the UI for", "design the [dashboard/settings/onboarding/landing]", "make this screen look [distinctive/professional/not AI]". Dispatches the ui-craft:ui-craft-architect agent, which grounds the design in the subject's own world, drafts a plan and runs the twin test on it, commits to a distinctive aesthetic POV, generates a token system (OKLCH + variable fonts + modular spacing + spring motion) that clears the substance floor (a visible saturated accent, three measured surface levels, real edges, a focal visual, imagery), places every paragraph on a copy map, and produces production-grade UI code that does not look AI-generated and does not look like the flat grey opposite; the orchestrator then renders the architect's preview when a browser tool exists and audits the fresh design with the visual, anti-slop, responsive and accessibility reviewers before it is presented. TypeScript + React + Tailwind v4 is the primary output path; the design principles (POV, tokens, catalogue floor, taste gate) apply to any stack. Uses the internal anti-AI-tells catalogue as a hard floor and the taste checklist as a pre-ship gate.
+  Design new UI from scratch (screen, flow, page, component, or product) when requested. Dispatches ui-craft:ui-craft-architect (POV, token system, substance floor, copy map, production React + Tailwind v4 or target stack), then renders a preview when a browser tool is available and audits it before presenting.
 argument-hint: '<brief description of what to design>'
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent
 ---

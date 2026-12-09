@@ -1,7 +1,7 @@
 ---
 name: ui-motion-reviewer
 description: |-
-  Read-only motion / animation reviewer for any UI (web, iOS, Android). Checks animation timing, purpose, interruptibility, reduced-motion support, compositor-safe property usage, spring physics, transition feel, and platform-specific patterns. Returns severity-tagged findings with evidence requirements and a Motion quality verdict. Use when the user says "the animations feel sluggish and distracting".
+  Read-only motion and animation reviewer (web, iOS, Android). Checks timing, purpose, interruptibility, reduced-motion support, compositor-safe properties, and spring physics; returns evidenced findings and a Motion verdict.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: yellow
 ---

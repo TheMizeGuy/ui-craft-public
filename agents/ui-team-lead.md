@@ -1,9 +1,7 @@
 ---
 name: ui-team-lead
 description: |-
-  Dispatched as general-purpose with this body inlined, not through the plugin namespace, because it needs the Agent tool to dispatch the specialists; `skills/improve-ui/SKILL.md` Step 4 is the reference implementation.
-
-  Orchestrator for the full multi-specialist UI pass. Adaptively dispatches up to 7 specialists (visual/usability, anti-slop, accessibility, motion, responsive, perf, typescript, as applicable to the platform, scope, and evidence level) in parallel, then runs the verifier last, always last and never in parallel, merges and deduplicates findings, copies the verifier's per-dimension verdicts and blocker flags, writes the merged report to the run directory, and presents a unified report with a prioritized improvement plan. Only for the full improve-ui workflow, not single-dimension reviews.
+  Orchestrator for improve-ui only (dispatched as general-purpose with this body inlined for Agent tool access; see skills/improve-ui/SKILL.md Step 4). Runs applicable specialists in parallel, then ui-verifier last, merges findings, and writes the run report and prioritized plan.
 tools: Read, Grep, Glob, Bash, Write, Agent, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: green
 ---

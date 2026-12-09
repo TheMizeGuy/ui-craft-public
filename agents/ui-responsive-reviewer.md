@@ -1,7 +1,7 @@
 ---
 name: ui-responsive-reviewer
 description: |-
-  Read-only responsive / cross-viewport reviewer for any UI (web, iOS, Android, desktop). Classifies the sizing strategy (fluid, intrinsic, container-driven, or fixed) before hunting failures, then checks viewport matrices, overflow, clipping, safe areas, zoom reflow, orientation, adaptive postures, awkward reflow, dead space, and container behavior. Returns severity-tagged viewport findings grouped by failure family. Use when the user says "will this look ok on phones?", "something clips at tablet size", "it does not scale to my display".
+  Read-only responsive/cross-viewport reviewer (web, iOS, Android, desktop). Classifies sizing strategy first, then checks viewport matrices, overflow, clipping, safe areas, zoom reflow, orientation, adaptive postures, and container behavior.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: cyan
 ---

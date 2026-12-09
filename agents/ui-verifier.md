@@ -1,7 +1,7 @@
 ---
 name: ui-verifier
 description: |-
-  Verification pass that runs AFTER specialist reviews. Checks evidence sufficiency for every finding, removes false positives, downgrades weak claims, deduplicates cross-dimension findings, enforces the four-class confidence enum, sets the four blocker flags, and emits one canonical verdict token per dimension -- the quality gate between specialist output and the final report; in finish mode, scores applied fixes and returns one of four dispositions. Use when verifying specialist findings before the final report (always after the specialists), or in FINISH MODE once picked fixes are applied.
+  Post-specialist verification gate (always runs after specialists, never in parallel). Audits evidence sufficiency, drops false positives, deduplicates, assigns confidence classes, blocker flags, and per-dimension verdicts; in finish mode, scores applied fixes.
 tools: Read, Grep, Glob, Bash, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: yellow
 ---

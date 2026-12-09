@@ -1,7 +1,7 @@
 ---
 name: ui-typescript-engineer
 description: |-
-  Read-only TypeScript 6/7 strictness + component-typing reviewer for UI code. Reviews prop types, state management, branded primitives, discriminated unions, exhaustiveness, strict-mode, and component API design: the TS quality layer, not the visual layer. Runs the TypeScript 7 type gate + eslint/biome (falling back to the TS6 compiler where TS7 is not installed). Use when the user says "check the type safety of these components".
+  Read-only TypeScript 6/7 component-typing reviewer (prop types, state, branded primitives, discriminated unions, exhaustiveness, strictness, API design). Runs TS7 type gate + eslint/biome (falling back to TS6).
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs
 color: magenta
 ---
