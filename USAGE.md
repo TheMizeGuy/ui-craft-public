@@ -20,7 +20,8 @@ agent/reference file map, see [`README.md`](README.md) and [`ARCHITECTURE.md`](A
    files. Pass a path, a screenshot, `staged`, `pr`, or `all` to target something else.
 4. **What to expect**: every dispatched agent runs on the model the session chooses and never
    modifies files itself; the invoking session applies findings or
-   generated code only after you explicitly approve. The exception to read-only is the plugin's own state, all of it under
+   generated code only after you explicitly approve (asking `design-ui` to build, apply or ship
+   the design is that approval). The exception to read-only is the plugin's own state, all of it under
    `.claude/ui-craft/` in the reviewed repo and all of it announced in one line: the three review
    skills write `last-review.json` on every run without asking (it is what makes the second
    run a delta instead of a cold re-listing), `review-ui` and `improve-ui` also write the run's
@@ -175,7 +176,8 @@ Apply this design to the project? Options:
 Applying also writes design/POV.md and design/notes.md, the record the next pass starts from; say "no design notes" to leave them out.
 ```
 
-Nothing outside `.claude/ui-craft/` is written until you pick one; the orchestrating session
+Nothing outside `.claude/ui-craft/` is written until you pick one. A request that already asked
+for the design to be built, applied or shipped skips the prompt. The orchestrating session
 applies the files itself with `Edit`/`Write`, and the architect agent writes only its scanner
 drafts, into the run directory. After applying, the skill runs the typecheck gate, lint, and (on
 Tailwind v4) an `@theme` token resolution check on the paths it touched, then reports any

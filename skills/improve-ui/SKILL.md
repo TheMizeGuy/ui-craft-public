@@ -181,7 +181,8 @@ TASK:
    not "none", open with the delta section (see DELTA SEMANTICS below) before the verdict table.
 9. Write the merged report to <RUN DIRECTORY>/merged-report.md before returning, and return
    its absolute path as the first line of your final message. Subagent final messages
-   truncate; the file is the deliverable, the message is the pointer.
+   truncate, so the next step reads the report from that file; the harness note against
+   report .md files exempts a file written as input to another step.
 10. End with the structured improvement plan (quick wins / design pass / flow pass /
    motion + responsive pass / perf pass / type-safety pass), including only passes with findings.
 

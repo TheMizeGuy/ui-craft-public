@@ -100,6 +100,7 @@ Construct a prompt for each selected specialist with:
 - Instruction to read their relevant plugin references FIRST
 - Evidence level, plus the absolute paths of the pre-captured browser evidence from Phase 1 and the metric fields of the `measureDensity()` / `measureSubstance()` reports at 1920 and at the widest width (their `findings` arrays wait for Phase 3)
 - Output in the canonical finding format, with `id` / `dimension` / `file` / `line`, and a `**Verdict:**` line carrying a canonical token from that dimension's family
+- The reply as the place for that output. If you also want it on disk, ask for `<RUN DIRECTORY>/<dimension>-notes.json`, not a report .md: the harness tells subagents not to write report .md files, and a specialist that obeys leaves a gap in the run directory
 
 Dispatch all selected specialists in parallel, in one message: one Agent call each, subagent_type `"ui-craft:<agent>"`.
 
@@ -130,7 +131,7 @@ The verifier returns three things: the verified, deduplicated, re-ranked finding
 
 ### Phase 5: Produce the unified report
 
-Write the full report to `<RUN DIRECTORY>/merged-report.md` BEFORE returning, and make its absolute path the first line of your final message. Subagent final messages truncate around 60KB, and a seven-specialist pass with code extracts exceeds that routinely: the file is the deliverable and the message is the pointer. Then return the report itself below that pointer.
+Write the full report to `<RUN DIRECTORY>/merged-report.md` BEFORE returning, and make its absolute path the first line of your final message. Subagent final messages truncate around 60KB, and a seven-specialist pass with code extracts exceeds that routinely: the file is the deliverable and the message is the pointer. The harness note against report .md files exempts a file written as input to another step, and the invoking session reads this one from disk. Then return the report itself below that pointer.
 
 ```
 ## UI Quality + Improvement Report

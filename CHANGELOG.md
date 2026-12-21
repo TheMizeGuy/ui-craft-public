@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.4 — 2026-12-21
+
+Two instructions that clashed with the session they run in.
+
+- **`design-ui` and approval.** A request that already asks for the design to be built, applied or
+  shipped counts as the approval, so the skill states what is still proposed or flagged and applies
+  the files without the Step 6 prompt. A request for a design only still stops there.
+- **Report files.** Claude Code tells subagents not to write report or findings `.md` files, and a
+  specialist asked for one could return without it. The team lead takes specialist output from the
+  reply and names any file it asks for `<dimension>-notes.json`. `merged-report.md` stays: the
+  instructions say why that rule exempts it, because the invoking session reads it from disk.
+
 ## 0.7.3 — 2026-12-09
 
 Unhobbling pass over always-loaded skill and agent frontmatter listings.
