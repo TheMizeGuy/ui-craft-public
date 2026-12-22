@@ -1,6 +1,6 @@
 # ui-craft
 
-A UI engineering team for Claude Code. One plugin that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in depth, with Apple and Android review overlays for cross-platform work. Ten specialist agents, four user-invoked skills, and a reference library that ships inside the plugin. The invoking session orchestrates and chooses the model per dispatch. Findings are advisory: nothing in your source tree is edited until you approve it. The plugin's own state goes under `.claude/ui-craft/` in the reviewed repo, and each run says so (see **Review ledger** below).
+A UI engineering team for Claude Code. One plugin that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in depth, with Apple and Android review overlays for cross-platform work. Ten specialist agents, four user-invoked skills, and a reference library that ships inside the plugin. The invoking session orchestrates and chooses the model per dispatch. Findings are advisory: nothing in your source tree is edited until you approve it, except that a review of the session's own change goes on to fix what that change introduced or worsened. The plugin's own state goes under `.claude/ui-craft/` in the reviewed repo, and each run says so (see **Review ledger** below).
 
 Reviews are sized to the change. A wording fix gets one reviewer; a new or restructured surface, or an audit, gets the full team.
 
@@ -69,7 +69,7 @@ See [USAGE.md](USAGE.md) for worked walkthroughs of each skill: typed input, wha
 |---|---|---|---|---|
 | New UI built from a brief | `design-ui` | `ui-craft-architect`, then reviewers on its rendered output | no separate agent; acceptance criteria and a pre-ship review | no |
 | A quick, targeted check | `review-ui` | on a diff, only those whose dimension the change can move; on a whole surface, up to 5 by rank | no separate agent; the skill applies the verifier's rules inline | no, points at `improve-ui` |
-| "Is this actually good?", or a verdict for the CI gate | `improve-ui` | one for words or a tiny visual change, up to all 7 for a new or restructured surface or an audit | yes, `ui-verifier` reads last | yes, offered at the end |
+| "Is this actually good?", or a verdict for the CI gate | `improve-ui` | one for words or a tiny visual change, up to all 7 for a new or restructured surface or an audit | yes, `ui-verifier` reads last | yes, when the repo has the gate |
 | Performance only: LCP/INP/CLS, bundle, rendering | `optimize-ui` | 1 (`ui-perf-engineer`) | no | no |
 
 Every report has a line for each dimension: a verdict, a one-line reason the change cannot affect it, or `not assessed`.
@@ -117,7 +117,7 @@ The three review skills (`review-ui`, `improve-ui`, `optimize-ui`) accept the sa
 
 ## Agents reference
 
-Neither the agent frontmatter nor the skills' dispatches pin a model or effort. No agent carries `Edit`, and none edits the reviewed project: the invoking session applies findings or generated code, after explicit approval. `ui-team-lead` is the process of an `improve-ui` pass, and carries `Write` for its run directory and `Agent` to dispatch reviewers.
+Neither the agent frontmatter nor the skills' dispatches pin a model or effort. No agent carries `Edit`, and none edits the reviewed project: the invoking session applies generated code after explicit approval, and findings after you pick them or, when the review is of the session's own change, applies what that change introduced or worsened. `ui-team-lead` is the process of an `improve-ui` pass, and carries `Write` for its run directory and `Agent` to dispatch reviewers.
 
 | Agent | Purpose |
 |---|---|
@@ -130,7 +130,7 @@ Neither the agent frontmatter nor the skills' dispatches pin a model or effort. 
 | `ui-perf-engineer` | Core Web Vitals, bundle size, rendering, hydration (web primary, with cross-platform rendering notes) |
 | `ui-typescript-engineer` | TS6/7 strictness verified via the TS7 type gate, component/state typing, branded primitives |
 | `ui-verifier` | Reads last: evidence, cause, false positives, duplicates, severity, blocker flags and verdict tokens. Files a defect nobody else did, tests each recommended change as if applying it, and scores applied fixes in a fresh context |
-| `ui-team-lead` | The `improve-ui` process: size the pass, gather the evidence once, brief the reviewers, run the verifier, write the report. The session runs it, or hands it to a `general-purpose` agent with the body inlined |
+| `ui-team-lead` | The `improve-ui` process: size the pass, gather the evidence once, brief the reviewers, run the verifier, write the report. The session runs it, or dispatches it as this agent |
 
 ## Knowledge base
 
@@ -263,7 +263,7 @@ The corpus, the scripts and the CI gate validate the plugin's own output. The de
 
 ### Regression corpus
 
-`tests/corpus/` holds labeled fixtures from anti-slop's MIT-licensed design corpus and authored ones, clean and near-miss controls among them (counts live in `labels.json`), each pairing an HTML, CSS, TS or TSX surface with its ground-truth findings. Scoring is a deliberate two-step loop, not an automatic run: dispatch `ui-anti-slop-auditor` over the comment-stripped copy of the fixtures that `tests/harness/blind-copy.mjs` writes, capture its findings as a canonical JSON array, then run `node tests/harness/score-review.mjs <findings.json>` to compare that array against the labels and compute recall; `tests/harness/merge-findings.mjs` merges it with the scanner for the pipeline number the release gates. The script is a pure comparator; it never opens a fixture or invokes an agent. A run fails below 0.8 recall, below 0.8 precision, or when a clean control exceeds its tolerance. The loop is meant to run on every change to the two catalogue files, the auditor or visual-reviewer bodies, the finding shape, or a dispatching skill (the canonical trigger list is `tests/harness/README.md` § When to run this); `tests/harness/README.md` § The two-step loop is the runbook. Zero-dependency (Node >=18, no npm packages).
+`tests/corpus/` holds labeled fixtures from anti-slop's MIT-licensed design corpus and authored ones, clean and near-miss controls among them (counts live in `labels.json`), each pairing an HTML, CSS, TS or TSX surface with its ground-truth findings. Scoring is a deliberate two-step loop, not an automatic run: dispatch `ui-anti-slop-auditor` over the comment-stripped copy of the fixtures that `tests/harness/blind-copy.mjs` writes, capture its findings as a canonical JSON array, then run `node tests/harness/score-review.mjs <findings.json>` to compare that array against the labels and compute recall; `tests/harness/merge-findings.mjs` merges it with the scanner for the pipeline number the release gates. The script is a pure comparator; it never opens a fixture or invokes an agent. A run fails below 0.8 recall, below 0.8 precision, or when a clean control exceeds its tolerance. The loop is meant to run on every change to the two catalogue files, the auditor or visual-reviewer bodies, the finding shape, or what a skill sends those agents and how it merges their findings (the canonical trigger list is `tests/harness/README.md` § When to run this); `tests/harness/README.md` § The two-step loop is the runbook. Zero-dependency (Node >=18, no npm packages).
 
 ### Measurement scripts
 
@@ -282,7 +282,7 @@ The corpus, the scripts and the CI gate validate the plugin's own output. The de
 
 ### CI gate
 
-`ci/` ships the artifact schema, `ui-craft-gate.sh`, `selftest.sh`, and an adoption guide. The gate requires a committed JSON verdict before a UI-adjacent change may merge. Only `improve-ui` writes one, on request, to a configurable directory (default `.claude/ui-craft-artifacts/`). It carries six verdicts, which are six answers and not six reviewers: a dimension the change cannot move is GREEN with its reason, and while one it can move is not assessed there is no artifact to write.
+`ci/` ships the artifact schema, `ui-craft-gate.sh`, `selftest.sh`, and an adoption guide. The gate requires a committed JSON verdict before a UI-adjacent change may merge. Only `improve-ui` writes one, to a configurable directory (default `.claude/ui-craft-artifacts/`). It carries six verdicts, which are six answers and not six reviewers: a dimension the change cannot move is GREEN with its reason, and while one it can move is not assessed there is no artifact to write.
 
 `ui-craft-gate.sh` exits non-zero unless the artifact is schema-valid and bound to the last commit that touched a UI-adjacent path, no verdict is RED, `blocker_findings` is empty, no CRITICAL or HIGH finding sits in `blocker_findings`, `high_findings` or `evidence.open_findings`, and `evidence.open_findings` is non-empty when any verdict is YELLOW. That is the default policy; `UI_CRAFT_GATE_POLICY=strict` requires every verdict GREEN. A YELLOW artifact with its findings recorded is a normal way to ship. `ci/README.md` has the full policy, and **Data contracts** in [ARCHITECTURE.md](ARCHITECTURE.md) the artifact shape.
 
@@ -339,7 +339,7 @@ impeccable's own NOTICE credits ehmo's platform-design-skills (MIT) for its iOS 
 
 ### Team-lead dispatch fails or the Agent tool is missing mid-run
 
-By default the session runs the team-lead process itself. When it hands the process to a `general-purpose` agent and that agent reports that it lacks `Agent`, check grants and nesting depth, or let the session run the process (`skills/improve-ui/SKILL.md` § Execution mode; § How this agent is dispatched at the top of `agents/ui-team-lead.md`).
+By default the session runs the team-lead process itself. When it dispatches `ui-craft:ui-team-lead` instead and that agent reports that it lacks `Agent`, the nesting depth is used up: let the session run the process (`skills/improve-ui/SKILL.md` § Execution mode).
 
 ### Agent dispatch is slow or hits rate limits
 

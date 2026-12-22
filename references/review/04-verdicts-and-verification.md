@@ -139,18 +139,19 @@ coordinates in a 1:1 capture is a measurement (`references/review/02-evidence-pi
 | Contrast failure | Computed colour values and the calculated ratio | Remove when colour was read off a screenshot |
 | Responsive failure | Code analysis or a capture at that width | Cap |
 | Performance | Metric, code analysis or trace | Cap (`runtime`) |
-| Density or waste, including a claim that space IS well used | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` at 1920 and the widest width | Cap; an unmeasured "uses its width well" is not assessed, never clean |
+| Density or waste, including a claim that space is well used | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js`, a layout reading CI took, or pixel coordinates in a 1:1 capture, at the width the finding names; for a utilisation claim, 1920 and the widest width opened | Cap; an unmeasured "uses its width well" is not assessed, never clean |
 | Elevation, depth or boundary, including a claim that shadows carry hierarchy | Computed colours of the two adjacent levels and their contrast ratio (an OKLCH delta-L is not a ratio). A shadow or rim needs a pixel read-back across the edge (`references/review/06-measurement-traps.md`) | Cap |
 | Substance (flat, grey, no accent, no imagery) | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_substance.js` output, or the token reading with its numbers quoted | TASTE. With numbers, the severity `references/aesthetic/06-substance-floor.md` section 2 assigns |
 | Copy placement | The `measure_density.js` placement numbers (`references/design/12-copy-placement-and-volume.md` section 7) | Cap |
 | A word, label, figure or control is unclear or not needed | The quoted element, with what a visitor would take it to mean or where they already have the fact | TASTE |
 
 A capped finding that would be CRITICAL or HIGH if confirmed, on a defect the change introduced or
-worsened, is owed its measurement before the change ships and before anyone builds the fix, unless
-the code alone proves it. It gets an `Owed:` line: the finding, the one check that settles it, where
-that check can run, and the severity if confirmed. An open one holds the change, and so does a
-CRITICAL or HIGH fix scored `not shown`: until its check runs, the item stands in the CI artifact at
-that severity. When nobody can run it, the user is told and decides.
+worsened, gets an `Owed:` line: the finding, the one check that settles it, where that check can run,
+and the severity if confirmed. Take the check before anyone builds the fix when a focused test, a
+capture or an already planned CI run can give it. While it is open the claim does not hold the
+change: it stays at MEDIUM in `evidence.open_findings` with its check named, and the user hears of
+it. A proven CRITICAL or HIGH whose fix is scored `not shown` is different: the defect was real, so
+it keeps its severity until the check runs.
 
 ### False-positive filters
 
@@ -215,7 +216,8 @@ Remove or downgrade findings that:
 | Needless or unclear words at HIGH, naming no wrong decision or action they cause | MEDIUM |
 | Accessibility blocker (excludes users, breaks a core interaction) below HIGH | HIGH or CRITICAL, whoever filed it. Suspected but unmeasured: MEDIUM with its `Owed:` line |
 | Core task blocked at any width in the default matrix, or primary content scrolling horizontally at 320px, below HIGH | HIGH |
-| The change leaves standing or brings back what the user's quoted words complain about, or breaks an owner rule the dispatch carries with no recorded exception; the changed line, a frame or a measurement shows it | HIGH, quoting the words or the rule, and it counts whatever its origin or the flags say. When it is only predicted, a question to the user the same day. Words and rules bind only the part of the request this change addresses, and never force a fix that creates an accessibility blocker |
+| The change leaves standing or brings back what the user's quoted words complain about, or breaks a rule the dispatch quotes in the owner's own dated words, with no recorded exception; the changed line, a frame or a measurement shows it | HIGH, quoting the words or the rule, and it counts whatever its origin or the flags say. When it is only predicted, an `Owed:` line. Words and rules bind only the part of the request this change addresses, and never force a fix that creates an accessibility blocker |
+| The dispatch or the reviewed repo's `.claude/ui-craft/vetoes.md` or `design/POV.md` sets the severity of a named defect | That severity, when the finding carries the measurement the project asks for; it wins over the rows above. Any other line of those files binds the fix and takes the severity its evidence earns |
 | Pattern smell at CRITICAL that catalogue section 18 does not class CRITICAL | MEDIUM, unless the evidence shows objective failure. A tell at the class section 18 gives it keeps that class |
 | Quality defect without user impact | LOW |
 | Substance, placement or surplus finding that carries its evidence | Keeps the severity that evidence earns; never lowered to TASTE for lack of objectivity. Only a stated decision clears it |

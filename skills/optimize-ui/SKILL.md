@@ -77,9 +77,9 @@ PRIOR PERFORMANCE FINDINGS: <performance-dimension entries from the ledger, or "
 
 USER'S WORDS: <the request or complaint that started the work, quoted, or "none">
 
-PLUGIN REFERENCES: ${CLAUDE_PLUGIN_ROOT}/references/performance/. Read the ones this scope can use BEFORE reviewing.
-Also read: ${CLAUDE_PLUGIN_ROOT}/references/design/05-tailwind-v4.md for Tailwind v4 perf, and
-${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md for the finding format.
+PLUGIN REFERENCES: ${CLAUDE_PLUGIN_ROOT}/references/performance/: the ones this scope can use, and
+${CLAUDE_PLUGIN_ROOT}/references/design/05-tailwind-v4.md when the project uses Tailwind v4. Your system prompt names the
+finding format.
 
 TASK:
 1. Read all files in scope.
@@ -101,7 +101,7 @@ ACCEPTANCE CRITERIA (report is rejected if any fails):
 2. Every finding has an impact line: quantified ("+Xms LCP" / "+X KB JS" / "+0.0X CLS" /
    "N dropped frames"), measured or cited from a reference, or, on a loading-choreography
    finding with no metric delta, the user-visible consequence.
-3. Every finding: current code + verbatim-applicable fix + reference citation + machine fields.
+3. Every finding: current code + verbatim-applicable fix + machine fields.
 4. Tooling section states what ran and what was unavailable. No silent skips.
 5. The `runtime_instability` blocker flag is proposed, or explicitly stated as not proposed.
 ```
@@ -114,7 +114,7 @@ ACCEPTANCE CRITERIA (report is rejected if any fails):
 
 ## Step 5: Present results
 
-1. Gate the report against the ACCEPTANCE CRITERIA from Step 3. Any failure means ONE re-dispatch naming the failed criterion; a second failure means present it flagged. A dispatch that returns nothing, an error or a refusal is re-dispatched once before the gate applies; if it fails again, run the measurement-first process in this session (Execution mode) and say in the header which path ran.
+1. Gate the report against the ACCEPTANCE CRITERIA from Step 3. Any failure means one re-dispatch naming the failed criterion; a second failure means present it flagged. A dispatch that returns nothing, an error or a refusal is re-dispatched once before the gate applies; if it fails again, run the measurement-first process in this session (Execution mode) and say in the header which path ran.
 2. Show it verbatim, under a header carrying the scope, evidence level, the `Runtime smoothness` verdict token, and the `runtime_instability` flag state.
 3. If a prior ledger was loaded, prepend the performance delta by `${CLAUDE_PLUGIN_ROOT}/skills/review-ui/SKILL.md` § Delta semantics.
 4. Refresh the ledger now (Step 6). It is written on every run, whether or not the user picks anything.

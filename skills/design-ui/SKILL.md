@@ -123,7 +123,7 @@ ACCEPTANCE CRITERIA
 10. No device in a recorded OWNER VETO appears.
 11. The taste audit is honest: PASS, FAIL or NOT ASSESSED per section, no browser row passed without a render, and verdicts on smell tests 9.3, 9.9 and 9.10.
 
-Then sort the findings by origin (`${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md` § Cause). What the design inherited does not go back to the architect: it becomes one short `Already there` list for the user, worst first. A possible HIGH that rests on an unmeasured number is measured before the design is applied. A recommendation to remove a device without naming its replacement is a question for the user.
+Then sort the findings by origin (`${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md` § Cause). What the design inherited does not go back to the architect: it becomes one short `Already there` list for the user, worst first. A possible HIGH that rests on an unmeasured number is held at MEDIUM with its check named, and measured before anyone builds its fix. A recommendation to remove a device without naming its replacement is a question for the user.
 
 State the outcome as one of the four finish words (same file, § Finish pass):
 
@@ -153,7 +153,7 @@ Applying also writes design/POV.md and design/notes.md, the record the next pass
 1. Copy the approved files from the final draft directory into the project yourself, leaving out `preview.html` and `design.txt`.
 2. Verify the paths you touched: the TypeScript gate as `${CLAUDE_PLUGIN_ROOT}/references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate describes, the project's lint command, and that new tokens resolve. An error reported under `.claude/ui-craft/` is about a copy, not the project.
 3. Where the project can render the screen, look at it there once, at the laptop and widest widths. The preview has none of the project's own styles in it, so only this shows a clash with them.
-4. Unless the user declined, write `design/POV.md` from the worksheet and `design/notes.md` with the twin-test changes and each structure or direction that lost, so the next pass starts from a decision. Leave design literals out of the tests: a pinned hex or size turns the next improvement into a red build.
+4. Unless the user declined, write `design/POV.md` from the worksheet and `design/notes.md` with each structure or direction that lost and why, so the next pass starts from a decision. Leave design literals out of the tests: a pinned hex or size turns the next improvement into a red build.
 5. Report any breakage with its fix. Offer `review-ui` or `improve-ui` on the applied components. This skill writes no CI verdict artifact; `improve-ui` is its only producer.
 
 ## Small briefs

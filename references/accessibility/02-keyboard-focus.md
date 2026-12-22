@@ -50,7 +50,7 @@ Rule: if a user can click it, a user must be able to keyboard-activate it. Nativ
 | (absent) | Native default — focusable if element is natively focusable | Default for native elements |
 | `0` | In normal tab order, follows DOM | Custom widget that needs to be reachable via Tab |
 | `-1` | Focusable programmatically via `.focus()`, skipped by Tab | Modals' root (for focus restoration), items in a roving-tabindex group, hidden-but-focusable elements |
-| Positive integer | In tab order, ranked BEFORE `0` items by value | **FORBIDDEN.** Breaks intuitive order, fights with DOM, fragile to DOM changes |
+| Positive integer | In tab order, ranked before `0` items by value | **Do not use.** Breaks intuitive order, fights with DOM, fragile to DOM changes |
 
 ```html
 <!-- OK: custom toggle -->

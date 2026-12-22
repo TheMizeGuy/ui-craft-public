@@ -18,7 +18,7 @@ level the same way, from this section. Each skill states only what differs for i
 | `<screenshot>` | Screenshot file(s) for screenshot-only review |
 | `all` | Entire project |
 
-A URL and a path can both be supplied. When they are, review the code AND the running app, and
+A URL and a path can both be supplied. When they are, review the code and the running app, and
 record the URL verbatim in the ledger `scope` field alongside the path.
 
 UI-relevant files are components, pages, layouts, styles, theme and token config, and
@@ -129,8 +129,8 @@ boundary is the exception: computed style cannot see it, so it is read back in p
 **`[unverified: ...]` means nobody has looked.** Without the evidence above, a claim keeps its
 confidence class (`references/review/01-universal-rubric.md` Layer 3), carries
 `[unverified: geometry measurement needed]` on its `Evidence:` line, and is capped at MEDIUM until
-it is measured. When it would be HIGH if true, somebody takes the measurement before the change
-ships or a fix is built on the guess. Measuring it removes the modifier and restores the natural
+it is measured. When it would be HIGH if true, somebody takes the measurement before a fix is built
+on the guess. Measuring it removes the modifier and restores the natural
 severity; the verifier enforces the cap, or removes a claim nothing supports.
 
 ## Artifacts and coverage

@@ -21,7 +21,7 @@ Run all seven; each is a sheet filled with measured values, not assumptions.
 
 **Layer 1 -- Layout grid.** Container max-width (measure by proportion against viewport edges -- the most common replication error; `max-w-[1200px]` vs `max-w-[1440px]` changes every whitespace relationship), column system and ratios (`1.5fr 1fr` when one column reads 1.5x the other), horizontal padding, section heights, per-section alignment, z-axis overlaps. Proportion heuristics: a heading occupying ~60% of a 1440 viewport is roughly `max-w-[54rem]`; empty space above a heading at ~2x its cap height is ~`2em` relative padding.
 
-**Layer 2 -- Typography (the highest-stakes layer).** Fill family/weight/size/line-height/tracking/transform/color for EVERY visible text role (nav, eyebrow, h1, h2, card title, body, caption, CTA, footer). Identify faces by their distinguishing characters:
+**Layer 2 -- Typography (the highest-stakes layer).** Fill family/weight/size/line-height/tracking/transform/color for every visible text role (nav, eyebrow, h1, h2, card title, body, caption, CTA, footer). Identify faces by their distinguishing characters:
 
 | Character | What it discriminates |
 |---|---|

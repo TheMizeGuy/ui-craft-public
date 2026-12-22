@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 — 2026-12-22
+
+Reviewers read what their change needs, and rules that disagreed now agree.
+
+- **Reading.** The specialists open the finding format and the evidence rule first, about 12,000
+  characters, and another reference only when the change touches its subject. The verdict words
+  stand in each agent. The anti-slop auditor is the exception, see the last point.
+- **Unproven claims.** A HIGH or CRITICAL without its evidence stays at MEDIUM with the check it owes
+  and does not hold a change. A proven one still blocks until it is fixed.
+- **The session's own change.** `improve-ui` and `review-ui` fix what that change introduced or
+  worsened without asking which findings to apply. They ask when only an audit was wanted.
+- **The CI artifact** is written, not offered, in a repository that has the gate, and names the last
+  commit that touched a UI path.
+- **Fixes** go in the codebase's own files. The override-stylesheet method is only for lifting a
+  whole unthemed surface. Checks run once per batch; the closing batch is not recaptured.
+- **Project rules.** A project can set the severity of a named defect in its vetoes file. In a
+  conflict the owner's dated words win, then the newer date.
+- **`ui-team-lead`** is sent by name; the inlined-body route is gone.
+- **Corrected:** motion findings are filed under `Motion quality`; the TypeScript gate is run with
+  the tsconfig that covers the changed files; findings cite a reference only when they rest on one.
+- **The architect** keeps its twin test and subject anchor without writing the trail out.
+- **The anti-slop auditor keeps its 0.8.0 text.** Two drafts that read less on a diff failed the
+  blind corpus run on clean controls (0.957 / 0.857 and 0.913 / 0.900 merged, against the
+  baseline's 0.957 / 0.943). The artifact schema, the gate and the catalogue are unchanged.
+
 ## 0.8.0 — 2026-12-21
 
 Reviews are sized to the change, and nothing is invented to satisfy the gate. The edits come from

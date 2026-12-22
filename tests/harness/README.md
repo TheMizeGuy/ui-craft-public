@@ -42,7 +42,10 @@ Run the harness (produce a findings file, then score it) whenever you change:
 1. `references/catalogue/01-ai-tells.md` or `02-empirical-evidence.md` (a tell added, removed, re-severitied, or re-worded),
 2. `agents/ui-anti-slop-auditor.md` or `agents/ui-visual-reviewer.md` (how tells are detected or emitted),
 3. the finding shape (`ci/verdict-artifact-schema.json` definitions.finding), or
-4. any skill that dispatches those agents.
+4. a skill or the team lead, where the edit changes what those agents are sent or how their
+   findings are merged (the scanner's handling, the finding fields, who is sent). Score that by the
+   second route below, because the direct dispatch never loads a skill. Wording about approval,
+   scope, reporting or applying fixes is not scored.
 
 That four-item list is canonical. Where another file gives a shorter one, this
 file wins; the narrower two-item version leaves visual-reviewer and
@@ -198,6 +201,7 @@ them.
 |---|---|
 | `examples/sample-findings.json` | The **answer-key ceiling**: a hand-authored findings file written against `labels.json`, one row per label. It is the best score the labels permit, held at exactly 1.000 / 1.000. No agent produced it, so it is not evidence of detection. |
 | `../corpus/baseline-2026-10-26.json` (0.7.0) | The **current committed blind baseline**: the 0.7.0 `ui-anti-slop-auditor` body, which no longer runs the scanner, over the blind copy of every fixture. On its own it is the judgment half; the release gates the pipeline number, this file merged with the scanner (above). Its readings are in the dated section below. |
+| `../corpus/blind-2026-12-22-run1.json`, `run2.json` | **Failed runs of two drafts that did not ship.** Their readings are in the dated section below. |
 | `../corpus/blind-2026-12-21-run1.json`, `run2.json` | **Measurements, not a baseline.** Two dispatches of the 0.8.0 auditor. Their readings are in the dated section below. |
 | `../corpus/blind-2026-11-09-run1.json` to `run4.json` | **Measurements, not a baseline.** Four dispatches of the auditor on 2026-11-09 across two model classes, three at 0.7.0 and one at 0.7.1. They gate nothing and the selftest does not read them; their readings are in the dated section below. |
 | `../corpus/baseline-2026-09-22.json` | **Superseded, kept as history.** The 0.6.0 blind run, which scored recall 0.958 / precision 0.92 against the 48-label corpus of 0.6.8. It measured an auditor that ran the scanner itself as its first pass, over fixtures whose comments name their answers, so it is a pipeline reading taken with the answer partly in view and is not like for like with the 0.7.0 run. Do not gate on it. |
@@ -277,6 +281,20 @@ misses are L14, M6 and legacy-theme's second L13; its four unmatched findings
 are that pair, the auditor's indigo-to-violet CTA gradient on marketing-defaults
 (the scanner's own C3 finding had taken the label) and the scanner's two known
 extras on gallery-unlabelled and hero-scroll-poster.
+
+#### Blind runs, 2026-12-22 (two drafts of the auditor, neither shipped)
+
+Both drafts let the auditor read less on a diff. Model class opus, over the blind copy.
+
+| Run | Draft | Agents | Auditor alone, recall / precision | Pipeline (gated reading) | Clean controls |
+|---|---|---|---|---|---|
+| `run1` | Reading list, catalogue steps and verdict line shortened for every scope | three, about 24 files each | 0.913 / 0.887 | 0.957 / 0.857 | four over tolerance |
+| `run2` | 0.8.0's wording for whole pages, new sentences for diffs only | one, all 72 files | 0.855 / 0.937 | 0.913 / 0.900 | two over tolerance |
+
+Both fail on clean controls, so the auditor ships with its 0.8.0 text unchanged; that text's
+readings are in the next section. The second draft differed from it on whole pages by little more
+than its reading instructions, and 0.8.0 was not run again beside it, so these runs do not show
+whether the draft or the day's dispatch caused the fall.
 
 #### Blind runs, 2026-12-21 (0.8.0 against 0.7.4, same prompt, same day)
 

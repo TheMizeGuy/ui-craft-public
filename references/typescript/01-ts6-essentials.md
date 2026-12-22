@@ -172,8 +172,10 @@ The fleet contract installs both under distinct names:
 **Resolving the gate in a reviewed project.** Projects name the TS7 package differently (the fleet's `ts7` alias, Microsoft's `@typescript/native`, or `typescript@7` itself), so resolve the compiler by version: try `node_modules/ts7/bin/tsc`, `node_modules/@typescript/native/bin/tsc`, then `node_modules/typescript/bin/tsc`, and use the first whose `--version` prints `Version 7.` (Microsoft's side-by-side layout keeps TypeScript 6 at `node_modules/typescript/bin/tsc6`). Redirect the output to a log and read the exit code: any non-zero exit is a failure, and TS7 exits 1 where TS6 exits 2, so test for non-zero rather than for one number.
 
 ```bash
+# Prefer the project's own typecheck script: it names every tsconfig. By path, pass -p for each project
+# that includes a changed file; a root tsconfig often covers only part of the repo.
 cd <root>; for c in node_modules/ts7/bin/tsc node_modules/@typescript/native/bin/tsc node_modules/typescript/bin/tsc; do [ -f "$c" ] && node "$c" --version 2>/dev/null | grep -q "Version 7\." && TS7="$c" && break; done
-LOG="$(mktemp "${TMPDIR:-/tmp}/ui-craft-tsc.XXXXXX")"; node "$TS7" --noEmit > "$LOG" 2>&1; echo "tsc exit=$? log=$LOG"; head -200 "$LOG"
+LOG="$(mktemp "${TMPDIR:-/tmp}/ui-craft-tsc.XXXXXX")"; node "$TS7" --noEmit -p <tsconfig that includes the changed files> > "$LOG" 2>&1; echo "tsc exit=$? log=$LOG"; head -200 "$LOG"
 ```
 
 When no candidate prints `Version 7.`, the project has no TS7 gate: run the TypeScript 6 compiler by path for the check, and report the missing gate.

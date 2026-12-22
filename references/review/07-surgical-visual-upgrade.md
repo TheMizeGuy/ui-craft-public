@@ -7,15 +7,15 @@ audience: ui-reviewer
 
 # Surgical Visual Upgrade
 
-Non-destructive method for taking functional-but-generic UI (framework defaults, ad-hoc CSS, unthemed component kits) to designed quality WITHOUT touching the behavior underneath. The operating rule: JavaScript logic is sacred; the visual layer is the patient. A beautiful app that no longer works is a failed upgrade, so functionality checks always precede visual ones.
+Non-destructive method for taking functional-but-generic UI (framework defaults, ad-hoc CSS, unthemed component kits) to designed quality without touching the behavior underneath. The operating rule: JavaScript logic is sacred; the visual layer is the patient. A beautiful app that no longer works is a failed upgrade, so functionality checks always precede visual ones.
 
-Adapted from [VibeCurb](https://github.com/Yu-369/VibeCurb) (MIT, Copyright (c) 2026 Yu-369), curated and merged with this library's conventions. Applies inside `improve-ui` when the ask is "make this look better" on working code; greenfield design is `design-ui` territory.
+Adapted from [VibeCurb](https://github.com/Yu-369/VibeCurb) (MIT, Copyright (c) 2026 Yu-369), curated and merged with this library's conventions. Applies when the ask is to lift the look of a whole unthemed surface; a single finding is fixed in the codebase's own files, and greenfield design is `design-ui` territory. Sections 2, 5 and 8 (drift classes, triage order, scanner findings) hold for every applied fix.
 
 ## 1. Sacred vs Slop classification
 
 Before any edit, classify every element of the target:
 
-**Sacred (never modified):** state declarations and updates, effect/callback/memo bodies, API calls and data fetching, event-handler LOGIC (what happens on click -- not how the button looks), conditional rendering (ternaries, `&&` chains), router/navigation, form validation, context providers/consumers, custom hooks, data transforms, error handling, prop interfaces, third-party integration logic.
+**Sacred (never modified):** state declarations and updates, effect/callback/memo bodies, API calls and data fetching, event-handler logic (what happens on click -- not how the button looks), conditional rendering (ternaries, `&&` chains), router/navigation, form validation, context providers/consumers, custom hooks, data transforms, error handling, prop interfaces, third-party integration logic.
 
 **Slop (upgrade aggressively):** class strings, inline styles, stylesheet contents, framework utility classes, color values, font stacks and sizes, spacing values, radii, shadows, transition/animation declarations, z-index values, flex/grid configuration, and wrapper nesting that exists purely for layout.
 
@@ -23,8 +23,8 @@ Before any edit, classify every element of the target:
 
 | Element | Rule |
 |---|---|
-| `className={isActive ? 'a' : 'b'}` | Keep the ternary; change only the class name VALUES |
-| `style={{ display: isOpen ? ... }}` | State-driven inline style is LOGIC -- leave it; style alongside |
+| `className={isActive ? 'a' : 'b'}` | Keep the ternary; change only the class name values |
+| `style={{ display: isOpen ? ... }}` | State-driven inline style is logic -- leave it; style alongside |
 | `.map()` with `key=` | The map, key, and data flow are sacred; style the child's internals |
 | `ref=` / `aria-*` / `data-*` / `id` | Never remove or rename -- refs drive JS, aria is functional, data/id may be selector targets |
 | Wrapper div around conditional content | May exist for rendering reasons; confirm purely presentational before touching |
@@ -34,8 +34,8 @@ Golden rule of the gray zone: when unsure whether something is logic or style, l
 **Upgrade means replace, not strip.** A visual device removed in a layer leaves a named
 successor in the same layer: the card frame that goes becomes a heading plus spacing or a
 measured edge, the uniform `shadow-sm` becomes a three-level elevation scale, the tinted icon
-oval becomes icons at line height in one chosen family. Section 7's cure column is
-mandatory, and the working list is `references/aesthetic/06-substance-floor.md` section 6;
+oval becomes icons at line height in one chosen family. Section 7's cure column names
+it, and the working list is `references/aesthetic/06-substance-floor.md` section 6;
 when the replacement cannot be named, the removal goes to the owner as an open question.
 Text, labels, badges and duplicate controls that do nothing for the person are the exception:
 they are deleted.
@@ -61,7 +61,7 @@ Fix at the narrowest level that removes the cause. A value becomes a token when 
 
 ## 3. Prescription: tokens first
 
-For every recorded defect, prescribe the replacement BEFORE editing, as a token system (this library's token discipline: `design/09-token-drift-and-retints.md`; palette construction: `design/01-color-oklch.md`). Tokens are the change with the widest reach: every component referencing them upgrades at once. Prescription rules:
+For every recorded defect, prescribe the replacement before editing, as a token system (this library's token discipline: `design/09-token-drift-and-retints.md`; palette construction: `design/01-color-oklch.md`). Tokens are the change with the widest reach: every component referencing them upgrades at once. Prescription rules:
 
 - Internal consistency: warm background with warm near-black text and warm borders -- never mixed temperatures.
 - The accent is chosen from brand context, never another framework default (swapping Bootstrap blue for Tailwind indigo resets the clock, per `catalogue/01-ai-tells.md`).
@@ -72,12 +72,12 @@ For every recorded defect, prescribe the replacement BEFORE editing, as a token 
 
 ## 4. The override strategy
 
-Ship the upgrade as ONE new stylesheet loaded LAST in the cascade (conventionally `gold.css`), containing the full prescription: tokens, typography, components, atmosphere, motion. Existing stylesheets are not deleted -- they are the safety net, and the new file overriding them means one removed import reverts the entire upgrade. Do not delete the old CSS until the owner confirms the override stable.
+Ship the upgrade as one new stylesheet loaded last in the cascade (conventionally `gold.css`), containing the full prescription: tokens, typography, components, atmosphere, motion. Existing stylesheets are not deleted -- they are the safety net, and the new file overriding them means one removed import reverts the entire upgrade. Do not delete the old CSS until the owner confirms the override stable.
 
 Framework variants of the same move:
 - **Tailwind v4:** override the theme tokens in the CSS entry: `@theme { --color-*: ...; --font-*: ...; --radius-*: ...; --shadow-*: ... }` (a v3 project, or a v4 project that still loads `@config`, overrides `theme.extend` in the config instead) -- the design system changes at token level, not per component file.
 - **CSS-in-JS:** a token layer on `:root` + a global-style override file; never edit existing styled-component definitions inline.
-- **MUI/Chakra/Ant:** the theme provider IS the override surface; work within its theming system rather than fighting component internals.
+- **MUI/Chakra/Ant:** the theme provider is the override surface; work within its theming system rather than fighting component internals.
 - **Vanilla:** `gold.css` last in `<head>`; matching `!important` only where the existing sheet already forced it.
 
 ## 5. Surgical order and rules
@@ -94,7 +94,7 @@ Apply in layers, testing between each: tokens -> typography -> color -> spacing 
 | Run the app after each layer | Routes load, forms submit, API data renders -- or the layer reverts |
 | Search before renaming any class | `document.querySelector('.btn-primary')` makes that class name sacred |
 | New files over modified files | Rollback stays trivial |
-| High-risk files: class VALUES only | Read the whole file first; map which classes JS references; never touch state-driven inline styles |
+| High-risk files: class values only | Read the whole file first; map which classes JS references; never touch state-driven inline styles |
 
 Adding reveal animations non-destructively: `data-*` attributes on existing JSX (inert to React reconciliation) observed by the standalone script; stagger via a CSS custom property in the style prop. Handlers, refs, and children order untouched.
 
@@ -123,11 +123,11 @@ The recurring generic-default defects and their cures (framework-default example
 | One radius everywhere by default | A radius language: token-stated, varied by control class |
 | `transition: all .15s ease-in-out` | Named properties, palette curves (`design/04-motion.md`) |
 | Cramped card padding, tight heading gaps | Spacing scale from `design/03-spacing-rhythm.md`; spacing is the highest-impact single change |
-| Zebra-striped tables | Row rules (1px bottom border in the border token) plus a hover AND `:focus-visible` row highlight, so the boundary survives touch and keyboard. Striping earns its place only on dense reference tables read row-by-row |
+| Zebra-striped tables | Row rules (1px bottom border in the border token) plus a hover and `:focus-visible` row highlight, so the boundary survives touch and keyboard. Striping earns its place only on dense reference tables read row-by-row |
 | No hover/entry states | Lift + shadow on hover, press feedback, staggered entry -- reduced-motion gated |
 | Flat dead background | Subtle warmth: radial tint or grain between 0.02 and 0.05 |
 | Flat panel stack: no elevation, hairline-only boundaries | A three-level elevation scale with each adjacent boundary measured (1.15:1 of tint or 1.3:1 of edge); a top-edge rim in dark, a tuned drop in light (`references/aesthetic/06-substance-floor.md` section 5) |
-| No accent on the primary action | The brand accent as a FILL on the primary action and on the current or selected state, at OKLCH chroma 0.10 or above at its rendered lightness |
+| No accent on the primary action | The brand accent as a fill on the primary action and on the current or selected state, at OKLCH chroma 0.10 or above at its rendered lightness |
 | Icon-cards standing in for imagery | The real subject: screenshots, product shots, photography, commissioned illustration, the domain's own entity icons. One real image or figure per two sections |
 | A hairline at 0.10 alpha or less as the only boundary on dark | Raise the alpha until the edge measures 1.3:1 against both surfaces, or replace it with a one-sided rim light plus a tint step that measures 1.15:1 |
 | A prose blob above the tool | The product first: H1, identity block, one lede inside the surface's budget, one action. Cut the explanation to what somebody needs; that part moves below the primary content into a headed section, or behind a `details` whose summary names what is inside |

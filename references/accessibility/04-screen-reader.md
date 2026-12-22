@@ -445,7 +445,7 @@ A `<div>` grid styled to look like a table has no table semantics at all. If a n
 | `role="rowgroup"` wrappers | Replaces `<thead>` / `<tbody>`. Without them, some screen readers lose the header row |
 | `role="row"` on every row | A `role="cell"` whose parent is not a row is dropped from the tree |
 | `role="columnheader"` / `role="rowheader"` | Replaces `<th scope>` |
-| `aria-rowcount` / `aria-colcount` on the table, `aria-rowindex` / `aria-colindex` on rows and cells | MANDATORY when virtualized. Otherwise the user is told "row 3 of 30" while row 3 is really record 412 of 4,820 |
+| `aria-rowcount` / `aria-colcount` on the table, `aria-rowindex` / `aria-colindex` on rows and cells | Required when virtualized. Otherwise the user is told "row 3 of 30" while row 3 is really record 412 of 4,820 |
 | Interactive cells make the whole thing a `grid`, not a `table` | `role="grid"` adds keyboard navigation obligations (arrows, Home/End, Ctrl+Home/End). See the Grid row in `references/accessibility/01-wcag-2-2.md` section 8 |
 
 Applying `display: grid` or `display: contents` to a native `<table>` also destroys its semantics in several browsers. If you need grid layout on a real table, set the display on a wrapper, not on the `<table>`, `<tr>`, or `<td>`.

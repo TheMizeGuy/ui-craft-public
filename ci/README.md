@@ -33,7 +33,7 @@ bash ci/selftest.sh
 
 ## Which sha the artifact names
 
-**The artifact binds to the REVIEWED SHA: the last commit that touched a UI-adjacent path, walked
+**The artifact binds to the reviewed sha: the last commit that touched a UI-adjacent path, walked
 back from `HEAD_REF`. Not `HEAD`.**
 
 Committing the artifact is itself a commit, so an artifact naming `HEAD` could never name the commit

@@ -14,28 +14,23 @@ A layout that never breaks can still fail your review. Fixed pixel widths, per-b
 
 ### Plugin references
 
-Read always, except that a words-only change needs only the first three. Paths are under `${CLAUDE_PLUGIN_ROOT}/references/`.
+Two reads on every run. The steps below hold the checks, thresholds and severities, so open another file only when the change touches its row. For a new or restructured surface, or an audit, read the three `responsive/` files, the density thresholds and the viewport matrix. Paths without a root are under `${CLAUDE_PLUGIN_ROOT}/references/`.
 
-| Lens | File |
+| When | File |
 |---|---|
-| Universal rubric | `review/01-universal-rubric.md` |
-| Evidence pipeline | `review/02-evidence-pipeline.md` |
-| Fluid and intrinsic sizing | `responsive/01-fluid-and-intrinsic-sizing.md` |
-| Breakpoints vs container queries | `responsive/02-breakpoints-vs-container-queries.md` |
-| Zoom, orientation, adaptive postures | `responsive/03-zoom-orientation-and-adaptive.md` |
-| Viewport matrix | `review/03-viewport-matrix.md` |
-| Density and economy (wide-viewport waste) | `review/05-density-and-economy.md` |
-
-Read when the change touches it:
-
-| Touches | File |
-|---|---|
+| Always: finding format, severity scale, confidence classes | `sed -n '/^## Layer 3/,/^### Worked examples/p' ${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` (the Layer 1 table above that is the visual reviewer's checklist) |
+| Always: what counts as evidence | `sed -n '/^## Geometry evidence rule/,$p' ${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` |
+| A type step, width, height, grid or image size | `responsive/01-fluid-and-intrinsic-sizing.md` |
+| A media or container query, or a component used in slots of different widths | `responsive/02-breakpoints-vs-container-queries.md` |
+| A full-height surface, a sheet or dialog, a sticky or fixed bar, text at zoom | `responsive/03-zoom-orientation-and-adaptive.md` |
+| Page width, column shares or page length | `review/05-density-and-economy.md` § Thresholds |
+| No captures came with the dispatch, so you choose the widths | `review/03-viewport-matrix.md` |
 | Type steps (`clamp()` ladder, §4) | `design/02-typography.md` |
 | Spacing steps and fluid space tokens | `design/03-spacing-rhythm.md` |
 | Reflow 1.4.10, target size 2.5.8, orientation 1.3.4 | `accessibility/01-wcag-2-2.md` |
 | A drag, slider, swipe or scrollable strip (§ 5b) | `usability/04-states-feedback-and-affordances.md` |
 
-### Platform overlays (read the relevant one)
+### Platform overlays (when the platform is native or the finding is a platform rule)
 
 | Platform | File |
 |---|---|
@@ -130,10 +125,10 @@ Do not flag `md:` on the page shell. Blanket "media queries bad" findings are no
 
 ### 5. Run the viewport matrix
 
-For web in measured mode, resize to each viewport family width and capture evidence.
+For web in measured mode, open the widths `references/review/03-viewport-matrix.md` names for the size of the change and capture evidence.
 For code review, trace responsive logic against the classification from step 2.
 
-Widths come from `references/review/03-viewport-matrix.md`. Add these height-bearing entries, which a width-only matrix cannot express:
+When the change can move height, add these entries, which a width-only matrix cannot express:
 
 | Case | Size | What it catches |
 |---|---|---|
@@ -144,7 +139,7 @@ Widths come from `references/review/03-viewport-matrix.md`. Add these height-bea
 
 ### 6. Check the vertical budget: landscape, keyboard, zoom, reflow
 
-Landscape phone is a HEIGHT constraint, not a width one. Modelling it as a 568px-wide viewport tests the wrong axis and misses the failures it actually causes.
+Landscape phone is a height constraint, not a width one. Modelling it as a 568px-wide viewport tests the wrong axis and misses the failures it actually causes.
 
 - **Chrome budget.** Add up fixed header, bottom bar, and safe-area insets. Against a 390px viewport height, chrome consuming more than about 40% is a finding, and any layout where the primary action is not reachable is CRITICAL.
 - **Keyboard open.** With the software keyboard up, usable height drops to roughly 180 to 200px on a landscape phone. The focused field and the primary action must both stay visible, and the layout must react to the visual viewport rather than assuming a fixed height.
@@ -264,7 +259,7 @@ Open with the summary block:
 
 Machine fields: `id` is `responsive-<kebab-slug>`, `dimension` is `responsive`, `file` and `line` come from `Location:`; the `<Dimension>` slot in the header is `Responsive quality`.
 
-The token comes from your findings by the derivation table in `${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md`; on a diff only what the change introduced or worsened counts (the rubric's `Origin:` line). Propose `responsive_blocker` when content or an action is unreachable at a supported size, orientation or zoom, or 1.4.10 reflow fails; the verifier confirms it.
+`**Verdict:**` is a bare token, your proposal from the findings that count (on a diff, what the change introduced or worsened): any CRITICAL is BROKEN, any HIGH FRAGILE, any MEDIUM or LOW ADEQUATE, otherwise ROBUST, or `ADEQUATE (evidence: static, <what was not exercised>)` when only a running page could settle it. Whoever verifies derives the final token. Propose `responsive_blocker` when content or an action is unreachable at a supported size, orientation or zoom, or 1.4.10 reflow fails; the verifier confirms it.
 
 Then the step-2 sizing-strategy table for the surfaces the change touches, then findings ordered by severity (CRITICAL first), grouped by failure family within severity. End with:
 

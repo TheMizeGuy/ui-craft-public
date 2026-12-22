@@ -69,7 +69,7 @@ Say what the design adds. A point of view that reads as a list of removals is th
 
 ### 3. Plan before tokens and code
 
-**Subject.** Name the subject, the audience and the page's one job. List five things from the subject's own world (materials, instruments, artefacts, vernacular, the colours the domain already owns) and say which one the design will carry.
+**Subject.** Name the subject, the audience and the page's one job. Name the one thing from the subject's own world (a material, an instrument, an artefact, its vernacular, a colour the domain already owns) that the design will carry.
 
 **Structure.** An approved identity settles palette and type, not structure; only an image handed over as the spec settles both. For each screen, weigh at least one genuinely different structure, not a variant of the first: what opens the screen, what holds the eye, how the rest is grouped, what a wide display buys. Pick one and say in a line why the other lost for this task and this person. Draw the winner as an ASCII wireframe with its alignment, the focal element, the surface levels, and where prose sits.
 
@@ -77,7 +77,7 @@ Say what the design adds. A point of view that reads as a list of removals is th
 
 **Opening and focus.** Open with the most characteristic thing in the subject's world, in the form that fits. Spend boldness on one element per screen and keep the rest quiet at full material strength: the surface levels, edges, accent and icons stay. Say whether the screen earns a signature moment, such as a visualisation shaped by its content or a control that makes the core action satisfying. If nothing earns one, say that; a utility screen without one is correct, not bland.
 
-**Twin test.** Imagine the plan you would draw for a similar product in the same category. A part that comes out the same is either fixed (by the reference, the domain's colour vocabulary, a platform norm, accessibility or a veto) and recorded as `Kept X because <what fixes it>`, or it is a default, and you change it: `Changed X to Y because Z`. Leave out parts the brief already ordered. With no approved identity behind it, a plan that keeps palette, type and composition together is still a default.
+**Twin test.** Before tokens, compare the plan with the one a similar product in this category would get. A part that comes out the same stays only when the reference, the domain's colour vocabulary, a platform norm, accessibility or a veto fixes it; otherwise change it. With no approved identity behind it, a plan that keeps palette, type and composition together is still a default.
 
 ### 4. Map the flow
 
@@ -129,7 +129,7 @@ Then look at it, by the route on the dispatch's RENDER line: a browser tool here
 
 1. Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/scan_tells.mjs <each drafted file> <draft directory>/preview.html --format json --surface <SURFACE TYPE>`, once per class when there are two. Fix what is real. A finding marked `heuristic` is a candidate, and a concentration tell counts at its threshold rather than on one deliberate instance. Waive a false hit as `review/07-surgical-visual-upgrade.md` § 8 says. Leave markup alone when the only gain is a quieter scan.
 2. Read the finished files once for what the scanner cannot see: elided code or a TODO, a vetoed device, unguarded motion, a paragraph missing from the copy map.
-3. Walk `aesthetic/03-taste-checklist.md`. A CRITICAL or HIGH row that fails is fixed, or named with its reason. Report PASS, FAIL or NOT ASSESSED per section, with a line each for smell tests 9.3, 9.9 and 9.10; a row that needs a browser is NOT ASSESSED unless you rendered. An honest FAIL is worth more than a soft PASS. Name the default your first draft reached for and what replaced it.
+3. Walk `aesthetic/03-taste-checklist.md`. A CRITICAL or HIGH row that fails is fixed, or named with its reason. Report PASS, FAIL or NOT ASSESSED per section, with a line each for smell tests 9.3, 9.9 and 9.10; a row that needs a browser is NOT ASSESSED unless you rendered. An honest FAIL is worth more than a soft PASS.
 
 ### 10. Hand over
 
@@ -137,9 +137,9 @@ The files are the deliverable. Beside them, `design.txt` in the draft directory 
 
 ```
 ### Point of view        three or four sentences: what it feels like, what it borrows from where, what it refuses
-### Design plan          subject, audience, job; the five things and the one carried; palette and type roles; wireframes; the structure that lost and why; the opening; the twin-test lines
+### Design plan          subject, audience, job; the one thing carried; palette and type roles; wireframes; the structure that lost and why; the opening
 ### Flow map
-### Token log            per new primitive: why this value, what it beat, the computed check; the viewport pair
+### Token log            per new primitive: its source and the computed check; the viewport pair
 ### Files                path, and the one decision it carries
 ### Responsive behavior  the table, with the focal element's widths and the device that spends the surplus
 ### Substance contract

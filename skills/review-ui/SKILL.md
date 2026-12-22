@@ -1,7 +1,7 @@
 ---
 name: review-ui
 description: |-
-  Review any UI (web, iOS, Android, desktop, URL, or screenshot) for visual quality, usability/flow, responsive layout, motion, accessibility, and AI-default tells. Sends one to five specialists by what the change can affect and merges with inline verifier rules; use improve-ui for all 7 dimensions plus dedicated verifier and CI artifact.
+  Review any UI (web, iOS, Android, desktop, URL, or screenshot) for visual quality, usability/flow, responsive layout, motion, accessibility, and AI-default tells. Sends one to five specialists by what the change can affect and merges with inline verifier rules; use improve-ui when a pull request needs the CI verdict artifact, or a whole surface should get up to seven specialists with a separate verifier.
 argument-hint: '[path | file | directory | url | screenshot | "diff" | "staged" | "pr" | "all"]'
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent, Artifact
 ---
@@ -10,7 +10,7 @@ allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent, Artifact
 
 Coordinate a UI quality review: size it to what could have changed for the user, gather context, dispatch specialists, and present one merged report.
 
-**Read-only by default.** Unasked, this skill writes only the review ledger (Step 8) and the run evidence under `.claude/ui-craft/runs/<timestamp>/evidence/` (Step 6), and says so in one line. Fixes are applied in Step 11, after the user picks findings.
+**Read-only by default.** Unasked, this skill writes only the review ledger (Step 8) and the run evidence under `.claude/ui-craft/runs/<timestamp>/evidence/` (Step 6), and says so in one line. Fixes are applied in Step 11: after the user picks findings, or at once for what the session's own change introduced or worsened.
 
 ## Execution mode
 
@@ -20,7 +20,7 @@ The finding format, severity scale and confidence classes are `${CLAUDE_PLUGIN_R
 
 ## Step 1: Determine scope
 
-Resolve the argument to a concrete file, URL, or evidence list with the scope table and file rules in `${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` § Run setup, and load the prior ledger as that section describes. If the scope holds more than 50 files, say so and ask.
+Resolve the argument to a concrete file, URL, or evidence list with the scope table and file rules in `${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` § Run setup, and load the prior ledger as that section describes. If the scope holds more than 50 files, say so; ask whether to narrow it only when nothing fixes it, as a pull request's gate does.
 
 On a diff, then write the one line that sizes the review: what could a user perceive differently because of it? Nothing, words, an existing component's look, an interaction, or a new or restructured surface.
 
@@ -65,9 +65,9 @@ Determine the level by § Run setup of the same reference, renders made elsewher
 
 A repo's own rules, pin tests and word-count floors can revert a correct fix. Find the ones that would.
 
-Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/audit_doctrine.mjs <repo-root> --format json`. Its hits are candidates. Read each cited line and keep it only when it is a rule in force, about the UI, that applies to the paths in scope; release notes, audit logs and superseded decisions are history. Then read what a grep cannot see: the UI sections of `CLAUDE.md` and `AGENTS.md`, `design/*.md`, the theme README, lint rules that constrain a visual property, and tests that pin a visual value or a minimum amount of text.
+On an audit of a whole surface, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/audit_doctrine.mjs <repo-root> --format json`. Its hits are candidates: keep one only when the cited line is a rule in force, about the UI, that applies to the paths in scope; release notes, audit logs and superseded decisions are history. On a diff, skip the script. Either way read what a grep cannot see: the UI sections of `CLAUDE.md` and `AGENTS.md`, `design/*.md`, the theme README, and the tests and lint rules beside the files in scope that pin a visual value or a minimum amount of text.
 
-On a diff, keep only the rules that touch a changed file or would revert a fix you propose, and count the rest in one line. On an audit of a whole surface, each kept rule that enforces **flatness** (it forbids edges, badges, elevation or accent use) or **text volume** (a word-count or heading-count floor) is also a finding: `id` `visual-doctrine-<slug>`, `dimension` `visual`, title beginning `Doctrine: `, MEDIUM, located at the rule, with keep-or-retire put to the owner as the recommended change.
+On a diff, keep only the rules that touch a changed file or would revert a fix you propose. On an audit of a whole surface, each kept rule that enforces **flatness** (it forbids edges, badges, elevation or accent use) or **text volume** (a word-count or heading-count floor) is also a finding: `id` `visual-doctrine-<slug>`, `dimension` `visual`, title beginning `Doctrine: `, MEDIUM, located at the rule, with keep-or-retire put to the owner as the recommended change.
 
 ```
 DOCTRINE CONSTRAINTS:
@@ -77,12 +77,13 @@ DOCTRINE CONSTRAINTS:
 
 ### Step 3c: Source the OWNER VETOES block
 
-Standing decisions about this product. Take them from these sources, the first winning a conflict: the reviewed repo's `design/POV.md` (`## Banned (concrete)` and `## Must be present`); the UI section of its `CLAUDE.md` or `AGENTS.md`, with any dated owner rule or decision record that governs the screens in scope; DESIGN.md's Do's and Don'ts and PRODUCT.md's brand commitments, quoted; `.claude/ui-craft/vetoes.md`. What the user says in this request outranks all of them.
+Standing decisions about this product. Take them from the reviewed repo's `design/POV.md` (its banned and must-be-present lists, whatever their form); the UI section of its `CLAUDE.md` or `AGENTS.md`, with any dated owner rule or decision record that governs the screens in scope; DESIGN.md's Do's and Don'ts and PRODUCT.md's brand commitments, quoted; and `.claude/ui-craft/vetoes.md`. In a conflict the owner's own dated words beat a line without them, a newer date beats an older one, and only then does this order decide. What the user says in this request outranks all of them.
 
 ```
 OWNER VETOES (standing decisions, not taste; a finding does not re-litigate them):
 - banned: <device, in the owner's words> (<source>)
 - required: <device or limit, in the owner's words> (<source>)
+- severity: <defect> is <severity>, with <the measurement it needs> (<source>)
 Check the change itself against this list first: a breach with no recorded exception is a finding
 that quotes the rule. Then check every Recommended change: one that lands on a veto is replaced with
 another device from the same tell's row in references/aesthetic/06-substance-floor.md section 6, or
@@ -118,10 +119,10 @@ Each prompt is self-contained and carries:
 - The platform and project context the dimension uses
 - The `USER'S WORDS`, `OWNER VETOES`, `FLOWS IN SCOPE`, `DOCTRINE CONSTRAINTS` and PRODUCT CONTEXT blocks, verbatim. The change is checked against the first two before any recommendation is
 - The evidence level, the paths of the captures, which frame shows the changed element (or that none does), and the metric fields of the measurement reports without their `findings` arrays (Step 6)
-- The dimensions this specialist carries, and for one outside its specialty the path of that specialist's file in `${CLAUDE_PLUGIN_ROOT}/agents/`
-- The output: the rubric's finding format with `id`, `dimension`, `file`, `line` and, on a diff, `Origin:`, under a summary block whose `**Verdict:**` line is a token from the dimension's family
+- The dimensions this specialist carries. On the last two rows of § Staff by effect, add for one outside its specialty the path of that specialist's file in `${CLAUDE_PLUGIN_ROOT}/agents/`. On the first two rows that section's dimension table, copied into the prompt, is the brief for the extra dimensions, and the reviewer opens another file only for a question the diff raises
+- The output: the rubric's finding format with `id`, `dimension`, `file`, `line` and, on a diff, `Origin:`, under a summary block whose `**Verdict:**` line is a token from the dimension's family (write its four words into the prompt; the verdicts reference is for you and the verifier)
 
-Check each report before merging. It has the summary block and token; every finding has severity, one of the four confidence classes, `file:line` (or `Surface:`), evidence, a concrete rework and a reference; a removed visual device has a named successor (`${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6), while deleting something that does no job needs none; substance and placement findings carry their numbers.
+Check each report before merging. It has the summary block and token; every finding has severity, one of the four confidence classes, `file:line` (or `Surface:`), evidence and a concrete rework; a removed visual device has a named successor (`${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6), while deleting something that does no job needs none; substance and placement findings carry their numbers.
 
 A report that fails, or comes back empty or refused, is sent back once naming what is missing. If it fails again, merge what there is, flagged. A dimension with no report is `not assessed`, and stays out of the ledger's `dimensions` so Step 8 carries its earlier entries forward. No report is not the same as no findings.
 
@@ -146,10 +147,10 @@ Match a prior finding to a current one on `id` + `file`. Then:
 | Bucket | Condition |
 |---|---|
 | **NEW** | `id`+`file` absent from the prior ledger |
-| **RESOLVED** | Present in the prior ledger, absent now, AND re-verified as actually fixed rather than merely unreported |
-| **STILL OPEN** | Present in both at the SAME severity |
-| **REGRESSED** | Present in both at a HIGHER severity now |
-| **IMPROVED** | Present in both at a LOWER severity now |
+| **RESOLVED** | Present in the prior ledger, absent now, and re-verified as actually fixed rather than merely unreported |
+| **STILL OPEN** | Present in both at the same severity |
+| **REGRESSED** | Present in both at a higher severity now |
+| **IMPROVED** | Present in both at a lower severity now |
 | **SUBSTANCE REGRESSED** | The prior ledger carries `measurements` for a width this run also measured, and this run's `accentChroma`, `accentRoles`, `surfaceLevels` or `imagesPerSection` is lower, or its `wordsBeforePrimary`, `orphanParagraphs` or `textOnlySections` is higher, or `utilisation` fell below 60%. Reported with both numbers and filed as a `visual` finding titled `Substance: regressed since <prior timestamp>` at HIGH |
 | **Carried forward** | A prior entry this run did not re-check, because its dimension or its file was out of scope: neither RESOLVED nor STILL OPEN |
 
@@ -199,7 +200,7 @@ When a doctrine constraint would revert a recommended fix, add this below the fi
 | <rule, one line> | <file:line> | <flatness | text volume> | <finding N> | <owner's choice> |
 ```
 
-Show the findings themselves, not a summary of them. Then tell the user in plain words what was already wrong before the change and what waits on their decision, worst first.
+When the user asked for the review itself, show its numbered findings; when the pass is one step of other work, say where they are recorded. Either way tell the user in plain words what was already wrong before the change and what waits on their decision, worst first.
 
 ## Step 8: Refresh the ledger
 
@@ -223,16 +224,16 @@ Carry forward, unchanged, every prior entry this run did not re-check (its dimen
 
 When the harness has an Artifact tool, offer the report as a shareable page.
 
-## Step 10: The CI verdict artifact is NOT written here
+## Step 10: The CI verdict artifact is not written here
 
 `improve-ui` is its only producer: the artifact needs a token, examined or unaffected, for every required dimension and a verifier behind them. When the reviewed repo has a `ci/ui-craft-gate.sh` gate or a `.claude/ui-craft-artifacts/` directory, point at `/ui-craft:improve-ui`.
 
 ## Step 11: Apply if requested
 
-If the user picks findings ("all CRITICAL", "finding 3 and 7", "everything in <filename>"), apply them yourself with Edit/Write, by the method in `${CLAUDE_PLUGIN_ROOT}/references/review/07-surgical-visual-upgrade.md`. This is the only step that modifies the reviewed project.
+If the user picks findings ("all CRITICAL", "finding 3 and 7", "everything in <filename>"), apply them yourself with Edit/Write in the codebase's own files and patterns: blocked tasks and missing states before looks, and restyling leaves logic alone (`${CLAUDE_PLUGIN_ROOT}/references/review/07-surgical-visual-upgrade.md` is the method only for lifting the look of a whole unthemed surface). When the review was of the session's own change, apply what that change introduced or worsened without asking, unless the user wanted only an audit. This is the only step that modifies the reviewed project.
 
-- Apply the findings the user named and nothing adjacent. The report is not a sweep.
-- A visual device whose replacement the user has not seen is shown to them before it goes, or left open.
+- Apply those findings and nothing adjacent. The report is not a sweep.
+- A visual device whose replacement the user has not seen is shown to them before it goes, or left open, unless the project's rules leave interface decisions to the session: then choose, and say what replaced it.
 - A device the `OWNER VETOES` block bans is not applied even when the report proposed it: use another from the same row of `${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6, or leave it open. The finished diff is read against `USER'S WORDS` too.
 - A fix that rests on an `[unverified: ...]` claim starts with the check that settles it.
 

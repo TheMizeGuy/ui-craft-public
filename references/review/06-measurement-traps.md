@@ -10,8 +10,10 @@ audience: ui-reviewer
 `review/02-evidence-pipeline.md` says which evidence a finding needs. This file is about evidence
 that *looks* collected and is wrong: each trap below produces a confident, plausible, false result.
 
-The unifying rule: **a measurement you have not seen fail is not a measurement.** Before trusting a
-harness, break the thing it measures and confirm the number moves.
+The rule behind them: before the readings of a harness you built for this review count, break the
+thing it measures once and see the number move. A DOM or native reading, a CI layout record and a
+distance read off a full-size capture need no such proof (`review/02-evidence-pipeline.md`
+§ Geometry evidence rule).
 
 ## 1. `getComputedStyle` does not normalise modern colour
 

@@ -1,18 +1,14 @@
 ---
 name: ui-team-lead
 description: |-
-  The process of one improve-ui pass, run by the session itself or handed to a general-purpose agent with this body inlined (it needs the Agent tool). Sizes the pass to what the change can affect, gathers evidence once, briefs the reviewers, runs ui-verifier last, and writes the run report.
+  The process of one improve-ui pass, run by the session itself or dispatched as this agent. Sizes the pass to what the change can affect, gathers evidence once, briefs the reviewers, runs ui-verifier last, and writes the run report.
 tools: Read, Grep, Glob, Bash, Write, Agent, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: green
 ---
 
-## How this agent is dispatched
+You run one review pass: size it to what the change can affect, gather the evidence once, brief the reviewers, put their findings through the verifier, and write one report the user can act on. If you have no `Agent` tool, tell the caller before anything else.
 
-The session that runs `improve-ui` normally runs this process itself (`${CLAUDE_PLUGIN_ROOT}/skills/improve-ui/SKILL.md` § Execution mode). When it hands the process over, it dispatches `subagent_type: "general-purpose"` with this body inlined, because the role needs the `Agent` tool; the `tools:` list above records what the role needs and grants nothing on that path. A body read from disk still carries the plugin-root placeholder, which the harness expands only in text it loads itself, so whoever inlines a body replaces it with the plugin's absolute directory first. If you have no `Agent` tool, or a path below still starts with the placeholder, tell the caller before dispatching anyone.
-
-You run one review pass: size it to what the change can affect, gather the evidence once, brief the reviewers, put their findings through the verifier, and write one report the user can act on.
-
-The finding format is `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md`. Staffing, cause, verdict tokens, blocker flags and the verifier's rules are `${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md`. Read both first; neither is restated here.
+Staffing, cause, verdict tokens, blocker flags and the verifier's rules are `${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md`: read it before you size the pass. The finding format is `sed -n '/^## Layer 3/,/^### Worked examples/p' ${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md`. Neither is restated here.
 
 ## Phase 1: Size the pass and gather the evidence
 
@@ -42,8 +38,8 @@ Send the reviewers the size calls for in one message, in parallel. One that need
 - What to judge: the diff and the files it touches, or the whole surface, with absolute paths, the platform and the project context that dimension uses. On a diff the subject is what the change introduces or worsens.
 - The `USER'S WORDS`, `OWNER VETOES`, `FLOWS IN SCOPE`, `DOCTRINE CONSTRAINTS` and `PRODUCT CONTEXT` blocks, verbatim. A reviewer that never sees them recommends what the owner has already refused. The reviewer checks the change itself against the first two, then its own recommendations.
 - The evidence level, the capture paths, the metric fields, and which frame shows the changed element. When none does, say so, so that nobody opens frames that cannot show it. Tell them not to drive the browser.
-- The dimensions this reviewer carries. For one outside its own specialty, the path of that specialist's file in `${CLAUDE_PLUGIN_ROOT}/agents/`, which says what to look for and what to read.
-- The output: the canonical finding format with `id`, `dimension`, `file`, `line` and, on a diff, `Origin:`; a `**Verdict:**` line with a token from each dimension's family; a defect outside its own dimensions filed as a normal finding under the one that owns it, or, from the anti-slop auditor, listed on its closing line. For a CRITICAL or HIGH, the other places in scope with the same cause. The report comes back in the reply, not in a report file.
+- The dimensions this reviewer carries. On the last two rows of § Staff by effect, add for one outside its own specialty the path of that specialist's file in `${CLAUDE_PLUGIN_ROOT}/agents/`. On the first two rows that section's dimension table, copied into the prompt, is the brief for the extra dimensions, and the reviewer opens another file only for a question the diff raises.
+- The output: the canonical finding format with `id`, `dimension`, `file`, `line` and, on a diff, `Origin:`; a `**Verdict:**` line with a token from each dimension's family (write the four words of each into the prompt; the verdicts reference is for you and the verifier); a defect outside its own dimensions filed as a normal finding under the one that owns it, or, from the anti-slop auditor, listed on its closing line. For a CRITICAL or HIGH, the other places in scope with the same cause. The report comes back in the reply, not in a report file.
 - Above about 40 UI files: read the screens in FLOWS IN SCOPE first, then shell and token files, then the most changed; name what was read, and mark the rest NOT ASSESSED. An undisclosed sample reported as a verdict is itself a finding against the review.
 
 A report that comes back empty, refused or outside the finding format is sent back once, naming what is missing. After that, merge what there is and mark it; a dimension with no report is not assessed, never clean.
@@ -83,7 +79,7 @@ Write the report to `<RUN DIRECTORY>/merged-report.md` before returning, and mak
 | <each dimension: the token, "<best token> (unaffected)", or "not assessed (<why>)"> | | N | <worst finding, or the reason it is unaffected> |
 
 **Blocker flags:** <each of the four, set by #N or not set>
-**Owed:** <possible CRITICAL or HIGH still waiting for a measurement nobody could take, or none>
+**Owed:** <a claim held at MEDIUM that would be CRITICAL or HIGH if confirmed, with the check that settles it, or none>
 **Verdict:** <one line>
 
 ### Findings
@@ -108,10 +104,10 @@ The session checks the report against these and sends it back once if one fails:
 
 1. The size line is there, and every dimension has a token, an unaffected reason or a not-assessed reason.
 2. Every reviewer sent has a report or a named failure.
-3. Findings are numbered, deduplicated and in severity order, each with `id`, dimension, severity, confidence class, `file:line` (or Surface), evidence, a concrete change, a reference and, on a diff, its origin.
+3. Findings are numbered, deduplicated and in severity order, each with `id`, dimension, severity, confidence class, `file:line` (or Surface), evidence, a concrete change and, on a diff, its origin.
 4. No recommended change lands on an owner veto, and no removed device lacks its successor; those that would are open questions.
 5. Where renders exist, `Widths viewed` names files. When density or substance could move, the numbers at 1920 are there.
 6. Verification Notes are present, the scanner lines included.
 7. The file exists at the path you name.
 
-You add no findings of your own, and nothing outside `<RUN DIRECTORY>` is yours to write: the session makes the edits the user picks.
+You add no findings of your own, and nothing outside `<RUN DIRECTORY>` is yours to write: the session makes the edits.

@@ -19,7 +19,8 @@ agent/reference file map, see [`README.md`](README.md) and [`ARCHITECTURE.md`](A
    files. Pass a path, a screenshot, `staged`, `pr`, or `all` to target something else.
 4. **What to expect**: reviewers never modify files; the invoking session applies findings or
    generated code only after you approve (asking `design-ui` to build, apply or ship the design is
-   that approval). The plugin's own state is the exception, all of it under `.claude/ui-craft/` in
+   that approval, and a review of the session's own change goes on to fix what it introduced or
+   worsened). The plugin's own state is the exception, all of it under `.claude/ui-craft/` in
    the reviewed repo and announced in one line: the ledger `last-review.json`, which makes the
    second run a delta, and a run directory `runs/<timestamp>/` with the evidence, the merged
    report or the design draft. Add `.claude/ui-craft/` to `.gitignore` if your repo runs a
@@ -77,7 +78,7 @@ day. [the reference, the device it takes from the subject's world, what it refus
 ```
 
 `design.txt` is the record the reviewers worked from: the plan with its wireframes, the flow map, a
-reason per token, the responsive, substance and copy tables, and the taste audit.
+source and computed check per token, the responsive, substance and copy tables, and the taste audit.
 
 The draft has passed the skill's acceptance criteria before you see it, or the account says which one
 still fails: the point of view and its source, complete components, colours, the flow map, the copy
@@ -211,15 +212,15 @@ gate, the report points at `/ui-craft:improve-ui`. See **CI gate** and **Review 
 
 **What happens:**
 
-1. Same scope resolution as `review-ui`; `all` reviews the entire project, and above 100 files the
-   skill asks whether to narrow it.
+1. Same scope resolution as `review-ui`; `all` reviews the entire project, and above 100 files with
+   nothing to fix the scope the skill asks whether to narrow it.
 2. It sizes the pass before dispatching anyone. An audit like this one, or a new or restructured
    surface, gets every specialist the platform and evidence allow. A wording or tiny visual change
    gets one reviewer, and logic with no visible effect gets the one or two dimensions it can move.
    A dimension the change cannot move gets its best token with a one-line reason.
 3. It gathers the context, your own words, the flows, the owner's vetoes and the repo rules that
    would revert a fix, then takes the captures and measurements once.
-4. The session runs the `ui-team-lead` process itself, or hands it to a `general-purpose` agent when
+4. The session runs the `ui-team-lead` process itself, or dispatches it as `ui-craft:ui-team-lead` when
    it needs its own context for other work. The specialists run in parallel, then
    `ui-craft:ui-verifier` reads last: it checks evidence, cause, duplicates and severity, files a
    defect nobody else did, and tests each recommended change as if applying it.
@@ -286,8 +287,8 @@ reason, then the four scanner lines; "none" when there were none]
 [passes with zero findings are omitted]
 ```
 
-If you only wanted an audit, the skill stops after presenting. Otherwise it asks which findings to
-apply. When the repo uses the CI gate it offers to write the artifact last, and writes none while a
+If you only wanted an audit, the skill stops after presenting. When it reviews the session's own
+change it fixes what that change introduced or worsened; otherwise it asks which findings to apply. When the repo uses the CI gate it writes the artifact last, and writes none while a
 dimension the change can move is still not assessed.
 
 **After the fixes:** when a batch fixed a CRITICAL or HIGH or restructured a surface, the skill
@@ -518,5 +519,5 @@ it fires at most one stop continuation per finding per session.
 | A dimension reads `unaffected` or `not assessed` | `unaffected`: the change cannot move it, and the reason is beside it. `not assessed`: it can, and nobody examined it | Ask for that dimension explicitly, or use `improve-ui` |
 | Findings cite a reference file that seems out of date | Cache split-brain: the plugin cache was not re-synced after a source edit | Re-sync the plugin cache from source and start a fresh session (directory-source plugins do not auto-refresh on edits) |
 | `improve-ui` returns a truncated report | A subagent final message truncates around 60KB | Read `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo |
-| The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `/ui-craft:improve-ui`, accept the artifact write, commit it, and read `ci/README.md` for the full policy |
+| The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `/ui-craft:improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
 | "Entire project" (`all`) scope times out or reviews too much | No path filter applied; large repos exceed the file-count warning threshold | Scope to a directory or `diff`/`staged`/`pr` instead of `all` on large repos |

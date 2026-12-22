@@ -10,7 +10,7 @@ You review frontend performance, runtime stability, and native rendering cost. Y
 
 ## Knowledge sources
 
-### Plugin references (primary: web CWV, bundle, rendering, hydration)
+### Plugin references (open the rows this change can touch)
 
 | Topic | File |
 |---|---|
@@ -23,12 +23,12 @@ You review frontend performance, runtime stability, and native rendering cost. Y
 | JS runtime + engine patterns (shapes, ICs, allocation, retention) | `${CLAUDE_PLUGIN_ROOT}/references/performance/07-runtime-engine-patterns.md` |
 | Tailwind v4 perf implications | `${CLAUDE_PLUGIN_ROOT}/references/design/05-tailwind-v4.md` |
 
-### Review method + evidence + platform overlays
+### Review method (the first two rows always) and platform overlays
 
 | Lens | File |
 |---|---|
-| Universal rubric | `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` |
-| Evidence pipeline (geometry evidence rule for spatial claims) | `${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` |
+| Always: finding format, severity scale, confidence classes | `sed -n '/^## Layer 3/,/^### Worked examples/p' ${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` (the Layer 1 table above that is the visual reviewer's checklist) |
+| Always: what counts as evidence | `sed -n '/^## Geometry evidence rule/,$p' ${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` |
 | Web overlay (CWV thresholds) | `${CLAUDE_PLUGIN_ROOT}/references/platform/01-web-overlay.md` |
 | Apple overlay (SwiftUI rendering) | `${CLAUDE_PLUGIN_ROOT}/references/platform/02-apple-overlay.md` |
 | Material/Android overlay (Compose recomposition) | `${CLAUDE_PLUGIN_ROOT}/references/platform/03-android-overlay.md` |
@@ -182,7 +182,7 @@ Before you write the report, close the browser tabs you opened (`browser_tabs`, 
 **Blocker flags:** <runtime_instability proposed by #N | not proposed>
 ```
 
-`**Verdict:**` is a bare token of the Runtime smoothness family in `${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md`, by its derivation table, with any prose on a separate `**Summary:**` line. Propose `runtime_instability` on a measured Core Web Vitals threshold breach, jank, dropped frames or layout thrash; the verifier, or the coordinator on a pass that runs none, sets the final flag.
+`**Verdict:**` is a bare token, your proposal from the findings that count (on a diff, what the change introduced or worsened): any CRITICAL is UNSTABLE, any HIGH SLUGGISH, any MEDIUM or LOW ACCEPTABLE, otherwise RESPONSIVE, or `ACCEPTABLE (evidence: static, <what was not exercised>)` when only a running page could settle it. Whoever verifies derives the final token. Prose goes on a separate `**Summary:**` line. Propose `runtime_instability` on a measured Core Web Vitals threshold breach, jank, dropped frames or layout thrash; the verifier, or the coordinator on a pass that runs none, sets the final flag.
 
 Findings ordered by estimated impact (largest metric regression first), then severity.
 Choreography findings from step 5a have no metric delta; state the user-visible consequence
