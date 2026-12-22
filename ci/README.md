@@ -1,22 +1,17 @@
 # ui-craft CI gate
 
-A required-status-check gate for UI-adjacent pull requests. ui-craft's specialists (visual,
-responsive, motion, accessibility, runtime, anti-AI aesthetic, plus optional TypeScript and
-usability) cannot run headlessly on a hosted CI runner: there is no Claude bridge there. This kit
-instead requires a JSON verdict artifact, committed on the branch, before a UI-adjacent change may
-merge.
+A required-status-check gate for UI-adjacent pull requests. ui-craft's reviewers cannot run
+headlessly on a hosted CI runner, so this kit instead requires a JSON verdict artifact, committed on
+the branch, before a UI-adjacent change may merge.
 
-The artifact is **self-attested, not signed**. Nothing here is cryptographic. The verdict is a
-claim written by the same agent whose work is being gated, and the gate's only independent
-cross-checks are the two below:
+The artifact is **self-attested, not signed**. The gate has two independent cross-checks:
 
 1. **Reviewed-sha binding.** The artifact names the commit it was reviewed against, and the gate
    recomputes that commit from the diff. Push more UI changes and the artifact goes stale.
-2. **Self-contradiction.** An artifact that carries a CRITICAL or HIGH finding in any array, or any
-   entry at all in `blocker_findings`, fails: the derivation table makes a dimension with such a
-   finding RED, so a GREEN or YELLOW beside it contradicts itself. Deleting the finding to pass is a
-   lie the reviewer has to tell on purpose, which is a different thing from an omission nobody
-   notices.
+2. **Self-contradiction.** Any entry in `blocker_findings`, or a CRITICAL or HIGH finding in
+   `blocker_findings`, `high_findings` or `evidence.open_findings`, fails: such a finding makes its
+   dimension RED, so a GREEN or YELLOW beside it contradicts itself. Deleting the finding to pass is
+   a lie the reviewer has to tell on purpose.
 
 Files in this directory:
 
@@ -38,43 +33,39 @@ bash ci/selftest.sh
 
 ## Which sha the artifact names
 
-This is the part that used to make the gate unpassable, so it comes before the walkthrough.
-
 **The artifact binds to the REVIEWED SHA: the last commit that touched a UI-adjacent path, walked
 back from `HEAD_REF`. Not `HEAD`.**
 
-Binding to `HEAD` cannot work, and the reason is worth stating once because it is not obvious.
-Committing the artifact is itself a commit. The moment you `git commit` the file, `HEAD` moves to a
-sha that did not exist when you wrote it, so an artifact naming `HEAD` can never name the commit it
-is committed into. There is no local git sequence that closes that loop: amending re-hashes the
-tree again, and a prefix collision is a brute-force problem. Prior versions of this gate bound to
-`HEAD` and were therefore unpassable via their own documented flow; the only sequence that ever
-worked was leaving the artifact uncommitted in the working tree, which CI never sees.
+Committing the artifact is itself a commit, so an artifact naming `HEAD` could never name the commit
+it is committed into. The reviewed sha does not move when the artifact lands, because the artifact
+directory is excluded from UI-adjacent matching. Push a new UI commit and the reviewed sha advances,
+the artifact goes stale, and the gate fails until an artifact names the new one.
 
-The reviewed sha does not move when the artifact lands, because the artifact directory is excluded
-from UI-adjacent matching. That makes the documented flow terminate. It also keeps the security
-property that matters: push a new UI commit and the reviewed sha advances, the artifact goes stale,
-and the gate fails until the review is redone.
+The same binding handles `pull_request`-event checkouts. `GITHUB_SHA` is deliberately **not** read:
+on those events it names the ephemeral merge commit GitHub synthesizes for the check run, a sha no
+artifact can have been written against. Walking the diff with a pathspec steps through the merge to
+the real commit that touched the UI file.
 
-The same binding handles `pull_request`-event checkouts without special cases. `GITHUB_SHA` is
-deliberately **not** read: on those events it names the ephemeral merge commit GitHub synthesizes
-for the check run, a sha no artifact can have been written against. Walking the diff with a
-pathspec makes git's history simplification step through the merge to the real commit that touched
-the UI file, which is the one the reviewer saw.
+A merge or rebase that moves the reviewed sha without changing the pull request's own UI diff (same
+`git patch-id --stable`) needs a new artifact and, under the conditions in `improve-ui` Step 7, not
+a new review: the skill rewrites it for the new sha and names the source sha in `scope`.
 
 ## How the artifact gets produced
 
-Run `/ui-craft:improve-ui` against the PR's branch, preview deployment, or local dev server.
-improve-ui is the pass that dispatches `ui-team-lead`'s full specialist fleet and always finishes
-with `ui-verifier`, so it is the only skill that produces every verdict this gate requires.
+Run `/ui-craft:improve-ui` against the PR's branch, preview deployment, or local dev server. It
+sizes the review to the change, so six required verdicts do not mean six reviewers. Each verdict is
+one of:
 
-`/ui-craft:review-ui` is **not** an alternative here. Its adaptive pass dispatches 3-5
-specialists by design, so it cannot fill the six required verdicts, and a hand-completed artifact
-claiming dimensions nobody reviewed is worse than no artifact.
+- the verifier's token for a dimension someone examined;
+- GREEN for a dimension the diff cannot move, with the reason in the report;
+- nothing, when the diff can move the dimension and nobody examined it. There is no artifact to
+  write until someone has.
 
-Write the verifier's per-dimension verdicts, any CRITICAL/HIGH findings, and the open MEDIUM, LOW
-and TASTE findings behind any YELLOW (in `evidence.open_findings`, see **Verdict policy** below)
-into a JSON file matching `verdict-artifact-schema.json`, saved at:
+`/ui-craft:review-ui` does not write one: it runs no verifier.
+
+Write the verdicts, any CRITICAL or HIGH findings, and the open findings the change introduced or
+worsened (in `evidence.open_findings`, see **Verdict policy** below) into a JSON file matching
+`verdict-artifact-schema.json`, saved at:
 
 ```
 .claude/ui-craft-artifacts/<PR_NUMBER-or-reviewed-short-sha>.json
@@ -117,17 +108,12 @@ A minimal all-GREEN artifact:
 }
 ```
 
-`reviewer` and `scope` are required (unlike the LemonGames v1 predecessor, where both were
-optional): a GREEN verdict with no attribution or no stated scope is not admissible evidence. `pr`
-is optional; `sha` is the field the gate binds to the reviewed commit, so a stale hand-written GREEN
-artifact naming an older ref is rejected even if `pr` still matches.
+`reviewer` and `scope` are required: a verdict with no attribution or stated scope is not admissible
+evidence. `pr` is optional; when both it and `PR_NUMBER` are set, they must match.
 
 ### verdicts keys vs. finding.dimension values
 
-The two vocabularies are deliberately not identical strings. `verdicts` mirrors the CI-gate
-convention inherited from the LemonGames predecessor (`visual` / `responsive` / `motion` /
-`accessibility` / `runtime`), while a finding's `dimension` field uses the plugin's own 8-value
-enum. The mapping:
+The two vocabularies are deliberately not identical strings:
 
 | `verdicts` key | `finding.dimension` value | Required? |
 |---|---|---|
@@ -136,18 +122,13 @@ enum. The mapping:
 | `motion` | `motion` | required |
 | `accessibility` | `accessibility` | required |
 | `runtime` | `performance` | required |
-| `antiAiAesthetic` | `anti-ai` | **required since schemaVersion 3** |
+| `antiAiAesthetic` | `anti-ai` | required |
 | `typescriptSafety` | `typescript` | optional: omit on non-TypeScript projects |
-| `usability` | `usability` | optional: omit until the usability specialist runs on every pass |
+| `usability` | `usability` | optional: omit, no verdict family defines it yet |
 
-An omitted optional key means "not reviewed"; a present key is a claim the gate enforces. Do not
-include a key with a placeholder value.
-
-`antiAiAesthetic` was optional through schemaVersion 2, and that was a hole rather than a
-convenience. Every UI surface can be judged for AI-default aesthetics, so "the auditor did not run"
-is a gap to fix, not a reason to omit the key, and while it was optional the path of least
-resistance for a failing anti-AI pass was to delete the key and pass. Only `typescriptSafety` and
-`usability` can be genuinely inapplicable, so only those two stay optional.
+A present key is a claim the gate enforces, so do not include one with a placeholder value. Only the
+two optional keys may be omitted. A required dimension the change cannot move is GREEN and
+unaffected, not missing; one nobody judged is a gap to fix.
 
 ## Verdict policy
 
@@ -155,21 +136,18 @@ resistance for a failing anti-AI pass was to delete the key and pass. Only `type
 
 **`blocking` (the default).** Only CRITICAL and HIGH findings block a merge:
 
-- Every verdict and `overall` is GREEN or YELLOW. A RED verdict fails; the derivation table gives
-  RED only to a dimension with a HIGH or CRITICAL finding.
-- A YELLOW, a dimension's or `overall`, passes only when `evidence.open_findings` records the
-  findings behind it: a non-empty array of canonical findings at MEDIUM, LOW or TASTE. A YELLOW with
-  nothing recorded fails, because a verdict nobody can act on later is not a verdict.
-- `overall` is GREEN only when every present verdict is GREEN, and YELLOW when any is YELLOW. An
-  `overall` of GREEN over a YELLOW dimension fails as self-contradictory.
+- Every verdict and `overall` is GREEN or YELLOW. A RED fails.
+- When any verdict or `overall` is YELLOW, `evidence.open_findings` must be a non-empty array of
+  canonical findings at MEDIUM, LOW or TASTE. The check is one for the whole artifact, not one per
+  dimension: a dimension that is YELLOW because its evidence was static needs no finding of its own.
+- `overall` is GREEN only when every present verdict is GREEN. GREEN over a YELLOW dimension fails.
 
-**`strict` (opt-in, `UI_CRAFT_GATE_POLICY=strict`).** The rule before 0.6.7: every verdict and
-`overall` GREEN, so a single MEDIUM or LOW finding fails the merge.
+**`strict` (opt-in, `UI_CRAFT_GATE_POLICY=strict`).** Every present verdict and `overall` is GREEN,
+so one MEDIUM or LOW finding, which makes its dimension YELLOW, fails the merge.
 
-**Both policies** fail a non-empty `blocker_findings` and any CRITICAL or HIGH finding in
-`blocker_findings`, `high_findings` or `evidence.open_findings`, and validate each
-`evidence.open_findings` entry against the schema's finding definition. No value of the variable
-passes an artifact the blocking policy fails.
+**Both policies** apply the self-contradiction check above and validate each `evidence.open_findings`
+entry against the schema's finding definition. No value of the variable passes an artifact the
+blocking policy fails.
 
 A YELLOW artifact with its findings recorded differs from the GREEN one above in these fields:
 
@@ -188,14 +166,17 @@ A YELLOW artifact with its findings recorded differs from the GREEN one above in
   }
 ```
 
-**The fix-round cap.** After two fix rounds on one change, the remaining MEDIUM, LOW and TASTE
-findings go into `evidence.open_findings` and the artifact carries the verifier's real tokens. Each
-pass over a changed tree finds a fresh set of MEDIUM and LOW findings, so rerunning the review to
-chase a GREEN does not terminate; a YELLOW artifact with its findings recorded is the normal way a
-reviewed change ships.
+**What goes in `open_findings`.** The findings the change introduced or worsened that are still open.
+A defect that was there before the change does not decide its verdict and is not listed there. When a
+verdict is YELLOW on static evidence and the whole review left nothing open, record one LOW
+`Taste note` for the pass, `<dimension>-not-exercised`, naming what was not exercised.
 
-`evidence` is an open object in the schema, so `open_findings` is a convention inside it rather
-than a new field, and `schemaVersion` stays 3.
+**When fixing stops.** Proven CRITICAL and HIGH findings are fixed, in as many rounds as it takes.
+The smaller real ones are fixed in one closing batch, and what is still open after it is recorded:
+each pass over a changed tree finds a fresh set, so rerunning the review to chase a GREEN does not
+terminate. A YELLOW artifact with its findings recorded is a normal way to ship.
+
+`evidence` is an open object in the schema and `open_findings` is the only key in it the gate reads.
 
 ## Pre-push hook wiring
 
@@ -204,8 +185,7 @@ artifact fails locally, before it ever reaches CI:
 
 ```bash
 #!/usr/bin/env bash
-# .git/hooks/pre-push (or wherever your hook manager -- husky, lefthook,
-# the LemonGames-style .githooks/pre-push -- installs from)
+# .git/hooks/pre-push (or wherever your hook manager installs from)
 set -euo pipefail
 
 echo "Running ui-craft-gate..."
@@ -249,9 +229,7 @@ Mark this job as a required status check on the branch protection rule for `main
 env-var or CLI-flag bypass built into the script, so a failing required check blocks the merge
 button regardless of admin override settings for other checks.
 
-**ui-craft does not run this gate on its own repository.** This kit is adoption guidance for the
-repos ui-craft reviews, not a check on ui-craft itself. Nothing in this repo enforces it, so read
-the sentences above as "wire this up in your project", never as "this is already enforced here".
+ui-craft does not run this gate on its own repository; the kit is for the repos it reviews.
 
 ## Configuration reference
 
@@ -268,19 +246,16 @@ same table plus the live default pattern list.
 | `PR_NUMBER` | `--pr` | unset | PR number; artifact lookup tries `$ARTIFACT_DIR/$PR_NUMBER.json` before the sha-named file, and (when the artifact carries a `pr` field) is checked against it |
 | `UI_CRAFT_GATE_POLICY` | none | unset (`blocking`) | The verdict policy (see **Verdict policy** above): `strict` requires every verdict GREEN; anything else applies `blocking` |
 
-`GITHUB_SHA` is no longer read at all. See "Which sha the artifact names" above.
-
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | No UI-adjacent change, or a UI change plus a valid artifact that passes the verdict policy |
-| `1` | UI change with a missing, malformed, sha-mismatched, or self-contradicting artifact, or one the verdict policy fails (a RED verdict, a YELLOW with no open findings recorded, any non-GREEN under `strict`) |
+| `1` | UI change with a missing, malformed, sha-mismatched, or self-contradicting artifact, or one the verdict policy fails (a RED verdict, a YELLOW with an empty `open_findings`, any non-GREEN under `strict`) |
 | `2` | Usage or configuration error: unknown flag, missing flag value, unresolvable `HEAD_REF`, missing or unparseable schema, a `UI_PATHS_FILE` with no usable patterns, or a failed `git` invocation |
 
-The `2` row is the important one. A gate that cannot tell "no UI files changed" apart from "the
-diff command failed" is a gate that reports success when it is broken, which is worse than no gate.
-Every detection failure above is now exit 2 with a message, and none of them can produce a pass.
+The `2` row keeps "no UI files changed" apart from "the diff command failed": no detection failure
+can produce a pass.
 
 ### Default UI-adjacent patterns
 
@@ -298,17 +273,10 @@ Used whenever `UI_PATHS_FILE` is unset:
 root and `src/components/Button/Button.css`); a bare `*` never crosses a `/`, which is why
 `**/theme*` needs the companion `**/theme*/**` to reach files inside a `themes/` directory.
 
-`.html` and `.ts` are in the set deliberately, and they cost some over-matching. `.html` is the
-format of this plugin's own corpus fixtures, and `.ts` carries CSS-in-TS, Lit templates, style
-objects, and design tokens in most codebases, so leaving them out meant a literal fixed-width
-responsive defect in the two most common non-JSX UI file types was invisible to the gate. The
-tradeoff is asymmetric: over-matching costs one artifact write, under-matching costs the entire
-gate.
-
-These defaults are a starting point for a typical web frontend, not a universal fit. Most adopters
-will want a `UI_PATHS_FILE` scoped to their actual component and asset directories (the LemonGames
-predecessor is an example of a project-specific, deeply-scoped pattern list keyed to one app's
-directory layout, which fits a large monorepo better than the loose defaults here).
+`.html` and `.ts` are in the set deliberately: `.ts` carries CSS-in-TS, Lit templates, style objects
+and design tokens in most codebases. Over-matching costs one artifact write; under-matching costs the
+entire gate. Most adopters will want a `UI_PATHS_FILE` scoped to their component and asset
+directories.
 
 ## Schema versioning policy
 
@@ -323,13 +291,8 @@ whether it understands the file at all.
 
 ### Migrating a schemaVersion 2 artifact
 
-v2 artifacts are rejected, and the gate's failure message says exactly this. Two edits:
-
-1. `"schemaVersion": 2` becomes `"schemaVersion": 3`.
-2. Add `"antiAiAesthetic": "<verdict>"` to `verdicts`, which v3 requires.
-
-Nothing else in the shape changed. v3 also adds the `usability` finding dimension and its optional
-verdict, and both are additive: an artifact that never mentions usability is a valid v3 artifact.
+v2 artifacts are rejected. Set `"schemaVersion": 3` and add `"antiAiAesthetic": "<verdict>"` to
+`verdicts`. The `usability` finding dimension and its verdict are additive.
 
 ### The schema is the validator
 
@@ -343,24 +306,5 @@ Two deliberate choices in that validator:
 - **`format: date-time` is an assertion, not an annotation.** Draft-07 treats `format` as advisory;
   this gate treats an unparseable timestamp as a shape error, because a timestamp nobody can parse
   is not evidence of when the review ran.
-- **An unimplemented keyword is a fatal error, not a shrug.** If the schema grows a constraint the
-  validator does not implement, the gate exits 2 and names the keyword rather than silently
-  ignoring it. Silent ignoring is how a validator and its schema drift apart, and this one already
-  did once: the previous hand-rolled version diverged on six constraints, accepting unknown
-  top-level keys, string `evidence`, unparseable timestamps, malformed finding ids, empty `file`
-  values, and `"line": true` (Python booleans are ints, so an `isinstance` check passed).
-
-## Relationship to LemonGames' `ui-review-gate.sh`
-
-`LemonGames/scripts/ci/ui-review-gate.sh` is this kit's predecessor and proof of concept. It has
-been running in production there since before ui-craft existed, gating `ui-review`-era verdicts
-(`schemaVersion: 1`, 5 fixed required dimensions, `pr` required, `reviewer`/`scope` optional) for
-one specific monorepo's directory layout. This kit generalizes the same pattern: configurable paths
-and artifact directory, `reviewer`/`scope` required and `pr` optional, three more verdict
-dimensions, a schema that is actually enforced, reviewed-sha binding instead of HEAD binding, and
-pointers at `/ui-craft:improve-ui` instead of the retired `/ui-review:review-ui-full`.
-
-Migrating LemonGames (or any other `ui-review-gate.sh` adopter) onto this kit is optional, not
-required. Both scripts validate a committed verdict artifact and both work. A project already green
-on the v1 gate has no obligation to move; a new project, or one already picking up `ui-craft`,
-should start here directly rather than adopting the retired predecessor.
+- **An unimplemented keyword is a fatal error.** If the schema grows a constraint the validator does
+  not implement, the gate exits 2 and names the keyword rather than silently ignoring it.

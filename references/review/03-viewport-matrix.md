@@ -1,12 +1,8 @@
 # Viewport Matrix and Responsive Review
 
-This file is the **test plan**: which widths to open, which modes to run, which
-defects to flag, and how to rank what you find. It deliberately contains no
-sizing technique, because a matrix that also taught CSS would be read as a
-checklist and skimmed.
-
-The technique lives in the responsive domain, and a reviewer who has not read it
-can only report that something broke at width X:
+This file is the **test plan**: which widths to open, which modes to run, which defects to
+flag, and how to rank what you find. The sizing technique behind each defect, without which
+a reviewer can only report that something broke at width X, lives here:
 
 | Lens | File |
 |---|---|
@@ -28,20 +24,20 @@ can only report that something broke at width X:
 | Desktop | 1728, 1920 | 1920 is the most common real desktop width; 1728 is the scaled 16-inch laptop. Dead space becomes measurable here |
 | Large and ultrawide | 2560, 3440 | 4K and 5K panels at 100% scaling, and 21:9. A surplus-width plan is mandatory above 1600, not optional |
 
-Do not open all sixteen. Open the narrowest, 900, the widest the product will
-realistically see, plus any width where the product's own breakpoints fire. The
-rest are for reproducing a family once a defect is found.
+Do not open all sixteen. On a new or restructured surface open the narrowest, 900, the
+widest the product will realistically see, plus any width where its own breakpoints fire.
+On a smaller change open the widths the change can alter. The rest are for reproducing a
+family once a defect is found.
 
-Default when the product states nothing: 320, 390, 900, 1440, 1920, 2560. The 1920
-measurement is the one the density thresholds are calibrated at
-(`references/review/05-density-and-economy.md`), so it stays in even when 2560 is open.
+Default when the product states nothing: 320, 390, 900, 1440, 1920, 2560. The density
+thresholds are calibrated at 1920, so it stays in even when 2560 is open.
 
 ## Required review modes
 
-Widths are one axis. These are the others, and each fails independently. The
-zoom and text rows are conformance requirements, not preferences, so they run on
-every web review rather than "where the product must support it". Procedures,
-what breaks, and detection snippets: `references/responsive/03-zoom-orientation-and-adaptive.md`.
+Widths are one axis. These are the others, and each fails independently. The zoom and text
+rows are conformance requirements, so they run on every review of a surface whose layout or
+type the change touches. Procedures, what breaks, and detection snippets:
+`references/responsive/03-zoom-orientation-and-adaptive.md`.
 
 | Mode | Setting | Flags |
 |---|---|---|
@@ -55,11 +51,9 @@ what breaks, and detection snippets: `references/responsive/03-zoom-orientation-
 | Dark and light theme | Both, where both exist | Theme-only contrast and border failures |
 | Reduced motion | `prefers-reduced-motion: reduce` | Motion with no opt-out on motion-heavy interfaces |
 
-One grep belongs with these modes because it names the root cause the modes only
-expose: `rg -n 'font-size:\s*[\d.]+(px|vw)' src/` plus
-`rg -n 'html\s*\{[^}]*font-size' src/`. Type, spacing and container caps
-expressed in `px` are why zoom and text-scaling reviews fail, and the fix is
-systemic rather than per-component.
+When zoom or text scaling fails, look for the root cause: type, spacing or container caps in
+`px` (`rg -n 'font-size:\s*[\d.]+(px|vw)' src/`, `rg -n 'html\s*\{[^}]*font-size' src/`).
+The fix is systemic rather than per-component.
 
 ## Android device matrix (from first-party guidance)
 
@@ -97,16 +91,9 @@ confirm a resize mid-task keeps state and scroll position
 
 ## High-confidence viewport failures (always flag)
 
-- **Content occupying under 60% of the viewport width at 1920px or above**, with
-  no second column, sidebar, or reading-measure reason. This is first on the
-  list on purpose: a severity ladder anchored on breakage ranks a page that
-  renders correctly as a preference, so a page wasting 1008px of a 2560px
-  display clears a wide-viewport review unless waste is a failure in its own
-  right. It is a measurable failure, not a preference: record utilisation as a
-  percentage and the unused pixel count. And centring is not the fix; two 504px
-  gutters waste exactly what one 1008px gutter did
-  (`references/review/05-density-and-economy.md`)
-
+- **Content occupying under 60% of the viewport width at 1920px or above**, with no second
+  column, sidebar, or reading-measure reason ("Surplus width above 1600px" below). It is a
+  measurable failure, not a preference: record the percentage and the unused pixel count
 - Horizontal scrolling in primary content
 - Clipped or truncated critical text
 - Overlapping controls or text
@@ -118,17 +105,10 @@ confirm a resize mid-task keeps state and scroll position
 
 ## Quality defects (viewport-related)
 
-- Excessive dead space on large displays belongs to the always-flag list above,
-  not here. The threshold and the menu of correct fixes are in "Surplus width
-  above 1600px" below, because "excessive" with no number and no target
-  behaviour produces a finding nobody can act on
-- Line lengths > 75ch on wide screens (the same decision as dead space, from the
-  other side: see below)
+- Line lengths > 75ch on wide screens
 - A single container child absorbing the slack: an unsized column in a
   `table-layout:fixed`, an `auto` margin, a bare `1fr` beside fixed siblings.
-  These are invisible at the width they were authored against and grow without
-  limit at every larger one, so a wide-viewport pass is the ONLY place they
-  surface
+  Only a wide-viewport pass surfaces these
 - Component proportions comically stretched or cramped
 - Awkward breakpoint jumps that feel unstable
 - Important actions in hard-to-reach areas without reason
@@ -136,47 +116,32 @@ confirm a resize mid-task keeps state and scroll position
 
 ## Surplus width above 1600px
 
-Above roughly 1600px the question stops being "does it break" and becomes "what
-does the design do with the space it was given". Both halves of that question
-have answers, and a finding needs both.
+Above roughly 1600px the question stops being "does it break" and becomes "what does the
+design do with the space it was given". A finding needs the threshold and the fix.
 
-**The threshold** is the one already calibrated in
-`references/review/05-density-and-economy.md`, not a second one: measure content
-width as a share of viewport width at 1920px and at the widest width in the
-matrix. Under 60% with no second column, sidebar or reading-measure
-justification is HIGH; 60 to 75% unjustified is MEDIUM; a prose surface capped at
-a 65 to 75ch measure is correct and not a finding; a tabular, dashboard or data
-surface capped like prose is HIGH. Measure with `${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` (evaluated through the browser tool) or
-the inline snippet in that file, and quote the percentage plus the unused pixel
-count.
+**The threshold** is `references/review/05-density-and-economy.md` § Viewport utilisation,
+measured at 1920px and at the widest width in the matrix. Quote the percentage plus the
+unused pixel count.
 
-**The target behaviour** is what turns the finding into a fix. There are exactly
-four correct answers, and "centre it" is not among them (two 504px gutters waste
-what one 1008px gutter did):
+**The target behaviour** is one of four answers. "Centre it" is not among them: two 504px
+gutters waste what one 1008px gutter did.
 
 | Answer | When it is right | Mechanism |
 |---|---|---|
 | Widen the measure to its cap | Prose that is currently capped well below a comfortable measure | `inline-size: min(100%, 68ch)`; stop at 75ch, past which the eye loses the line |
 | Add tracks | Repeating content: cards, tiles, results, media | `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))` (`references/responsive/01-fluid-and-intrinsic-sizing.md` section 5) |
-| Promote a rail or detail pane | There is secondary content currently below the fold or behind a disclosure: filters, metadata, a preview, an activity feed | A third shell column at a shell-level media query, not a component query |
+| Promote a rail or detail pane | Content people already use sits below the fold or behind a disclosure: filters, key facts, a preview. Nothing new is added to fill the space | A third shell column at a shell-level media query, not a component query |
 | Cap deliberately, and say why | The content genuinely has a maximum useful width | Record the justification in the finding. Per-surface caps that are not the framework default: editorial 65ch, dashboard full-bleed minus the sidebar, marketing around 1240px (`references/catalogue/01-ai-tells.md`, tell D11) |
 
-**Dead space and long lines are one decision, not two.** Widening a shell that
-has a single measure token produces 120ch paragraphs, which is the same mistake
-inverted. A page carrying both prose and data needs two tokens: a prose measure
-that stays at 65 to 75ch and a shell measure that is allowed to grow. The
-dashboard measured in the density reference failed precisely because one
-`--measure` sized like prose was capping a ledger.
+**Dead space and long lines are one decision, not two.** Widening a shell that has a single
+measure token produces 120ch paragraphs. A page carrying both prose and data needs two
+tokens: a prose measure that stays at 65 to 75ch and a shell measure that is allowed to grow.
 
 ## Geometry evidence contexts
 
-Record three geometry contexts for any flagged issue:
-
-1. **Viewport size** -- the browser/device viewport
-2. **Container width** -- the parent container of the affected component
-3. **Component box** -- the component's own rendered dimensions
-
-Without all three, a reviewer cannot tell if a component is broken, intentionally constrained, or shown in the wrong parent context.
+Record the **viewport size**, the **container width** and the **component box** for a flagged
+layout issue: without all three nobody can tell whether a component is broken, deliberately
+constrained, or shown in the wrong parent.
 
 ## Mobile and safe-area heuristics
 

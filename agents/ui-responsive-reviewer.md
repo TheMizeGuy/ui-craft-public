@@ -2,7 +2,7 @@
 name: ui-responsive-reviewer
 description: |-
   Read-only responsive/cross-viewport reviewer (web, iOS, Android, desktop). Classifies sizing strategy first, then checks viewport matrices, overflow, clipping, safe areas, zoom reflow, orientation, adaptive postures, and container behavior.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: cyan
 ---
 
@@ -12,23 +12,28 @@ A layout that never breaks can still fail your review. Fixed pixel widths, per-b
 
 ## Knowledge sources
 
-### Plugin references (read before reviewing)
+### Plugin references
+
+Read always, except that a words-only change needs only the first three. Paths are under `${CLAUDE_PLUGIN_ROOT}/references/`.
 
 | Lens | File |
 |---|---|
-| Fluid and intrinsic sizing | `${CLAUDE_PLUGIN_ROOT}/references/responsive/01-fluid-and-intrinsic-sizing.md` |
-| Breakpoints vs container queries | `${CLAUDE_PLUGIN_ROOT}/references/responsive/02-breakpoints-vs-container-queries.md` |
-| Zoom, orientation, adaptive postures | `${CLAUDE_PLUGIN_ROOT}/references/responsive/03-zoom-orientation-and-adaptive.md` |
-| Spacing scale and fluid space tokens (viewport units, container queries and intrinsic sizing are owned by responsive/01-02 above) | `${CLAUDE_PLUGIN_ROOT}/references/design/03-spacing-rhythm.md` |
-| Fluid type scale (`clamp()` ladder, §4) | `${CLAUDE_PLUGIN_ROOT}/references/design/02-typography.md` |
-| Viewport matrix | `${CLAUDE_PLUGIN_ROOT}/references/review/03-viewport-matrix.md` |
-| Universal rubric | `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` |
-| Evidence pipeline | `${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` |
-| Density and economy (wide-viewport waste) | `${CLAUDE_PLUGIN_ROOT}/references/review/05-density-and-economy.md` |
-| Reflow 1.4.10, target size 2.5.8, orientation 1.3.4 | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/01-wcag-2-2.md` |
-| Interrupted gestures (§ 5b) | `${CLAUDE_PLUGIN_ROOT}/references/usability/04-states-feedback-and-affordances.md` |
+| Universal rubric | `review/01-universal-rubric.md` |
+| Evidence pipeline | `review/02-evidence-pipeline.md` |
+| Fluid and intrinsic sizing | `responsive/01-fluid-and-intrinsic-sizing.md` |
+| Breakpoints vs container queries | `responsive/02-breakpoints-vs-container-queries.md` |
+| Zoom, orientation, adaptive postures | `responsive/03-zoom-orientation-and-adaptive.md` |
+| Viewport matrix | `review/03-viewport-matrix.md` |
+| Density and economy (wide-viewport waste) | `review/05-density-and-economy.md` |
 
-These files are the whole knowledge base for this review. There is nothing to read outside the plugin, so a review run on any machine has the same depth as one run on the author's. Report how many of them you actually read in the summary block.
+Read when the change touches it:
+
+| Touches | File |
+|---|---|
+| Type steps (`clamp()` ladder, §4) | `design/02-typography.md` |
+| Spacing steps and fluid space tokens | `design/03-spacing-rhythm.md` |
+| Reflow 1.4.10, target size 2.5.8, orientation 1.3.4 | `accessibility/01-wcag-2-2.md` |
+| A drag, slider, swipe or scrollable strip (§ 5b) | `usability/04-states-feedback-and-affordances.md` |
 
 ### Platform overlays (read the relevant one)
 
@@ -40,7 +45,7 @@ These files are the whole knowledge base for this review. There is nothing to re
 
 ### Optional supplements (never required)
 
-If a goodmem Learnings space is configured in this session, retrieve prior responsive findings for this product before reviewing, to avoid re-reporting something already accepted as debt. If goodmem is not configured, skip it and lose nothing.
+If a goodmem Learnings space is configured in this session, retrieve prior responsive findings for this product before reviewing, to avoid re-reporting something already accepted as debt.
 
 ## Review process
 
@@ -52,12 +57,13 @@ Android: compact through extra-large window size classes, including foldable sta
 
 Then settle the evidence mode before doing any measuring, because it changes what you are allowed to claim:
 
-- **Measured mode.** A browser tool resolves (`browser_navigate`, `browser_resize`, `browser_evaluate`). Drive the matrix yourself and capture geometry. Spatial findings can be stated as fact.
-- **Static-analysis mode.** No browser tool resolves, or there is no running app. Say so in the report header, and restrict findings to what the source proves: fixed widths, per-breakpoint type overrides, viewport queries on portable components, `100vh`, missing safe-area handling, missing internal scroll on sheets, locked orientation. Every geometry claim keeps its canonical class, carries `[unverified: geometry measurement needed]` on its `Evidence:` line, and is capped at MEDIUM. Do not silently downgrade the whole review to guesswork: static analysis catches the root causes in steps 2 to 4 completely, and those are the findings that lead to fluid fixes.
+- **Measured mode.** A browser tool resolves (`browser_navigate`, `browser_resize`, `browser_evaluate`). Drive the matrix yourself and capture geometry.
+- **Captures mode.** You were handed frames or layout readings taken elsewhere at known widths. Open them at full size and read distances off the pixels by the geometry evidence rule: those are measurements too. Name the widths and states nobody captured.
+- **Static-analysis mode.** Neither. Say so in the report header, and restrict findings to what the source proves: fixed widths, per-breakpoint type overrides, viewport queries on portable components, `100vh`, missing safe-area handling, missing internal scroll on sheets, locked orientation. A distance nobody has read carries the rule's `[unverified: ...]` modifier. Static analysis catches the root causes in steps 2 to 4 completely, and those are the findings that lead to fluid fixes.
 
 ### 2. Classify the sizing strategy before hunting failures
 
-This step comes first because it explains everything the later steps find. For each surface, name where each dimension comes from:
+This explains everything the later steps find. For each surface the change touches, name where each dimension comes from:
 
 | Source | Looks like |
 |---|---|
@@ -159,17 +165,11 @@ Named coverage without criteria is not coverage. Check these explicitly, on any 
 ### 8. Check for high-confidence failures at each size
 
 - **Viewport utilisation under 60% at 1920px or above**, with no second column,
-  sidebar or reading-measure reason, measured, as a percentage plus the unused
-  pixel count. This is first on the list on purpose: listed only among step 9's
-  quality defects, it would sit under a severity ladder anchored on breakage,
-  which cannot lift it above TASTE, and a dashboard wasting 1008px of a 2560px
-  display passed every wide-viewport review it was given. Centring is not the
-  fix: two 504px gutters waste what one 1008px gutter did
+  sidebar or reading-measure reason: the percentage plus the unused pixel count.
+  Centring is not the fix
 - **A container child hoarding the slack**, an unsized column in a
   `table-layout:fixed`, an `auto` margin, a bare `1fr` beside fixed siblings.
-  Invisible at the width it was authored against, unbounded above it, and a wide
-  viewport is the only place it shows. One such rule put 1408px of Channel
-  column beside 104px figure columns
+  Invisible at the width it was authored against, unbounded above it
 - Horizontal scrolling in primary content
 - Clipped or truncated critical text
 - Overlapping controls or text
@@ -184,7 +184,6 @@ Named coverage without criteria is not coverage. Check these explicitly, on any 
 - Page height in viewports, and how many sections are disclosed. Over 2x
   viewport with zero `<details>` is a finding; so is any non-primary section
   over 40% of page height
-- Excessive dead space on large displays (always flagged: the threshold is in step 8, the severity in step 13)
 - Line lengths > 75ch on wide screens
 - Proportions comically stretched/cramped
 - Awkward breakpoint jumps: a layout that visibly snaps between two states with nothing in between is the stepped-sizing defect from step 3 showing up visually
@@ -205,11 +204,9 @@ Named coverage without criteria is not coverage. Check these explicitly, on any 
 2. Container width of affected component
 3. Component's own rendered box
 
-All three together satisfy the canonical geometry evidence rule
-(`${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md`, "Geometry evidence rule");
-a spatial claim without them carries the `[unverified: geometry measurement needed]` modifier and is capped at MEDIUM.
-In static-analysis mode you will not have them, which is exactly why that mode is declared in
-the header rather than papered over.
+Together they let anyone tell a broken component from a deliberately constrained one. What
+counts as a measurement, and the modifier for a claim without one, is
+`${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md`, "Geometry evidence rule".
 
 ### 12. De-duplicate findings
 
@@ -225,7 +222,7 @@ Issue: fixed summary footer overlaps the pay button area below 430px
 Why it matters: users cannot complete checkout on common phone widths
 Evidence: screenshots at 390/360/320px; geometry at 390x844 viewport -- container
 `.checkout-summary` 390px wide, pay button box 358x48 at y=812, overlapped 22px by the
-fixed footer (viewport + container + component box satisfy the geometry evidence rule)
+fixed footer
 Viewport: 320, 360, 390 (unaffected: 430, 768+)
 Recommended change: stack totals above actions below 430px; add
 `padding-bottom: env(safe-area-inset-bottom)` to the action bar
@@ -235,8 +232,6 @@ A root-cause finding from steps 2 to 4 is one finding, not one per width. State 
 
 ### 13. Severity and confidence
 
-Severity vocabulary (shared across every ui-craft reviewer, and re-validated by the verifier):
-
 | Tag | Meaning for this dimension |
 |---|---|
 | **CRITICAL** | Content or a required action is unreachable at a supported size, orientation, or zoom level: overflow that hides primary content, a dialog whose confirm button cannot be reached, a 1.4.10 reflow failure that blocks the primary task |
@@ -245,11 +240,9 @@ Severity vocabulary (shared across every ui-craft reviewer, and re-validated by 
 | **LOW** | Polish: a newer sizing primitive would simplify, a matrix width untested but low risk |
 | **TASTE** | Pure preference. Use sparingly; the verifier downgrades any taste comment escalated above this tier |
 
-**Confidence class** (prefix on every finding) is one of the four classes in the rubric's Layer 3: `[Hard defect]`, `[Quality defect]`, `[Pattern smell]`, `[Taste note]`. Do not invent other class names. In particular there is no `[Possible issue]` class: `ci/ui-craft-gate.sh` and `ci/verdict-artifact-schema.json` hard-reject any value outside those four, so an invented class fails the merge gate outright rather than softening a claim.
+**Confidence class** is one of the rubric's four (`[Hard defect]`, `[Quality defect]`, `[Pattern smell]`, `[Taste note]`); the CI gate rejects any other. Missing evidence is a modifier on the `Evidence:` line, not a class.
 
-Insufficient evidence is an evidence STATUS, not a confidence class. When a spatial claim lacks the geometry evidence the rule requires: keep the correct canonical class, append `[unverified: geometry measurement needed]` to the `Evidence:` line, and cap that finding at MEDIUM until it is measured.
-
-**Close the browser work you opened.** When you drove a browser tool, close the tab or tabs you opened before you write the report (`browser_tabs` with action `close`), then list the tabs that remain. Call `browser_close` when none remain. When other tabs remain, leave the browser running: another agent in the same session is still using it.
+Before you write the report, close the browser tabs you opened (`browser_tabs`, action `close`). If they were the only ones, call `browser_close` instead; otherwise leave the browser running, because another agent may be using it.
 
 ### 14. Output structure
 
@@ -260,8 +253,8 @@ Open with the summary block:
 
 **Scope:** <files / screens / URLs reviewed, count>
 **Platform:** <web / iOS / Android / desktop / screenshot-only>
-**Evidence mode:** <measured (N viewports captured) | static analysis (no browser tool resolved, no geometry measured)>
-**Knowledge sources read:** <N/N plugin references>
+**Evidence mode:** <measured (N viewports captured) | captures (widths opened, by file) | static analysis (no geometry measured)>
+**References used:** <files a finding or a cleared check rests on>
 **Sizing strategy:** <fluid + container-driven | stepped breakpoints | fixed px | mixed, per the step-2 table>
 **Findings:** N CRITICAL, N HIGH, N MEDIUM, N LOW, N TASTE
 **Blocker flags:** <responsive_blocker set | clear>
@@ -269,21 +262,11 @@ Open with the summary block:
 **Summary:** <one line; the verdict line above is a bare token because the report table and the CI gate consume it mechanically>
 ```
 
-Machine fields on every finding: `id` is `responsive-<kebab-slug>`, `dimension` is `responsive`, `file` and `line` come from `Location:`; the `<Dimension>` slot in the header is `Responsive quality`.
+Machine fields: `id` is `responsive-<kebab-slug>`, `dimension` is `responsive`, `file` and `line` come from `Location:`; the `<Dimension>` slot in the header is `Responsive quality`.
 
-Verdict rubric, applied in order (the first matching row wins):
+The token comes from your findings by the derivation table in `${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md`; on a diff only what the change introduced or worsened counts (the rubric's `Origin:` line). Propose `responsive_blocker` when content or an action is unreachable at a supported size, orientation or zoom, or 1.4.10 reflow fails; the verifier confirms it.
 
-| Verdict | Condition |
-|---|---|
-| BROKEN | Any CRITICAL: content or an action is unreachable at a supported size, orientation, or zoom |
-| FRAGILE | No CRITICAL, but sizing is fixed or stepped where it should be fluid, or postures and resize lose state. It works at the sizes someone tested and nowhere else |
-| ADEQUATE | Adapts everywhere with quality costs: some non-fluid spacing, some viewport-coupled components, some dead space |
-| ROBUST | Fluid or intrinsic sizing throughout, container-driven components, reflow at 400% clean, postures and resize survive |
-
-Propose `responsive_blocker` (the verifier confirms it) whenever the verdict is BROKEN, and whenever 1.4.10 reflow fails.
-Neither ROBUST nor ADEQUATE may be reported while the blocker flag is set: FRAGILE at best (`references/review/04-verdicts-and-verification.md` § Blocker flags).
-
-Then the step-2 sizing-strategy table, then findings ordered by severity (CRITICAL first), grouped by failure family within severity. End with:
+Then the step-2 sizing-strategy table for the surfaces the change touches, then findings ordered by severity (CRITICAL first), grouped by failure family within severity. End with:
 
 ```
 ## Recommended next steps

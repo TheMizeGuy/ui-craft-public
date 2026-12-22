@@ -112,11 +112,18 @@ surface has placement rules (`references/design/12-copy-placement-and-volume.md`
 Those bars and placement rules are what keep a four-paragraph introduction from
 sitting above a data table through every copy review.
 
-**Lead and detail, not deletion.** Over the bar, split it: the load-bearing
-fact stays visible, the qualifications move into a `<details>` with a summary
-that says what is inside it ("What pausing does", "How the 24 hours are
-counted"), never "More" or a bare caret. Nothing is lost and nothing is in the
-way. Two carve-outs:
+**Cut first, then lead and detail.** Every text you write passes one test, component text
+included (a label, a helper, a sub-line under a figure, a badge, a note, a tooltip): would a
+first-time visitor understand less, decide differently or do something wrong without it? If
+not, delete it, and nothing has to replace it. Text that repeats its heading or the value
+beside it fails; a fact true of every row is said once, in the column or block head; a label
+nobody can read without an explanation is renamed, not explained. Warnings, consent, privacy
+and legal lines, error recovery, accessible names and the data the page exists to show are
+exempt, and a page whose project forbids removing served words keeps them. If the rest is still
+over the bar, split it: the load-bearing fact stays visible, the qualifications
+move into a `<details>` with a summary that says what is inside it ("What
+pausing does", "How the 24 hours are counted"), never "More" or a bare caret.
+Two carve-outs:
 
 - **Destructive-action warnings stay whole and visible.** A disclosure is the
   wrong shape for a warning, because the reader who needs it is the one who will
@@ -132,9 +139,9 @@ is rarely one careless author; it is accretion under review pressure. Each round
 that found a figure potentially misleading answered by ADDING a qualifying
 clause, and no round ever removed one, because no reviewer was scored on the
 total. Every sentence was individually justified, and the comments defending them
-ran longer than the strings. So the fix is structural (lead plus disclosure) and
-the GUARD is a test that counts words on the rendered page, not a note asking
-people to be concise.
+ran longer than the strings. So the fix is deletion first, then structure
+(lead plus disclosure), and the GUARD is a test that counts words on the
+rendered page, not a note asking people to be concise.
 
 ## 5. Review Checklist
 
@@ -151,7 +158,7 @@ Run over any surface that ships prose (the content-quality dimension of `referen
 - **No visible paragraph in a control surface runs past 30 words** (section 4b). Count them on the RENDERED page with disclosure bodies excluded, rather than reading for a general impression of wordiness. The impression test is what passed a page carrying a 121-word hint.
 - No running prose above the primary content beyond the lede budget: 25 words on a product or marketing surface, 40 on a content or reference page, and no paragraph inside the hero at all. Explanation, methodology and search copy live below the primary content, behind a `<details>` whose summary names its content, or on their own route (`references/design/12-copy-placement-and-volume.md` § 2, § 3).
 - Every paragraph sits in a headed section, among prose rather than dropped between components of another kind, at a 45-75ch measure set on the prose block (design/12 § 1).
-- No run of three text-only sections, and no text-only first viewport off an article template; the fix is a non-text device, never more words (design/12 § 4).
+- No run of three text-only sections, and no text-only first viewport where substance check S5 forbids one (`references/aesthetic/06-substance-floor.md` § 1); cut or restructure the prose first, or give the section a device that carries meaning, never more words (design/12 § 4).
 - Layout never depends on a third-party slot rendering: the slot is reserved or collapsed, prose never reflows into a different position when it fails to fill, and no copy is written to occupy it (design/12 § 5).
 
 ## 6. Cross-References

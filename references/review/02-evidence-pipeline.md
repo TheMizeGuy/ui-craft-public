@@ -1,19 +1,9 @@
 # Evidence Pipeline
 
-## Review modes
-
-| Mode | When to use | Required evidence | Evidence strength |
-|---|---|---|---|
-| Screenshot-only | User provides screenshots, no code access | Screenshots + OCR + user-supplied context | Lower -- findings stay soft on geometry claims |
-| Code review | Source code available, no running app | Source files + static analysis | Medium -- can verify structure, not runtime |
-| Browser-assisted | Web app with Playwright available | Screenshots + DOM + traces + a11y scans | High -- full evidence pipeline |
-| Full evidence | Running app with all tooling | Everything above + video + metrics + computed styles | Highest -- verifier has maximum signal |
-
 ## Run setup (shared by the review skills)
 
 `review-ui`, `improve-ui` and `optimize-ui` resolve the scope, the prior ledger and the evidence
-level the same way, from this section. Each skill states only what differs for it: its file-count
-warning, any extra files it includes, and what it does with a loaded ledger.
+level the same way, from this section. Each skill states only what differs for it.
 
 ### Scope arguments
 
@@ -24,7 +14,7 @@ warning, any extra files it includes, and what it does with a loaded ledger.
 | `pr` | Diff vs `main`/`master` |
 | `<file>` | Single file |
 | `<directory>` | All UI-relevant files in the directory |
-| `<url>` | A running app or preview deployment (`http://`, `https://`, or a bare `localhost:PORT`). Highest-evidence mode: geometry, contrast, focus order, viewport behavior and Core Web Vitals can be measured rather than inferred |
+| `<url>` | A running app or preview deployment (`http://`, `https://`, or a bare `localhost:PORT`). Geometry, contrast, focus order, viewport behavior and Core Web Vitals can be measured rather than inferred |
 | `<screenshot>` | Screenshot file(s) for screenshot-only review |
 | `all` | Entire project |
 
@@ -42,6 +32,13 @@ By platform:
 - **Screenshots:** `*.png`, `*.jpg`, `*.jpeg`, `*.webp`
 
 When the scope resolves to no files, tell the user and suggest alternatives.
+
+**Reviewing a diff.** On `diff`, `staged` and `pr` the review is of the change: file what it
+introduces or worsens, wherever on the page that shows, and say which on the finding's `Origin:`
+line. A defect that was there before gets one line in the `Already there` list, with its severity
+word and `file:line`; it sets and blocks nothing (`references/review/04-verdicts-and-verification.md`
+§ Cause). A dimension the change cannot move gets one line saying why it is unaffected, and no
+finding. When the user asks for the whole surface, these limits are off.
 
 ### Prior ledger
 
@@ -81,24 +78,19 @@ filesystem, `DESIGN.md` at the root and the `design/` directory are still differ
 
 ### Evidence level
 
-The evidence level decides which dimensions are reviewable and how confident any spatial claim is
-allowed to be (the review modes above; the geometry evidence rule below). Determine it from three
-checks rather than by guess:
+The level names what was looked at, not which tools the session has. Pass it verbatim into every
+specialist prompt and print it in the report header.
 
-| Check | How |
+| What the review had | Evidence level |
 |---|---|
-| Browser available? | Can this session open a page, resize it, take a screenshot and evaluate script, through a Playwright browser tool that is loaded or that it can load on demand? A server that failed to connect does not count |
-| Running app available? | Was a URL supplied, or does a dev-server/preview URL resolve? |
-| Source available? | Did the scope resolve to source files, or only to images? |
-
-| Result | Evidence level |
-|---|---|
-| Browser tool + URL + source | `code + browser` |
-| Source only (no browser, or no URL to point it at) | `code-only` |
+| A page it opened in a browser tool, plus source | `code + browser` |
+| Source, plus captures or readings made elsewhere at known widths: CI frames, layout records, driven flows, a device run | `code + captures` |
+| Source only | `code-only` |
 | Images only | `screenshot-only` |
 
-Pass the level verbatim into every specialist prompt and print it in the report header. A run that
-opened no browser is `code-only` or `screenshot-only`, whatever tools the session has.
+A frame rendered by CI or any real browser and opened at full size is rendered evidence for the
+look of what it shows. A recorded layout reading or driven flow is measured evidence for what it
+covers. A still is no evidence of motion, focus or input.
 
 ### Capture validity
 
@@ -113,134 +105,49 @@ needed it are NOT ASSESSED.
 
 ## Geometry evidence rule (canonical)
 
-Single source of truth for every specialist and the verifier. Agent files cite this section;
-do not restate the rule elsewhere.
+Single source of truth for every specialist and the verifier; agent files cite this section.
 
-A finding that asserts spatial or numeric precision -- alignment offsets, pixel distances,
-spacing values, target sizes, overlap or clipping amounts, layout-shift distances, contrast
-ratios -- requires geometry evidence:
+A finding that states a distance, size, offset, ratio, overlap amount or layout shift carries a
+number somebody else can take again:
 
-| Surface | Acceptable geometry evidence |
+| Source | Acceptable geometry evidence |
 |---|---|
-| Web | DOM bounding boxes (`getBoundingClientRect`, or `page.ariaSnapshotJSON({ boxes: true })` for the whole tree in one call), layout metrics, computed styles via Playwright |
+| Web | DOM bounding boxes (`getBoundingClientRect`, or `page.ariaSnapshotJSON({ boxes: true })` for the whole tree in one call), layout metrics, computed styles |
 | Apple | Element frames from `XCUIElementAttributes` / hierarchy snapshots |
 | Android | Compose layout bounds / semantics-tree geometry |
-| Screenshot-only | OCR box geometry; otherwise the claim stays soft |
+| A full-size capture from any of them | The distance read from its pixels, naming the file, the CSS viewport width and scale, the row or column scanned and the two edge coordinates |
 
-A screenshot alone is never geometry evidence: a precision claim has to carry a number
-the owner can re-measure, and a distance estimated from pixels is not one. Contrast claims
-follow the same rule: computed color values plus a calculated ratio, never screenshot color sampling.
+All four are measurements: no modifier, no cap. A distance judged by eye from a screenshot is not
+one. A defect the opened capture shows outright (text cut or covered, elements overlapping, a row
+or control missing) is not a precision claim: name the file and leave the modifier off.
 
-Without geometry evidence the claim keeps its canonical confidence class
-(`references/review/01-universal-rubric.md` Layer 3; there is no "Possible issue" class),
-carries `[unverified: geometry measurement needed]` on its `Evidence:` line, and is capped at
-MEDIUM severity until it is measured. The verifier enforces the cap, or removes the claim when
-nothing supports it. Taking the measurement removes the modifier and restores the natural
-severity. Per-claim application: "Evidence rules for findings" below.
+A still never proves a 1 to 2px offset, scrolling, focus or motion. Text contrast is computed
+color values plus a calculated ratio, never color sampled from a screenshot. A shadow or rim
+boundary is the exception: computed style cannot see it, so it is read back in pixels
+(`references/aesthetic/06-substance-floor.md` S3).
 
-## Artifact bundle schema
+**`[unverified: ...]` means nobody has looked.** Without the evidence above, a claim keeps its
+confidence class (`references/review/01-universal-rubric.md` Layer 3), carries
+`[unverified: geometry measurement needed]` on its `Evidence:` line, and is capped at MEDIUM until
+it is measured. When it would be HIGH if true, somebody takes the measurement before the change
+ships or a fix is built on the guess. Measuring it removes the modifier and restores the natural
+severity; the verifier enforces the cap, or removes a claim nothing supports.
 
-Every review run should normalize artifacts into one directory:
+## Artifacts and coverage
 
-```
-review-run/
-  manifest.json           # Review metadata, scope, mode
-  screens/
-    home/
-      desktop-default.png
-      mobile-default.png
-      mobile-error.png
-      header.element.png
-  traces/
-    home.trace.zip
-  video/
-    checkout-mobile.webm
-  a11y/
-    home.axe.json
-  dom/
-    home.desktop.dom.json
-  metrics/
-    home.desktop.layout.json
-```
+Captures and readings are files under the run directory's `evidence/`, cited by path rather than
+pasted into the conversation. The file name or a note beside it gives the screen, state, viewport
+and DPR, theme and locale.
 
-## Manifest fields
+Cover the states the change can reach: populated, empty, loading, error, success, disabled,
+focus-visible, hover or pressed, validation errors, extreme content, both themes, reduced motion.
+A state that could not be shown is named in the report as not covered.
 
-| Field | Purpose |
-|---|---|
-| `surface_type` | web, ios, android, desktop, design-file, screenshot |
-| `screen_id` | Unique identifier for the screen/page |
-| `state_id` | Which state was captured (default, empty, error, loading, etc.) |
-| `viewport` | Viewport dimensions and DPR |
-| `theme` | light, dark, high-contrast |
-| `locale` | Language and direction (LTR/RTL) |
-| `orientation` | portrait, landscape |
-| `capture_tool` | playwright, xctest, compose-test, manual, etc. |
-| `source_path` | Path to source file if code-review mode |
-| `selector` or `node_id` | Element identifier for component-level evidence |
-| `confidence_notes` | Any caveats about the evidence quality |
-
-## State coverage requirements
-
-The plugin should require explicit state coverage for screens where these states exist:
-
-| State | Why |
-|---|---|
-| Default/populated | Baseline review |
-| Empty | First-use experience |
-| Loading | Perceived performance |
-| Error | Trust and recovery |
-| Success/confirmation | Task completion |
-| Disabled | Understanding constraints |
-| Focus-visible | Keyboard navigation |
-| Hover/pressed | Desktop interaction |
-| Validation errors | Form usability |
-| Overflow/extreme content | Edge case robustness |
-| Dark/light theme | Theme consistency |
-| Reduced-motion | Accessibility |
-
-If states cannot be provided, report says review coverage is incomplete.
-
-## Capture strategies by platform
-
-### Web (Playwright-based)
-
-| Capability | Method |
-|---|---|
-| Full-page screenshot | `page.screenshot({ fullPage: true })` |
-| Element screenshot | `locator.screenshot()` |
-| Device emulation | `browser.newContext({ ...devices['iPhone 14'] })` |
-| Dark mode | `colorScheme: 'dark'` in context |
-| Reduced motion | `reducedMotion: 'reduce'` in context |
-| Trace recording | `context.tracing.start()` ... `stop({ path })` |
-| Video recording | `recordVideo: { dir: 'videos/' }` in context |
-| Accessibility scan | `@axe-core/playwright` integration |
-| DOM / accessibility snapshot | `page.content()`; `page.ariaSnapshot()` or `locator.ariaSnapshot()` (YAML); `page.ariaSnapshotJSON({ boxes: true })` returns the tree with a bounding box per element |
-| Computed styles | `page.evaluate(() => getComputedStyle(el))` |
-| Console/network | `page.on('console')`, `page.on('request')` |
-
-### Apple (XCTest-based)
-
-| Capability | Method |
-|---|---|
-| Full screen screenshot | `XCUIScreen.main.screenshot()` |
-| Element screenshot | `element.screenshot()` |
-| Element geometry | `XCUIElementAttributes` (frame, label, hasFocus, etc.) |
-| Hierarchy snapshot | `XCUIElementSnapshot` |
-| Accessibility audit | `app.performAccessibilityAudit(for:)` |
-
-### Android (Compose/Espresso-based)
-
-| Capability | Method |
-|---|---|
-| Screenshot test | Compose screenshot testing |
-| Animation capture | `ComposeTestRule` clock control + `captureToImage()` |
-| Accessibility check | Compose ATF checks (1.8.0+) |
-| Configuration change | Espresso Device API (rotation, fold) |
-| Jank detection | Android Studio trace-based |
+Platform tools worth naming: `@axe-core/playwright` and `reducedMotion: 'reduce'` on web;
+`app.performAccessibilityAudit(for:)` and `XCUIElementSnapshot` on Apple; Compose ATF checks
+(1.8.0+), `ComposeTestRule` clock control and the Espresso Device API (rotation, fold) on Android.
 
 ## Evidence rules for findings
-
-Per-claim application of the canonical geometry evidence rule above, plus non-geometry claim types.
 
 **Say what produced the evidence, and name what stayed untested.** Every interaction, motion and
 gesture claim names its source on the Evidence line: code reading, a resized viewport, a
@@ -253,30 +160,24 @@ The report header's `Not exercised:` line lists the input methods and states the
 
 | Claim type | Minimum evidence |
 |---|---|
-| "Text clips at viewport X" | Screenshot at that viewport, or DOM overflow evidence |
-| "Animation is excessive/sluggish" | Video or trace + timing metadata |
-| "Reduced motion ignored" | Reduced-motion mode run or code evidence |
-| "Focus is obscured" | Screenshot/trace + focus path evidence |
-| "Target size too small" | Geometry data or platform metrics |
-| "Layout shifts during load" | Trace/video or CLS metric |
-| "Interaction feels slow" | Trace timings or video-supported delay |
-| "Alignment is off" | Layout metrics or OCR box geometry (never screenshot-only assertion) |
-| "Color contrast insufficient" | Computed color values + contrast ratio calculation |
+| "Text clips at viewport X" | A screenshot at that viewport, or DOM overflow evidence |
+| "Animation is excessive/sluggish", "Interaction feels slow" | Video or trace with timings |
+| "Reduced motion ignored" | A reduced-motion run or code evidence |
+| "Focus is obscured" | A screenshot or trace plus the focus path |
+| "Target size too small", "Alignment is off" | The geometry evidence rule |
+| "Layout shifts during load" | Trace, video or CLS metric |
+| "Color contrast insufficient" | Computed color values and the calculated ratio |
 | "Gesture works or fails (drag, swipe, pinch, long-press)" | A driven input (a synthesized pointer or touch, an input-driving test, or a device) named on the Evidence line (`references/usability/04-states-feedback-and-affordances.md` § 5b) |
+| "This word, label or control is unclear or not needed" | The quoted element, and what a visitor would take it to mean or where they already have the fact |
 
 ## Evidence status
 
 The confidence class never changes with evidence; the evidence status does. It rides on the
 `Evidence:` line as a modifier, and an unverified modifier caps the finding at MEDIUM.
 
-| Evidence level | Evidence status |
+| Evidence | Evidence status |
 |---|---|
-| Automation + screenshot + metrics agree | No modifier; natural severity |
-| Screenshot suggests issue, no corroborating data | `[unverified: geometry measurement needed]`, capped at MEDIUM |
-| Code analysis suggests issue, no runtime evidence | `[unverified: runtime measurement needed]`, capped at MEDIUM |
-| Screenshot-only, spatial precision required | `[unverified: geometry measurement needed]`, capped at MEDIUM |
-| Gesture or input claim from a screenshot or a resized viewport only | `[unverified: runtime measurement needed]`, capped at MEDIUM |
-
-## File-backed image reuse
-
-Store artifacts on disk and reference by path. Do not repeatedly embed base64 images into conversation turns -- Anthropic vision docs recommend file references for repeated images in agentic workflows.
+| Measured, driven, shown outright by an opened capture, or proved by the quoted source | No modifier; natural severity |
+| A distance, size or ratio nobody has read | `[unverified: geometry measurement needed]`, capped at MEDIUM |
+| A runtime claim (speed, focus order, announcement) with only code behind it | `[unverified: runtime measurement needed]`, capped at MEDIUM |
+| A gesture or input claim from a screenshot or a resized viewport only | `[unverified: runtime measurement needed]`, capped at MEDIUM |

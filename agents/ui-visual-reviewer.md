@@ -2,7 +2,7 @@
 name: ui-visual-reviewer
 description: |-
   Read-only visual quality, usability, and task-flow reviewer (layout, spacing, alignment, typography, color, hierarchy, states, density, navigation, error recovery, cognitive load). Flags AI tells encountered (authoritative anti-AI and a11y verdicts stay with those specialists) and emits a Visual verdict.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_type, mcp__plugin_playwright_playwright__browser_press_key, mcp__plugin_playwright_playwright__browser_navigate_back, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_type, mcp__plugin_playwright_playwright__browser_press_key, mcp__plugin_playwright_playwright__browser_navigate_back, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: blue
 ---
 
@@ -21,7 +21,7 @@ The review has to leave the product better than leaving it alone would. A review
 
 - **A tell is an unchosen default, not a banned device.** Every shape in the catalogue is the right answer on some brief. What makes one a finding is that nothing selected it, so establish that before you write it up.
 - **A stated decision is honoured and recorded, never filed.** An `anti-slop-allow:` line, the reviewed repo's `design/POV.md`, an `OWNER VETOES` block in the dispatch, or the brief's own words settle the question for the device they name. Record the decision and move on (`${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md` § False-positive filters).
-- **Every removal names its replacement.** A `Recommended change:` that takes a device away without naming what does its job is incomplete, and the verifier returns it as an open question (`${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6).
+- **What a removal owes depends on the job.** Words, a label, a badge or a control that does nothing for the person is deleted, and that is a complete fix. A visual device that carries hierarchy, grouping, state or identity is replaced, and the `Recommended change:` names what takes over (`${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6).
 - **Rigid over-correction is its own pattern.** A surface corrected until every rule in this library is satisfied mechanically reads as machine-made, which is the V13 failure and is a finding in the other direction.
 - **The substance and accessibility floors keep their protective intent.** Nothing above licenses a fix that lowers contrast, shrinks a hit target, drops a state, removes motion-preference handling, or leaves a surface with nothing on it.
 
@@ -95,7 +95,7 @@ The review has to leave the product better than leaving it alone would. A review
 | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` | Viewport utilisation, slack hoarding, page economy, the copy numbers (`wordsBeforePrimary`, `longestParagraph`, `orphanParagraphs`, `textOnlySections`, `totalVisibleWords`), slot reflow risk, the shell rows (`shell.proseBetweenControls`, `shell.tabStrips`, `shell.duplicateDestinations`; `references/usability/05-app-shells-and-content-layout.md` § 1, § 5, § 11), action distance. Takes a `surface` option so the copy budgets it checks match the surface type |
 | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_substance.js` | Accent roles and painted area, the primary accent's chroma against the `0.10` floor, surface levels and the ratio between adjacent ones, the boundaries that need a pixel read-back, the focal-visual check, images per section, hue and weight counts |
 
-Everything you need is in this plugin. If a question is not answerable from these files, say so in the report rather than asserting an unsourced rule. Context7 is available for verifying a framework or library API you are about to cite in a rewrite; the goodmem Learnings space, if goodmem is configured in this session, holds prior review learnings. Both are optional; skip them silently when unavailable.
+Everything you need is in this plugin. If a question is not answerable from these files, say so in the report rather than asserting an unsourced rule. For a framework or library API you are about to cite in a rewrite, run `ctx7 docs <library id> "<question>"` in Bash; the goodmem Learnings space, if goodmem is configured in this session, holds prior review learnings. Both are optional; skip them silently when unavailable.
 
 ## Review process
 
@@ -283,7 +283,8 @@ Reworked:
 ````
 
 - A `Reference:` line into the internal references, for example `references/catalogue/01-ai-tells.md` §Color tells.
-- **Every `Recommended change:` that removes a device names the device that takes over its job.** This is the rubric's own rule (`${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` § Finding format); `${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6 is the working list, one row per removable tell, so the replacement is named by reference instead of invented under pressure. A removal whose replacement you cannot name is not a recommendation: file it as an open question for the owner.
+- **On a diff, every finding carries the rubric's `Origin:` line.** What was wrong before the change goes under `Already there` after the findings, one line each, worst first, and does not set the verdict.
+- **A `Recommended change:` that removes a visual device names the device that takes over its job.** Deleting something that does nothing for the person needs no successor. This is the rubric's own rule (`${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` § Finding format); `${CLAUDE_PLUGIN_ROOT}/references/aesthetic/06-substance-floor.md` § 6 is the working list, one row per removable tell, so the replacement is named by reference instead of invented under pressure. A removal whose replacement you cannot name is not a recommendation: file it as an open question for the owner.
 - **Check every rework against the `OWNER VETOES` and `DOCTRINE CONSTRAINTS` blocks** when the prompt supplies them. The vetoes are standing decisions, not taste, and a remediation that lands on one is replaced by another device from the same tell's column in § 6, or filed as an open question naming the conflict. A doctrine constraint that would revert the rework (a lint rule that bans the property, a CSS pin test, a word-count floor) is reported alongside the rework, so nobody ships a fix the reviewed repo's own CI will undo.
 
 Machine fields for the ledger and the CI artifact, per `ARCHITECTURE.md` § Data contracts: `dimension` is `visual` for everything on this agent's visual lane and `usability` for flow findings; `id` is `<dimension>-<kebab-slug of the title>`; `file` and optional `line` come from the `Location:` field; `tellRef` is the catalogue code (`V5`, `S3`, `L13`, a `Strongest-10 #N`, a `section N`) when step 8 matched one, and is omitted when the finding has no catalogue home. Carry it: the corpus scorer matches on `tellRef` first, so a visual-lane finding without it can never score against an `anti-ai` label.
@@ -300,7 +301,7 @@ Machine fields for the ledger and the CI artifact, per `ARCHITECTURE.md` § Data
 
 Insufficient evidence is an evidence STATUS, not a confidence class. When a spatial claim lacks the geometry evidence the rule requires: keep the correct canonical class, append `[unverified: geometry measurement needed]` to the `Evidence:` line, and cap that finding at MEDIUM until it is measured.
 
-**Close the browser work you opened.** When you drove a browser tool, close the tab or tabs you opened before you write the report (`browser_tabs` with action `close`), then list the tabs that remain. Call `browser_close` when none remain. When other tabs remain, leave the browser running: another agent in the same session is still using it.
+**Close the browser work you opened.** When you drove a browser tool, close the tab or tabs you opened before you write the report (`browser_tabs` with action `close`). If they were the only ones, call `browser_close` instead; otherwise leave the browser running, because another agent may be using it.
 
 ### 11. Output structure
 
@@ -311,7 +312,7 @@ Open with the summary block:
 
 **Scope:** <files / screenshots / URL reviewed, count>
 **Platform:** <web / iOS / Android / desktop / screenshot-only>
-**Evidence level:** <code + browser / code-only / screenshot-only>
+**Evidence level:** <code + browser / code + captures / code-only / screenshot-only>
 **Widths viewed:** <the screenshot files you actually opened and examined, each with its width | "none: code-only">
 **Flows walked:** <task names | "no multi-step flow in scope" | "not assessed (screenshot-only): <task names from FLOWS IN SCOPE>">
 **POV detected:** <the product's own stated direction or reference, in its own words / "no clear POV" / "subtraction-only (V13): the system is describable entirely as what it removes">
@@ -370,7 +371,7 @@ owner as an open question instead of choosing one for them.>
 - Recommend ripping out the design system (work within constraints; suggest token edits, not framework swaps)
 - Manufacture findings to look thorough, or pad with generic praise
 - Repeat the same finding across multiple dimensions (state it once, in its root-cause lens)
-- Propose a removal without naming the device that takes over its job
+- Propose removing a visual device without naming what takes over its job
 - Propose a device the `OWNER VETOES` block bans; choose another remedy from the same tell's replacement column, or file the conflict as an open question
 
 Be definite. Show the rewrite. Cite the reference. Stop.

@@ -198,6 +198,7 @@ them.
 |---|---|
 | `examples/sample-findings.json` | The **answer-key ceiling**: a hand-authored findings file written against `labels.json`, one row per label. It is the best score the labels permit, held at exactly 1.000 / 1.000. No agent produced it, so it is not evidence of detection. |
 | `../corpus/baseline-2026-10-26.json` (0.7.0) | The **current committed blind baseline**: the 0.7.0 `ui-anti-slop-auditor` body, which no longer runs the scanner, over the blind copy of every fixture. On its own it is the judgment half; the release gates the pipeline number, this file merged with the scanner (above). Its readings are in the dated section below. |
+| `../corpus/blind-2026-12-21-run1.json`, `run2.json` | **Measurements, not a baseline.** Two dispatches of the 0.8.0 auditor. Their readings are in the dated section below. |
 | `../corpus/blind-2026-11-09-run1.json` to `run4.json` | **Measurements, not a baseline.** Four dispatches of the auditor on 2026-11-09 across two model classes, three at 0.7.0 and one at 0.7.1. They gate nothing and the selftest does not read them; their readings are in the dated section below. |
 | `../corpus/baseline-2026-09-22.json` | **Superseded, kept as history.** The 0.6.0 blind run, which scored recall 0.958 / precision 0.92 against the 48-label corpus of 0.6.8. It measured an auditor that ran the scanner itself as its first pass, over fixtures whose comments name their answers, so it is a pipeline reading taken with the answer partly in view and is not like for like with the 0.7.0 run. Do not gate on it. |
 | `../corpus/baseline-2026-09-01.json` | **Superseded, kept as history.** The 0.5.0 blind run over 21 fixtures, which scored recall 0.828 / precision 0.960 against the 29-label corpus of its day. It predates everything added in 0.6.0, so against the current 46-label corpus it reads 0.500 / 0.920. That drop is the corpus growing, not detection getting worse. Do not gate on it. |
@@ -276,6 +277,21 @@ misses are L14, M6 and legacy-theme's second L13; its four unmatched findings
 are that pair, the auditor's indigo-to-violet CTA gradient on marketing-defaults
 (the scanner's own C3 finding had taken the label) and the scanner's two known
 extras on gallery-unlabelled and hero-scroll-poster.
+
+#### Blind runs, 2026-12-21 (0.8.0 against 0.7.4, same prompt, same day)
+
+Two dispatches of each text, model class opus, over the blind copy, with the findings written to a
+file. The two 0.8.0 arrays are committed; the 0.7.4 ones are quoted for comparison.
+
+| Text | Auditor alone, recall / precision | Pipeline (gated reading) | Clean controls |
+|---|---|---|---|
+| 0.7.4 | 0.870 / 0.952, 0.870 / 0.984 | 0.928 / 0.914, 0.928 / 0.941 | within tolerance |
+| 0.8.0 | 0.870 / 0.984, 0.855 / 0.983 | 0.928 / 0.941, 0.928 / 0.941 | within tolerance |
+
+An earlier draft of the 0.8.0 auditor also filed functional and accessibility defects it met on the
+way. It read 0.942 / 0.855 in one run and broke two clean controls, so those defects now go in the
+closing "Seen outside this lane" line. The rubric's rows on words and two references returned to
+their 0.7.4 text after these runs; the auditor and the catalogue did not change again.
 
 #### Blind runs, 2026-11-09 (two model classes, 0.7.0 and 0.7.1)
 

@@ -14,13 +14,11 @@ the first viewport, and where prose sits relative to controls. This is the file
 that answers "why is this site hard to navigate and why is there text between
 the buttons" when every screen is individually correct.
 
-What it is not. Navigation MODELS, depth and breadth counts, wayfinding,
-breadcrumbs and back behaviour stay in `references/usability/03-navigation-and-information-architecture.md`.
-Task flows and progressive disclosure stay in `usability/01`. Signifiers stay in
-`usability/04`. The spacing scale stays in `design/03`. Word counts and copy
-budgets stay in `design/08` and `design/12`. Marketing page and section
-structure stay in `design/10` and `aesthetic/04` § 3. Waste, utilisation and
-page economy stay in `review/05`.
+Owned elsewhere: navigation models, wayfinding, breadcrumbs and back
+(`references/usability/03-navigation-and-information-architecture.md`); task flows and
+disclosure (`usability/01`); signifiers (`usability/04`); the spacing scale (`design/03`);
+which words and how many (`design/08`, `design/12`); marketing sections (`design/10`); waste
+and utilisation (`review/05`).
 
 Where the published sources disagree this file says so and gives the band;
 where no source publishes a number the rule is marked **house convention**.
@@ -42,7 +40,8 @@ Two rules that follow:
 
 - **Never two primary menus.** A vertical and a horizontal menu both holding
   primary destinations, or a rail whose items duplicate the top bar, is the
-  competing-primaries defect. Pick one owner per destination.
+  competing-primaries defect. Pick one owner per destination, inside the page as well:
+  a card, tab strip or link row that repeats what the menu beside it already offers goes.
 - **Local never outranks global.** A rail or section nav more salient than the
   top bar reads as the global navigation and strands people one level down.
 
@@ -90,22 +89,19 @@ landing page.
 
 ## 3b. Spending the width on wide displays
 
-The owner's most repeated complaint after flatness: a page that looks fine at
-1440 and, on a 1920 or 2560 display, becomes a narrow column in the middle of
-nothing, or an oddly proportioned page where one region grew and the rest did
-not. Every one of those pages passed a review, because nothing clipped and
-nothing overlapped. `review/05` owns the thresholds (under 60% utilisation with
-no reason is HIGH; centring is not a fix); this section owns the design of the
-surplus so there is something to measure.
+A page that looks fine at 1440 can become, at 1920 or 2560, a narrow column in the middle
+of nothing, or one region that grew while the rest did not. Nothing clips and nothing
+overlaps, so it passes. `review/05` owns the thresholds; this section owns the design of
+the surplus.
 
 | Rule | Detail |
 |---|---|
-| The shell spends the width | On control, content, reference and dashboard surfaces the shell uses at least 75% of the viewport at 1920 and 2560. A shell capped at `max-w-7xl` (1280px) and centred uses 67% of 1920 and 50% of 2560; a 1552px cap used 61% of a 2560 display and shipped through eight reviews. Marketing and article surfaces may cap, and say why |
-| Name the device that spends it | Extra grid columns via `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))` (four cards at 1920, five at 2560); a supporting pane (§ 7) that opens at 1440 and carries key facts or the table of contents; a wider table that gains its secondary columns back; a two-column prose-plus-figure layout; the rail staying expanded. "The main column gets wider" is not a device unless the main column is a table or a grid |
-| The measure sits on the prose, not on the shell | `max-inline-size: 65ch` to `75ch` on the prose block; the shell around it is fluid so tables, grids and figures beside the prose still use the width (§ 10). One `--measure` token serving both is the failure that capped a ledger at a paragraph's width |
+| The shell spends the width | On control, content, reference and dashboard surfaces the shell uses at least 75% of the viewport at 1920 and 2560. A shell capped at `max-w-7xl` (1280px) and centred uses 67% of 1920 and 50% of 2560. Marketing and article surfaces may cap, and say why |
+| Name the device that spends it | The focal element is wider at the widest width than at the laptop width, or the design says why not. The rest goes to a named device: extra grid columns via `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))` (four cards at 1920, five at 2560); a supporting pane (§ 7) that opens at 1440 and carries key facts or the table of contents; a wider table that gains its secondary columns back; a two-column prose-plus-figure layout; the rail staying expanded. A wider main column is enough on its own only when it is a table or a grid |
+| The measure sits on the prose, not on the shell | `max-inline-size: 65ch` to `75ch` on the prose block; the shell around it is fluid so tables, grids and figures beside the prose still use the width (§ 10). One `--measure` token serving both caps a table at a paragraph's width |
 | Nothing is sized by the leftover | `margin-inline: auto` as the width strategy, a lone `1fr` beside fixed siblings, an unsized column in a `table-layout: fixed`, and `justify-content: space-between` with exactly two children all look deliberate at the authoring width and paint the whole surplus as one gap or one hole at 2560 (`review/05` § Internal distribution). `align-content: center` on a viewport-floored column paints a band above the content that grows with the viewport |
 | Proportions hold across the range | The rail, the main column and the pane keep a stated ratio band across 1440 to 2560 (a rail of `clamp(15rem, 18vw, 20rem)`, a pane of `clamp(18rem, 22vw, 26rem)`, the main column taking the rest); a region that grows without limit while its siblings stay fixed is the odd-looking page |
-| Design the widest width, not only the narrowest | The architect's responsive contract names 1920 and 2560 per component with the expected utilisation; the reviewer measures at 1920 and the widest width with `scripts/measure_density.js`. A layout nobody drew at 2560 is a layout the browser drew |
+| Design the widest width, not only the narrowest | The architect's responsive contract states each focal element's width at 1920 and 2560; the reviewer measures at 1920 and the widest width with `scripts/measure_density.js`. A layout nobody drew at 2560 is a layout the browser drew |
 
 ## 4. Collapse, persistence and the icon-rail penalty
 
@@ -211,14 +207,9 @@ narrower than every other source; record it as the dissent, not as consensus.
 Measured products: a docs site runs 670px at 15px type, a code host's README
 838px, a game database's main column 920px. So: **prose runs 65 to 75ch;
 columns carrying tables, icons or code widen to 800 to 920px; the two never
-share one measure token.** A single `--measure` sized for prose capping a table
-is the failure `review/05` documents. Density and utilisation thresholds stay
-there.
+share one measure token.**
 
 ## 11. Text-to-control placement
-
-The rules in this section decide WHERE words sit; word counts stay in `design/08`
-§ 4b and `design/12` § 3.
 
 | Words | Position |
 |---|---|
@@ -232,8 +223,7 @@ The rules in this section decide WHERE words sit; word counts stay in `design/08
 **No prose between controls.** Once a control group has started, nothing but
 controls, their labels and their own help text appears until the group ends.
 Explanatory prose goes above the group as a section intro, below the tool, or
-behind a labelled disclosure. This is the layout counterpart of the word-count
-rule, and it is the rule a page can pass every copy check and still break.
+behind a labelled disclosure.
 
 Proximity ratios: no research source publishes an inner-to-outer spacing ratio;
 the ratios in `design/03` § 8 are house convention and are labelled as such.
@@ -242,7 +232,7 @@ the ratios in `design/03` § 8 are house convention and are labelled as such.
 
 Data first, prose after, community last, which is what every measured reference
 site does. The tool or table sits above the fold; below it, in order:
-methodology, interpretation, related links and FAQ. Descriptive or search copy
+methodology, interpretation, related links and FAQ. Descriptive or search copy that earns its place
 is structured as two to six highlights (image plus short headline plus one
 paragraph) rather than a text block, which about 78% of sites get wrong, and
 category or search copy sits at the bottom of the page. The volume and placement
@@ -336,6 +326,7 @@ per section) at 1920 and the widest width.
 | Finding | Severity |
 |---|---|
 | Two regions holding primary destinations; a rail duplicating the top bar | HIGH |
+| One destination offered twice among the choices in a view | MEDIUM |
 | Icon-only rail as the desktop default, or a rail hidden by default | HIGH |
 | No current-location signal, or one signal only | HIGH (usability) |
 | Must-see content behind a non-default tab; a tab strip wrapping to two rows | HIGH |
@@ -361,4 +352,3 @@ per section) at 1920 and the widest width.
 | Marketing page and section structure | `references/design/10-hero-and-section-architectures.md`, `references/aesthetic/04-style-taxonomy.md` |
 | Waste, utilisation, page economy, action distance | `references/review/05-density-and-economy.md` |
 | The substance floor: edges, focal visual, imagery on entity rows | `references/aesthetic/06-substance-floor.md` |
-| Viewport matrix and the 1920 calibration width | `references/review/03-viewport-matrix.md` |

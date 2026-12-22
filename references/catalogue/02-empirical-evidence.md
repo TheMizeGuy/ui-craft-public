@@ -76,8 +76,4 @@ A bounded check of the ranking's top claims against public discussion from mid-2
 
 ## Sync contract
 
-This file is a distillation, not a primary source. The numbers, rankings, cleared list, and drift spot-check above are reproduced from the anti-slop empirical-rankings corpus and must stay in step with it.
-
-- **Refresh trigger:** re-distill this file whenever the **anti-slop quarterly Rankings Refresh runbook** runs and updates the source rankings. That runbook is on a quarterly cadence (source last refreshed 2026-07-03; next due 2026-10).
-- **Do not hand-edit the figures.** Any change to a share, ranking, cleared verdict, or drift status must originate in the anti-slop ranking (which itself goes through the anti-slop measure harness) and then be copied here -- never the reverse.
-- **On refresh:** update `last-distilled` in the frontmatter, re-copy the UI/design ranking, the cleared list, and the UI rows of the drift spot-check, and reconcile any newly cited or newly cleared tell with the catalogue in `references/catalogue/01-ai-tells.md`.
+The numbers, rankings, cleared list and drift check above are copied from the anti-slop empirical-rankings corpus. Change them there first, then copy them here, update `last-distilled`, and reconcile any newly cited or cleared tell with `references/catalogue/01-ai-tells.md`.

@@ -253,7 +253,7 @@ Coverage gap, stated plainly so no reviewer assumes otherwise: the plugin ships 
 for project layout, monorepo project references, publishing, or Vite/Next/tsdown build
 wiring. The tsconfig blocks above are the whole of what this plugin says about build
 configuration. When a review needs more, read the project's own config and verify the
-toolchain's current API with `context7`, and say in the finding that the plugin has no
+toolchain's current API with the `ctx7` CLI, and say in the finding that the plugin has no
 reference for it.
 
 ## Sources (canonical)

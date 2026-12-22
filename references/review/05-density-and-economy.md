@@ -139,8 +139,8 @@ one bad writer. It is accretion. Each review round that found a figure
 potentially misleading answered by ADDING a clause, and no round ever removed
 one, because no reviewer was ever scored on the total. Nine hint paragraphs on
 one settings form, the worst 121 words, every sentence individually defensible.
-The fix is lead-plus-disclosure, not deletion: the qualifications were correct
-and hard-won, they just do not belong in front of the control.
+The fix is to cut what changes nothing for the reader, then lead plus disclosure for
+the qualifications that do.
 
 ### Action placement
 

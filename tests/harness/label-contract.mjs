@@ -20,10 +20,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const CLASSES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
-// A tell section 18 does not list defaults to MEDIUM. That rule is the
-// auditor's (agents/ui-anti-slop-auditor.md section 14, "A tell that section 18
-// does not list defaults to MEDIUM"), and the corpus follows it so a label and
-// a finding on the same unlisted tell land in the same class.
+// A tell section 18 does not list is labelled MEDIUM. That is this harness's
+// convention only: the auditor rates an unlisted tell by the universal rubric.
 const UNLISTED_DEFAULT = 'MEDIUM';
 
 // Catalogue codes are one or two letters plus one or two digits: C15, T5, L13,

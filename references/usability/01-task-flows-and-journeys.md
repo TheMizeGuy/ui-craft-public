@@ -9,22 +9,10 @@ audience: ui-designer
 
 The dimension that lives BETWEEN screens, where no screenshot can show it.
 
-## Why this file exists
-
-Every other review dimension in this plugin is judgeable from a single rendered
-frame. Alignment, contrast, spacing, type scale, component coherence, motion,
-density: open one screenshot and the evidence is there.
-
-A flow defect is not in any frame. A three-step invite flow whose step 2
-discards the addresses typed in step 1 when the user presses back renders
-identically, at every viewport, in every theme, to one that preserves them.
-Both screenshots are correct. The defect is in the sequence, and the sequence
-was never opened.
-
-That is why a product can pass eight specialist reviews with every screen
-pixel-correct and still be a product nobody can finish a task in. **A review
-that only ever looks at one frame at a time can approve any amount of broken
-flow.**
+A three-step invite flow whose step 2 discards the addresses typed in step 1 when the
+user presses back renders identically, at every viewport, to one that preserves them.
+Every frame is correct; the defect is in the sequence. A review that only looks at one
+frame at a time can approve any amount of broken flow.
 
 ## 1. Name the task before reviewing anything
 
@@ -44,8 +32,7 @@ Frequency:  once ever / daily / per incident / per purchase
 **If Success cannot be filled with something observable, that is finding number
 one and it outranks everything visual.** "The user is engaged" is not a success
 condition. "The invitation appears in the pending list and the invitee receives
-an email" is. A flow with no stated success condition will ship a final screen
-that does not confirm anything, because nobody could say what to confirm.
+an email" is.
 
 Frequency changes every other judgement in this file. A once-ever task (account
 setup, tax onboarding) can afford explanation, a review step, and a slower
@@ -77,8 +64,7 @@ Worked example, a real three-step invite flow with two defects the map exposes:
 Two findings fall straight out of the table:
 
 - Step 2 carries in nothing, so the addresses typed in step 1 are not in scope
-  at step 2, which means Back cannot restore them and a refresh loses them. That
-  is the defect from the opening paragraph, and it was found by reading a table.
+  at step 2, which means Back cannot restore them and a refresh loses them.
 - Step 2 lists no failure modes. That is never true. It means nobody designed
   the failure, not that failure cannot happen (a role can be revoked between
   steps, the seat limit can be consumed by another admin mid-flow).
@@ -110,7 +96,7 @@ worth reporting.
 | Steps whose only content is a confirmation of readiness | 0 | MEDIUM |
 
 Count clicks or taps and keystrokes along the primary path and put the numbers in
-the finding. A budget without a count is an opinion, and opinions lose triage.
+the finding.
 
 Counting recipe for a driven review:
 
@@ -205,22 +191,23 @@ it most, so the rules are strict.
 - **One level deep.** A disclosure inside a disclosure means the information
   architecture is wrong, not that another caret is needed.
 - **Disclosure is not a fix for length.** Moving 400 words behind a caret keeps
-  400 words. Cross-reference `references/design/08-ux-writing.md` section 4b for
-  the lead-plus-detail split and `references/review/05-density-and-economy.md`
-  for the copy thresholds.
+  400 words. Cut first, then split lead from detail
+  (`references/design/12-copy-placement-and-volume.md` section 3).
 
-## 7. Cognitive load, with counts instead of vibes
+## 7. Cognitive load, counted
 
-"This screen feels busy" loses triage. These are countable.
+Every cognitive-load finding carries its count: "11 peer options and 3 competing
+primary actions", not "this screen feels busy".
 
 | Signal | How to count | Threshold |
 |---|---|---|
 | Primary decisions on one screen | Controls whose choice changes the outcome or the path | 1. Two or more means split the screen or rank them |
 | Peer options at one level | Items in a menu, tab bar, or nav level | 7 is comfortable, past 9 group them |
 | Ungrouped fields in one block | `input`, `select`, `textarea` with no `fieldset` or heading between them | 6 |
-| Unexplained domain terms | Nouns on the screen a new user cannot define from the screen itself | 0 on any first-run or public surface |
+| Unexplained terms, labels and figures | Nouns, abbreviations and numbers that somebody with this job, but new to this product, cannot explain from the screen itself. Rename or drop them; an added sentence is not the fix | 0 |
+| Repeated or idle text | Strings that repeat a heading, a column or each other, or that nobody here would act on (`references/design/12-copy-placement-and-volume.md` section 1) | 0 |
 | Facts to remember between steps | Shown on step N, needed on step N+1, not displayed on N+1 | 0 |
-| Words to read before the first action is possible | Word count above the primary control on first paint. Nav links, breadcrumbs, skip links and theme toggles are chrome, not the first control; a page with no qualifying control is measured against its primary content element instead | 50 in a control surface. Other surface types use the per-surface lede budgets in `references/design/12-copy-placement-and-volume.md` section 3: 25 words on a product or marketing surface, 40 on a content or reference page, no volume bar on an article template |
+| Words to read before the first action is possible | Every word above the primary control on first paint, labels and figures included. Nav links, breadcrumbs, skip links and theme toggles are chrome, not the first control; a page with no qualifying control is measured against its primary content element | 50 in a control surface. Running prose has its own, tighter budget on every surface (`references/design/12-copy-placement-and-volume.md` section 3) |
 | Competing calls to action | Elements with primary visual weight | 1 |
 | Simultaneous states on screen | Loading, error, and empty regions rendered at once | 2 is a smell, 3 is a broken screen composition |
 
@@ -265,14 +252,8 @@ Counting recipe:
 });
 ```
 
-`measuredAgainst` is part of the finding, not debug output: a word count is only
-arguable once the reader knows which element was taken as the thing the words sit
-in front of. The per-surface budgets this count is compared against, and the
-placement rules that bind even where no budget does, are
-`references/design/12-copy-placement-and-volume.md` section 3.
-
-Every cognitive-load finding carries its count. "This screen presents 11 peer
-options and 3 competing primary actions" survives triage. The impression does not.
+`measuredAgainst` is part of the finding: a word count is only arguable once the reader
+knows which element the words sit in front of.
 
 ## 8. Multi-step and wizard patterns
 
@@ -332,9 +313,7 @@ state has not reviewed search.
 
 ## 10. How to review a flow rather than a screen
 
-Three modes, mapping onto `references/review/02-evidence-pipeline.md` (its
-browser-assisted and full-evidence rows are both Mode A here). State which one
-was used, because the confidence differs.
+State which mode was used, because the confidence differs.
 
 **Mode A, driven (browser or device available).** Walk the flow end to end,
 capturing each step, then run the break tests below at every step. Highest
@@ -358,14 +337,11 @@ grep -rn "onSubmit\|action=\|useMutation\|useActionState" src | grep -v node_mod
 ```
 
 **Mode C, screenshots only.** Flow claims are limited to what the frames show in
-sequence. The correct conclusion on the three flow rows is "not assessed", never
-"clean". Reporting them clean from static frames is a false negative the plugin
-will be judged on, because it is exactly the defect class the frames cannot
-contain.
+sequence. The conclusion on the three flow rows is "not assessed", never "clean".
 
 ### The break tests
 
-Run at every step, not only at the end. This is the whole method.
+Run at every step, not only at the end.
 
 | Test | Action | Pass condition |
 |---|---|---|
@@ -404,7 +380,5 @@ feels disjointed" is not.
 | The complete state set, latency budgets, affordances | `references/usability/04-states-feedback-and-affordances.md` |
 | Where each kind of state should live in code | `references/architecture/02-state-architecture.md` |
 | Evidence modes and confidence | `references/review/02-evidence-pipeline.md` |
-| Copy length, page economy, action distance | `references/review/05-density-and-economy.md` |
 | Microcopy for errors, empties, confirmations | `references/design/08-ux-writing.md` |
 | Redundant Entry, Error Prevention, Consistent Help | `references/accessibility/01-wcag-2-2.md` |
-| The rubric rows these findings report against | `references/review/01-universal-rubric.md` |

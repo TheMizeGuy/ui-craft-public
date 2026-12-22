@@ -345,6 +345,8 @@ function measureDensity(options = {}) {
     // inside a matched wrapper is the same defect, not a second one.
     .filter((el) => !slotEls.some((other) => other !== el && other.contains(el)))
     .map((el) => {
+      // Computed height never reads auto, so a slot reserved by a fixed height or
+      // block-size alone is still listed as unreserved: read its CSS first.
       const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
       const minH = cs ? parseFloat(cs.minHeight) : NaN;
       const ratio = cs ? cs.aspectRatio : '';
@@ -530,7 +532,7 @@ function measureDensity(options = {}) {
     findings.push({
       severity: 'MEDIUM',
       what: `L14 text-only section run: ${longestTextOnlyRun} consecutive sections with no non-text device (${textOnlySections} text-only in total)`,
-      note: 'Every second section carries a figure, a table, an image, a control, a chart or an entity list with icons. Never fixed by adding prose: the rule is a non-text child, not a word count.',
+      note: 'Every second section carries a figure, a table, an image, a control, a chart or an entity list with icons. Cut or merge the prose first; never add prose.',
     });
   }
   for (const s of slotReflowRisk.slice(0, 3)) {

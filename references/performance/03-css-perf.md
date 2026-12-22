@@ -9,7 +9,7 @@ audience: ui-engineer
 
 Every claim here is sourced to a public URL, either inline or in the canonical table at the foot of the file.
 
-## `content-visibility: auto`, the highest-impact CSS optimization in 2026
+## `content-visibility: auto`, for long pages with measured offscreen cost
 
 Skips rendering (layout, paint, and style) for offscreen subtrees until the browser needs them.
 

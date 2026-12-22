@@ -97,8 +97,8 @@ The "wall of same" is the page-level tell -- every section `py-20`, centered hea
 - Heading scale varies section to section; a monotone scale is a monotone page.
 - Max two grid-based sections in a row; the third must break the pattern (asymmetric split, full-width, single column).
 - Vertical padding varies by role: content-heavy sections generous, proof strips tight, visual breaks near-zero. One uniform `py-24` everywhere is `catalogue/01-ai-tells.md` L7 (section padding overload).
-- No two consecutive sections are text-only. Every second section carries a non-text device: a figure, a table, an image, a control, a chart, an entity list with its icons. Three text-only sections in a row is `catalogue/01-ai-tells.md` L14, and the fix is a non-text child, never more prose.
-- The first viewport carries the focal visual -- a photograph, a product shot, a chart, an entity list with real icons, or a display-scale heading that is itself the graphic. A first viewport that is only type fails on any surface that is not an article template (`references/aesthetic/06-substance-floor.md` S5).
+- No two consecutive sections are text-only. Every second section carries a non-text device: a figure, a table, an image, a control, a chart, an entity list with its icons. Three text-only sections in a row is `catalogue/01-ai-tells.md` L14: cut or restructure the prose first, then add a non-text device only where it carries meaning.
+- The first viewport carries the focal visual -- a photograph, a product shot, a chart, an entity list with real icons, or a display-scale heading that is itself the graphic. A first viewport that is only text fails, apart from the two exemptions of substance check S5 (`references/aesthetic/06-substance-floor.md` § 1).
 
 ## 6. Section architectures by type
 

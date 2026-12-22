@@ -9,10 +9,10 @@
  * pin-test suite that froze the flat literals, and word-count floor tests
  * (`expect(words).toBeGreaterThan(300)`) forced every later fix back to the
  * flat, padded default. A review that never reads those files proposes fixes
- * that CI reverts. `review-ui` Step 3b and `improve-ui` Step 2c run this and
- * carry its output as the DOCTRINE CONSTRAINTS block every specialist receives.
+ * that CI reverts. `review-ui` Step 3b and `improve-ui` Step 2c run this,
+ * read each hit, and carry the rules in force as the DOCTRINE CONSTRAINTS block.
  *
- * What it looks for (each hit is one finding, dimension `visual`, id
+ * What it looks for (each hit is one candidate, dimension `visual`, id
  * `visual-doctrine-<slug>`, severity MEDIUM, title beginning "Doctrine:"):
  *
  *   - text-volume floors in tests: a minimum on words, paragraphs, headings,

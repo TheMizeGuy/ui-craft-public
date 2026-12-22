@@ -97,7 +97,7 @@ Rules that hold across the table:
 - **An immersive surface** (a game, a canvas or creative tool, a media player, a 3D
   viewer; impeccable's Experience mode) takes the article row's volume rule, no
   lede bar, and the control row's placement rule, no prose between panels.
-- **Lead and detail, not deletion.** Over the bar, the load-bearing fact stays
+- **Cut first, then lead and detail** (`design/08` § 4b). Over the bar, the load-bearing fact stays
   visible and the qualifications move behind a disclosure whose summary names what
   is inside ("How the 24 hours are counted"), never "More". Destructive-action
   warnings stay whole (`design/08` § 4b carve-outs).

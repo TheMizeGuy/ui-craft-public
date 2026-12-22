@@ -25,13 +25,10 @@
  * exceptions are KNOWN_PROSE_DEFECTS, each a named rule defect waiting on its
  * fix; an entry that no longer occurs also fails, so the list only shrinks.
  *
- * The audit_doctrine half keeps a ceiling per file: a count above its ceiling,
- * or a file that is not in the table, fails; a count below prints a note to
- * lower the ceiling.
- *
- * WHY NOT PINS. Until 0.7.0 every per-file count was pinned, up and down. The
- * pins failed on every doctrine edit that added or removed a quoted example,
- * while the failure the gate exists for (a rule firing on prose) needed no pin.
+ * The audit_doctrine half keeps a ceiling per file, set to its current count: a
+ * count above it, or a file that is not in the table, fails; a count below prints
+ * a note to lower the ceiling. A pin in both directions would fail on every edit
+ * that removes a quoted example.
  *
  * Usage: node tests/harness/dogfood.mjs [--list]
  *   --list  print every finding's occurrences with their context, and the
@@ -61,14 +58,12 @@ const KNOWN_PROSE_DEFECTS = {};
 // audit_doctrine findings per shipped file. Lower a ceiling when its file sheds
 // findings; raise one only with a reason in the commit that does it.
 const DOCTRINE_CEILINGS = {
-  'references/aesthetic/01-point-of-view.md': 8,
+  'references/aesthetic/01-point-of-view.md': 3,
   'references/aesthetic/02-distinctive-systems.md': 2,
   'references/aesthetic/06-substance-floor.md': 2,
   'references/architecture/03-styling-architecture.md': 1,
   'references/design/06-shadcn-customization.md': 1,
   'references/design/07-depth-and-overlays.md': 2,
-  'skills/design-ui/SKILL.md': 2,
-  'skills/review-ui/SKILL.md': 1,
 };
 
 // --- collection ------------------------------------------------------------------

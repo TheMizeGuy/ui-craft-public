@@ -7,14 +7,9 @@ audience: ui-engineer
 
 # Forms and Error Recovery
 
-Forms are where usability is won or lost, and error recovery is where trust is.
-This file covers both because they are the same subject: everything below is
-about what happens when a person's input meets a system that can refuse it.
+What happens when a person's input meets a system that can refuse it.
 
 ## 1. Validation timing
-
-Timing is the decision that makes a form feel helpful or hostile, and it is
-almost always made by accident (whatever the form library defaults to).
 
 The governing rule is **reward early, punish late**: tell people something is
 right as soon as you can prove it, and tell them something is wrong as late as
@@ -66,8 +61,7 @@ the third is the most common failure and the most expensive.
 | Preserve the input, always | The bad value stays in the field so it can be edited | Clearing the field so the user retypes it |
 | Match the field's own vocabulary | Label "Account holder", error "Enter the account holder's name" | Label "Account holder", error "Name is required" |
 
-Server errors get the same treatment. A 500 shown as "Internal server error" is
-a raw stack trace with better manners. The user-facing version names the
+Server errors get the same treatment. The user-facing version of a 500 names the
 operation and the next action: "Could not save the invoice. Your changes are
 still here. Try again, or copy them somewhere safe if this keeps happening."
 
@@ -132,13 +126,12 @@ next only after fixing it.
   come from different places.
 - Never mark required with color or weight alone.
 - Do not ask for anything optional on a first-run flow unless the answer changes
-  what happens next. An optional field is a decision imposed on someone who came
-  to do something else.
+  what happens next.
+- A hint that repeats its label or states what everyone knows is deleted.
 
 ## 5. Input types, keyboards, and autofill
 
 Getting these right removes entire classes of error before validation runs.
-Every one is a one-line change and every one is routinely missed.
 
 | Field | type | inputmode | autocomplete |
 |---|---|---|---|
@@ -203,9 +196,7 @@ isDirty ? addEventListener('beforeunload', guard) : removeEventListener('beforeu
 
 ## 7. Destructive actions: confirm, or undo, or both
 
-The plugin's previous guidance on destruction was a single microcopy rule. The
-structural decision comes first: **confirmation and undo are alternatives, and
-picking the wrong one is the defect.** A confirmation dialog on a reversible
+**Confirmation and undo are alternatives, and picking the wrong one is the defect.** A confirmation dialog on a reversible
 action is friction that trains people to click through dialogs. No confirmation
 on an irreversible one is a data-loss bug.
 
@@ -372,4 +363,3 @@ Run these against any form, with no design doc and no spec.
 | Focus management and keyboard reachability | `references/accessibility/02-keyboard-focus.md` |
 | Live regions and announcement | `references/accessibility/04-screen-reader.md` |
 | Form state ownership in code | `references/architecture/02-state-architecture.md` |
-| The rubric rows these findings report against | `references/review/01-universal-rubric.md` |

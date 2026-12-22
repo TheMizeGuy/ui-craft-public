@@ -1,18 +1,10 @@
 # ui-craft
 
-Consolidated UI engineering team for Claude Code. One plugin that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in depth, with Apple and Android review overlays for cross-platform work. Ten specialist agents (each dispatched on the model the session chooses; the invoking session orchestrates, gates, and applies approved fixes) backed by a reference library that ships inside the plugin. Four user-invoked skills. Findings are advisory: nothing in your source tree is edited until you approve it. Reviews do write their own state under `.claude/ui-craft/` in the reviewed repo without asking, and say so: the run-over-run ledger, the run evidence (the scanner output on every `review-ui` and `improve-ui` run, the captures on a browser run), plus a merged report on a full pass (see **Review ledger** below). A labeled regression corpus, a CI gate, and that ledger keep the catalogue and the auditor honest as they evolve (see **Toolkit** below).
+A UI engineering team for Claude Code. One plugin that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in depth, with Apple and Android review overlays for cross-platform work. Ten specialist agents, four user-invoked skills, and a reference library that ships inside the plugin. The invoking session orchestrates and chooses the model per dispatch. Findings are advisory: nothing in your source tree is edited until you approve it. The plugin's own state goes under `.claude/ui-craft/` in the reviewed repo, and each run says so (see **Review ledger** below).
 
-## What ui-craft is
+Reviews are sized to the change. A wording fix gets one reviewer; a new or restructured surface, or an audit, gets the full team.
 
-ui-craft is the merge of two plugins that had grown into overlapping territory plus a distilled slice of a third:
-
-- **typescript-ui** (0.3.0): the TS/React/Tailwind design-and-build team: aesthetic point-of-view, OKLCH token systems, the anti-AI-tells catalogue, Core Web Vitals, and TS6/7 strict typing verified with the TypeScript 7 type gate.
-- **ui-review** (1.0.1): the universal cross-platform review team: visual/responsive/motion/accessibility/runtime specialists plus a verifier, built explicitly to cover what typescript-ui (TS-only) and apple-ui-craft (iOS-only) don't.
-- **anti-slop** (1.6.0, UI-only subset): the corpus-backed empirical layer: a 3.2M-post study of what AI design tells actually get called out versus what clears review, plus the component-fingerprint and frontend-pattern catalogues.
-
-These three had real, quantifiable overlap. typescript-ui's anti-slop auditor already carried a 108-tell catalogue; ui-review's anti-pattern catalogue documented the same 108 base tells as duplicates and cross-referenced both typescript-ui and anti-slop by filesystem path. Reviewing a TypeScript project meant picking between two review paths that each covered part of the ground, and every catalogue citation was a live cross-plugin path that broke if the other plugin's cache version drifted. ui-craft replaces all three (for UI purposes) with one plugin, one canonical catalogue, and zero cross-plugin path coupling. See **Provenance** below for the itemized merge.
-
-Apple/iOS-specific engineering stays out of scope; `apple-ui-craft` and `ios-code-review` remain the dedicated iOS plugins; ui-craft's Apple overlay is for reviewing iOS/SwiftUI surfaces from a cross-platform lens, not native iOS craft work.
+Apple/iOS-specific engineering is out of scope: `apple-ui-craft` and `ios-code-review` are the dedicated iOS plugins, and ui-craft's Apple overlay reviews iOS/SwiftUI surfaces from a cross-platform lens.
 
 ## Installation
 
@@ -75,18 +67,18 @@ See [USAGE.md](USAGE.md) for worked walkthroughs of each skill: typed input, wha
 
 | What you want | Skill | Specialists | Verifier | CI gate artifact |
 |---|---|---|---|---|
-| New UI built from a brief | `design-ui` | 1 (`ui-craft-architect`), then 4 reviewers on its output | no separate agent; twelve acceptance criteria and a four-reviewer pre-ship audit | no |
-| A quick, targeted check on one file or directory | `review-ui` | 3-5 by rank: visual, accessibility and responsive always; anti-slop on aesthetic-bearing scope; motion, perf and TypeScript when the scope calls for them | no separate agent; the skill applies the verifier's rules inline | no, points at `improve-ui` |
-| "Is this actually good?" before shipping | `improve-ui` | up to 7, plus `ui-verifier` last | yes, a dedicated pass | yes, offered after the report |
+| New UI built from a brief | `design-ui` | `ui-craft-architect`, then reviewers on its rendered output | no separate agent; acceptance criteria and a pre-ship review | no |
+| A quick, targeted check | `review-ui` | on a diff, only those whose dimension the change can move; on a whole surface, up to 5 by rank | no separate agent; the skill applies the verifier's rules inline | no, points at `improve-ui` |
+| "Is this actually good?", or a verdict for the CI gate | `improve-ui` | one for words or a tiny visual change, up to all 7 for a new or restructured surface or an audit | yes, `ui-verifier` reads last | yes, offered at the end |
 | Performance only: LCP/INP/CLS, bundle, rendering | `optimize-ui` | 1 (`ui-perf-engineer`) | no | no |
 
-`improve-ui` is the right default whenever the question is "is this good". `review-ui` is the cheaper subset: it dispatches 3-5 specialists by rank, so any dimension it did not dispatch went unreviewed. Its report header names which ones, and only `improve-ui` produces an artifact the CI gate will accept.
+Every report has a line for each dimension: a verdict, a one-line reason the change cannot affect it, or `not assessed`.
 
 ### Get the strongest first run
 
 Two setup facts change what a review can tell you:
 
-- **Geometry evidence.** Without Playwright MCP on web, or a running app with an accessibility-tree snapshot on native, the reviewers have no bounding boxes to measure. Every unmeasured spatial claim (alignment, spacing, target size, overflow) then carries an `[unverified: geometry measurement needed]` modifier on its Evidence line and is capped at MEDIUM severity, however bad it looks. A code-only run is the default, so this is what a first run looks like unless you provide one of those.
+- **Something to look at.** With a browser tool on web, a running app on native, or full-size captures your CI already renders, the reviewers can see and measure the page. With source alone, a spatial claim nobody has measured (alignment, spacing, target size, overflow) carries `[unverified: geometry measurement needed]` and is capped at MEDIUM severity.
 - **The TypeScript 7 typecheck gate.** The real gate runs TypeScript 7 by path, resolving the compiler by version (the first of `node_modules/ts7/bin/tsc`, `node_modules/@typescript/native/bin/tsc`, `node_modules/typescript/bin/tsc` whose `--version` prints `Version 7.`), so both the fleet's `"ts7": "npm:typescript@~7.0.2"` alias and Microsoft's documented `@typescript/native` plus `@typescript/typescript6` (`tsc6`) layout pass (see `references/typescript/01-ts6-essentials.md`). Where no compiler prints `Version 7.` the skills fall back to the TypeScript 6 compiler for the review and report the missing TS7 gate; where none exists they report the gate as skipped rather than pretending it passed.
 
 ### Design a new UI: `/ui-craft:design-ui`
@@ -95,7 +87,7 @@ Two setup facts change what a review can tell you:
 /ui-craft:design-ui a settings page for a developer tool: dark theme, dense, keyboard-first
 ```
 
-Dispatches `ui-craft-architect`, which grounds the design in the subject's own world, drafts a compact plan (named colours with roles, type roles, an ASCII wireframe, the opening) and runs the twin test on it, writes down the task flow before any token exists, commits to a distinctive aesthetic point-of-view, builds a full OKLCH token system that clears the substance floor (a visible saturated accent, three measured surface levels, real edges, a focal visual, imagery), places every paragraph on a copy map, and produces production-grade TS + React + Tailwind v4 code (or the equivalent for whatever stack the project uses) plus a self-contained static preview. It runs the taste checklist on its own output; then the skill gates that output against twelve mechanical acceptance criteria (a four-part responsive floor, a six-part substance floor, the copy map), renders the preview at 390, 1440, 1920 and the widest width in the display range and looks at it when a browser tool exists (the stranger's word test plus the density and substance measurement scripts), and puts the fresh design through a read-only visual, anti-slop, responsive and accessibility audit before you see it. Generated code is code: it gets reviewed before it is presented, not after it ships.
+Dispatches `ui-craft-architect`, which grounds the design in the subject's own world, weighs a different structure for each screen, writes the task flow, commits to an aesthetic point of view, and produces a token system, production-grade TS + React + Tailwind v4 code (or the equivalent for the project's stack) and a self-contained preview. The skill then has a local browser, CI or a remote box render the preview at 390, 1440, 1920 and the widest width in the display range, looks at it, measures it, has it reviewed, and gates it against its acceptance criteria before you see it. Generated code is reviewed before it is presented, not after it ships.
 
 ### Review existing UI: `/ui-craft:review-ui`
 
@@ -103,7 +95,7 @@ Dispatches `ui-craft-architect`, which grounds the design in the subject's own w
 /ui-craft:review-ui src/components/
 ```
 
-Detects scope and platform, then dispatches specialists by rank, three to five per run: `ui-visual-reviewer`, `ui-accessibility-reviewer` and `ui-responsive-reviewer` always (responsive is excused only on screenshot-only scope), `ui-anti-slop-auditor` on any aesthetic-bearing surface, and `ui-motion-reviewer`, `ui-perf-engineer` and `ui-typescript-engineer` when the scope calls for them (animation present, a performance concern or a measurable runtime, a TypeScript project). Above five, the first five by rank run and the uncovered dimensions are named, with `improve-ui` recommended for the full pass. Returns merged, deduplicated, severity-tagged findings under a verdict table carrying one row per dispatched dimension, verified inline against the verifier's rules before presentation. The header names the dimensions it did not review and why. For every applicable dimension plus a dedicated verifier pass, use `improve-ui`.
+Detects scope and platform and states what a user could notice about the change. On a diff it sends only the specialists whose dimension the change can move; on a whole surface it takes up to five by rank: visual and usability, accessibility, responsive, anti-slop, then motion, performance and TypeScript where they apply. It returns merged, deduplicated, severity-tagged findings under a verdict table, checked against the verifier's rules, with defects that were there before the change in a short list of their own.
 
 ### Full improvement pass: `/ui-craft:improve-ui`
 
@@ -111,7 +103,7 @@ Detects scope and platform, then dispatches specialists by rank, three to five p
 /ui-craft:improve-ui all
 ```
 
-Dispatches `ui-team-lead`, which coordinates up to 7 specialists (visual and usability, anti-slop, accessibility, motion, responsive, perf, typescript), then the verifier (always last, never in parallel), deduplicates across all of them, and returns a per-dimension verdict table plus a priority-ordered fix plan (quick wins, flow pass, design pass, motion + responsive pass, performance pass, type-safety pass). This is the full team-mode treatment, the one `/ui-craft:review-ui` runs a subset of, and the only path that can write a gate-valid CI artifact.
+Runs the same review with a verifier behind it. The session works through the `ui-team-lead` process: it sizes the pass to what the change can affect, from one reviewer up to all seven, gathers the evidence once, and has `ui-verifier` read last. You get a per-dimension verdict table, the findings the change introduced or worsened, what was already there, and a priority-ordered fix plan. After fixes, blockers are re-scored by a fresh verifier and the smaller findings are closed in one batch. It is the only skill that can write a gate-valid CI artifact.
 
 ### Optimize performance: `/ui-craft:optimize-ui`
 
@@ -125,24 +117,24 @@ The three review skills (`review-ui`, `improve-ui`, `optimize-ui`) accept the sa
 
 ## Agents reference
 
-Neither the agent frontmatter nor the skills' dispatches pin a model or effort; the session chooses the model per dispatch, and the invoking session orchestrates. No agent carries `Edit`, and only `ui-team-lead` carries `Write`, for its run directory `.claude/ui-craft/runs/<timestamp>/` in the reviewed repo: the captures, measurement reports and scanner output under `evidence/`, and `merged-report.md`. A seven-specialist report with code extracts routinely exceeds the ~60KB at which a subagent's final message truncates, so the file is the deliverable and the message is the pointer. Only `ui-team-lead` carries the `Agent` tool, needed to dispatch its own sub-specialists. No agent ever edits the reviewed project: applying findings or generated code is always done by the invoking session (the skill orchestrator) itself, and only after explicit user approval.
+Neither the agent frontmatter nor the skills' dispatches pin a model or effort. No agent carries `Edit`, and none edits the reviewed project: the invoking session applies findings or generated code, after explicit approval. `ui-team-lead` is the process of an `improve-ui` pass, and carries `Write` for its run directory and `Agent` to dispatch reviewers.
 
 | Agent | Purpose |
 |---|---|
-| `ui-craft-architect` | Greenfield design: grounds in the subject, plans and twin-tests, commits to a POV, generates the token system against the substance floor, maps every paragraph, produces production-grade code and a static preview |
-| `ui-visual-reviewer` | Visual quality, POV coherence, affordances, state completeness, anti-pattern detection, measured visual substance and copy placement, density on every surface, and usability: task flow, navigation, error recovery, cognitive load. Usability has no separate agent; it is this one's second lens, which is why it is briefed with the flow map |
-| `ui-anti-slop-auditor` | Walks the internal canonical AI-tell catalogue (both catalogue files) for shipped-default detection, including the flat-terminal subtraction-only system and the text-placement tells; every finding names its replacement device and the report lists what the surface needs added |
+| `ui-craft-architect` | Greenfield design: grounds in the subject, commits to a POV, builds the token system against the substance floor, maps every paragraph, produces production-grade code and a static preview |
+| `ui-visual-reviewer` | Reads the screen as a first-time visitor, then as a senior designer: clarity, surplus, visual quality, POV, states, substance, density, and usability (task flow, navigation, error recovery, cognitive load) |
+| `ui-anti-slop-auditor` | Walks the internal canonical AI-tell catalogue (both catalogue files) for shipped-default detection, including the flat-terminal subtraction-only system and the text-placement tells; every finding names its remediation and the report lists what the surface needs added |
 | `ui-accessibility-reviewer` | Semantics, keyboard, focus, contrast, touch targets, WCAG 2.2 + APCA |
 | `ui-motion-reviewer` | Animation timing and purpose, interruptibility, reduced motion, compositor-safe properties |
 | `ui-responsive-reviewer` | Fluid and intrinsic sizing, breakpoints vs container queries, viewports, overflow and clipping, zoom and reflow, orientation, safe areas |
 | `ui-perf-engineer` | Core Web Vitals, bundle size, rendering, hydration (web primary, with cross-platform rendering notes) |
 | `ui-typescript-engineer` | TS6/7 strictness verified via the TS7 type gate, component/state typing, branded primitives |
-| `ui-verifier` | Evidence sufficiency (density, elevation and substance claims need their measurement), false-positive filtering, deduplication, severity re-validation; a removal with no named replacement is returned as an open question |
-| `ui-team-lead` | Inlined `general-purpose` orchestrator; runtime grants and nesting depth govern Agent access. Dispatches up to 7 specialists (visual + usability, anti-slop, accessibility, motion, responsive, perf, typescript), then the verifier (always last, never in parallel), and merges into one report written to the run directory |
+| `ui-verifier` | Reads last: evidence, cause, false positives, duplicates, severity, blocker flags and verdict tokens. Files a defect nobody else did, tests each recommended change as if applying it, and scores applied fixes in a fresh context |
+| `ui-team-lead` | The `improve-ui` process: size the pass, gather the evidence once, brief the reviewers, run the verifier, write the report. The session runs it, or hands it to a `general-purpose` agent with the body inlined |
 
 ## Knowledge base
 
-The reference library spans 12 domains, all of it inside the plugin. Every path an agent is told to read resolves under `${CLAUDE_PLUGIN_ROOT}`; no agent reads a machine-local note, a sibling plugin's cache, or any path outside this repo, so a fresh install on a new machine has the same depth as the author's. GoodMem, Context7 and Playwright are optional accelerants covered under **Requirements**, not sources the reference library leans on.
+The reference library spans 12 domains, all of it inside the plugin. Every path an agent is told to read resolves under `${CLAUDE_PLUGIN_ROOT}`; no agent reads a machine-local note, a sibling plugin's cache, or any path outside this repo, so a fresh install on a new machine has the same depth as the author's. GoodMem, the `ctx7` CLI and Playwright are optional accelerants covered under **Requirements**, not sources the reference library leans on.
 
 ### catalogue/ (2 files): the canonical AI-tell corpus
 
@@ -156,9 +148,9 @@ The reference library spans 12 domains, all of it inside the plugin. Every path 
 | File | Covers |
 |---|---|
 | `01-universal-rubric.md` | 14 review dimensions (incl. conditional data-visualization), platform overlays, severity scale, confidence classes, finding format |
-| `02-evidence-pipeline.md` | Run setup shared by the review skills (scope arguments, prior ledger, evidence level), artifact bundle schema, capture strategies, the canonical geometry evidence rule |
+| `02-evidence-pipeline.md` | Run setup shared by the review skills (scope arguments, prior ledger, evidence level), capture validity, the canonical geometry evidence rule |
 | `03-viewport-matrix.md` | Web/iOS/Android viewport families, failure classes, deduplication rules |
-| `04-verdicts-and-verification.md` | Per-dimension verdict vocabularies plus the verifier's evidence-sufficiency, dedup, and severity re-validation rules |
+| `04-verdicts-and-verification.md` | Who reviews a change, which findings count, the verdict vocabularies and their derivation, the verifier's rules, the finish pass |
 | `05-density-and-economy.md` | The waste dimension: viewport utilisation, width distribution, page length, copy length in front of controls, action-to-target distance, with measurement recipes. Paired with `scripts/measure_density.js`, a browser-side measurement that returns percentages and pixel counts, because "this feels empty" gets dismissed as taste and a number does not |
 | `06-measurement-traps.md` | Evidence that looks collected and is wrong: the traps that produce confident, plausible, false measurements, and the verification each one needs before a finding leans on it |
 | `07-surgical-visual-upgrade.md` | The non-destructive application method: Sacred-vs-Slop classification, audit before prescription, tokens-first surgery in layers, the override-stylesheet strategy with a one-import rollback, framework variants, functionality-before-visuals post-op checks, defect-to-cure table |
@@ -223,7 +215,7 @@ The reference library spans 12 domains, all of it inside the plugin. Every path 
 | `02-distinctive-systems.md` | 12 case studies (Linear, Vercel, Stripe, Apple, Things, Arc, Figma, Notion, Raycast, Bear, Cron, Stripe Press) |
 | `03-taste-checklist.md` | The pre-ship taste gate: per-section audit questions (including a responsive and adaptive audit and a flow audit), each row tagged code-checkable or browser-only so a code-only pass can report NOT ASSESSED, plus smell tests |
 | `04-style-taxonomy.md` | Seed vocabulary: 10 style families, domain conventions, the eight landing structures, font-pairing seeds, icon discipline, motion intensity ladder, AI-surface patterns |
-| `05-brand-direction-and-reference-generation.md` | The two pre-design lanes: implementation-ready reference-image generation (one image per section, composition-anchor variety, negative prompting) and brand-mark direction (symbol from meaning, the reduction ladder, the hard constraints, generated-logo bans, frozen geometry) |
+| `05-brand-direction-and-reference-generation.md` | The two pre-design lanes: implementation-ready reference-image generation (one image per section, composition-anchor variety, negative prompting) and brand-mark direction (symbol from meaning, the reduction ladder, the tests a mark has to pass, the generated-logo defaults, frozen geometry) |
 | `06-substance-floor.md` | The floor under every ban: seven measured checks (accent presence and chroma floor, surface ladder with boundary ratios, edges on data panels, a focal visual per screen, imagery and icons, hierarchy in three channels), the severity rule that keeps measured flatness out of TASTE, the stranger's word test, the ornament-versus-substance earning test, the dark-mode rim rule, and the pairing table that names a replacement for every removable tell |
 
 ### dataviz/ (4 files + validator script)
@@ -267,7 +259,7 @@ The reference library spans 12 domains, all of it inside the plugin. Every path 
 
 ## Toolkit
 
-Three operational surfaces added in 0.1.2 that keep the catalogue, the auditor, and the review pipeline honest as they evolve. None of them change what the ten agents or four skills do: they validate and gate the plugin's own output. The design hook (0.7.0) is the exception: it runs in your own sessions, and only in a project that opts in.
+The corpus, the scripts and the CI gate validate the plugin's own output. The design hook runs in your sessions, and only in a project that opts in.
 
 ### Regression corpus
 
@@ -275,7 +267,14 @@ Three operational surfaces added in 0.1.2 that keep the catalogue, the auditor, 
 
 ### Measurement scripts
 
-`scripts/` holds three zero-dependency browser or Node scripts the reviewers paste numbers from, because a number cannot be dismissed as taste: `validate_palette.js` (chart palettes, Node CLI), `measure_density.js` (viewport utilisation, page economy, copy volume and placement: words before the primary content, orphan paragraphs, text-only sections, slot reflow risk, a reserved slot between the H1 and the primary content; evaluated in the browser) and `measure_substance.js` (the substance floor: accent presence and chroma, surface levels and boundary ratios, the hairline-alpha trap, the focal visual, imagery per section, hierarchy channels; evaluated in the browser, reading every computed-colour notation Chrome emits with a canvas read-back fallback and listing what it still could not read, with the shadow and rim boundaries it cannot see listed for a pixel read-back). `measure_density.js` also prints the shell rows from the app-shells reference (prose wedged between controls, tab strips wrapping to a second row, destinations held by both the top bar and the rail). A fourth, `audit_doctrine.mjs`, is a Node CLI that scans a reviewed repository's own docs, lint rules and tests for anything that enforces flatness or text volume (word-count floors, CSS pin tests, blanket bans on shadows, borders or badges) and prints them as canonical findings for the owner to keep or retire; `review-ui` and `improve-ui` run it in their doctrine-audit step. A fifth, `scan_tells.mjs`, is the deterministic first pass ported from the anti-slop plugin's design rules and mapped to this catalogue's codes: it finds the exact-signature tells a regex can see in milliseconds, applies presence versus concentration per file, and marks its heuristic candidates as such. Since 0.7.0 it also measures what declared CSS decides: text contrast against the surface it is declared on (P16), coloured side stripes (V3), the type floors and reading mechanics (T12, T16), zoom lock and positive tabindex (P4, P12), a focus ring with no `focus-visible:` variant (U4), the bounce candidate and pulsing dots (M2, V11), a marquee with no pause control (M4), dot, grid or stripe background patterns (V9), a saturated radial halo on a dark page (C11), neutral grey text on a chromatic surface (C7), a heading level skipped for size (P9), and, where the project carries a `DESIGN.md`, a face outside its typography (section 14, a candidate), while a purple it declares is read as the palette. It reads HTML, Vue, Svelte and Astro, JSX, TSX and other script files, CSS, SCSS and Less with their comments blanked, keeps scanning when a path in the list cannot be read (it is listed under `skipped`), and names in a `coverage` list the rules that did not run on a file's surface, such as the page-level rules on a component file. `anti-slop-allow` on a line or the line above waives every rule there, and `anti-slop-allow: <rule or code> -- <reason>` waives only the ones it names. It runs at the orchestrator, and its findings merge with the auditor's after the auditor has formed its own read (`references/review/04-verdicts-and-verification.md` § Scanner merge); it never stands in for that read. A sixth, `check_references.mjs`, verifies that every citation and section reference in the plugin's own agents, skills and references resolves, because an unresolved pointer degrades an agent silently.
+`scripts/` holds zero-dependency scripts, because a number cannot be dismissed as taste:
+
+- `validate_palette.js` (Node CLI) checks chart palettes.
+- `measure_density.js` (evaluated in the page) reports viewport utilisation, page economy, copy volume and placement, and the shell rows from the app-shells reference.
+- `measure_substance.js` (evaluated in the page) reports the substance floor: accent presence and chroma, surface levels and boundary ratios, the focal visual, imagery per section and hierarchy channels. It lists the colours it could not read and the shadow and rim boundaries that need a pixel read-back.
+- `audit_doctrine.mjs` (Node CLI) scans a reviewed repository's docs, lint rules and tests for anything that enforces flatness or text volume. Its hits are candidates for `review-ui` and `improve-ui` to read.
+- `scan_tells.mjs` (Node CLI) is the deterministic pass over the catalogue's exact-signature tells and what declared CSS decides: contrast, type floors, side stripes, focus forms, zoom lock and the rest. It reads HTML, Vue, Svelte, Astro, JSX, TSX and other script files, CSS, SCSS and Less with their comments blanked, marks its heuristic candidates as such, lists unreadable paths under `skipped`, and names in `coverage` the rules that did not run. `anti-slop-allow` on a line or the line above waives every rule there; `anti-slop-allow: <rule or code> -- <reason>` waives only the ones it names. It runs at the orchestrator and merges after the reviewers have formed their own read (`references/review/04-verdicts-and-verification.md` § Scanner merge).
+- `check_references.mjs` verifies that every citation and section reference in the plugin resolves.
 
 ### Design hook (opt-in)
 
@@ -283,13 +282,15 @@ Three operational surfaces added in 0.1.2 that keep the catalogue, the auditor, 
 
 ### CI gate
 
-`ci/` ships the CI artifact schema, `ui-craft-gate.sh`, `selftest.sh`, and an adoption guide for wiring the gate into a pipeline. Only a full `improve-ui` pass can produce a gate-valid artifact, because the schema requires six verdicts (visual, responsive, motion, accessibility, runtime, anti-AI aesthetic) and `review-ui` dispatches an adaptive 3-5 subset with no verifier. `improve-ui` offers the write after presenting its report, never automatically, to a configurable directory (default `.claude/ui-craft-artifacts/`); `review-ui` points at `improve-ui` instead of writing a partial one. `ui-craft-gate.sh` then exits non-zero unless a schema-valid artifact bound to the reviewed sha exists, no verdict is RED, `blocker_findings` is empty, no CRITICAL or HIGH finding sits in any array, and every YELLOW is backed by the MEDIUM, LOW and TASTE findings recorded in `evidence.open_findings` (the default blocking policy; `UI_CRAFT_GATE_POLICY=strict` requires every verdict GREEN). The reviewed sha is the last commit that touched a UI-adjacent path rather than `HEAD`, so committing the artifact does not invalidate it while the next real UI change does. `ci/selftest.sh` runs the gate end to end against a throwaway repo and asserts the exit code of every documented path, including that happy path. A YELLOW with nothing recorded fails, as does a missing, malformed, or sha-mismatched artifact. After two fix rounds on one change, the remaining findings are recorded and the change ships YELLOW rather than going through another pass to chase GREEN. `ci/README.md` has the full policy. See **Data contracts** in [ARCHITECTURE.md](ARCHITECTURE.md) for the artifact schema.
+`ci/` ships the artifact schema, `ui-craft-gate.sh`, `selftest.sh`, and an adoption guide. The gate requires a committed JSON verdict before a UI-adjacent change may merge. Only `improve-ui` writes one, on request, to a configurable directory (default `.claude/ui-craft-artifacts/`). It carries six verdicts, which are six answers and not six reviewers: a dimension the change cannot move is GREEN with its reason, and while one it can move is not assessed there is no artifact to write.
+
+`ui-craft-gate.sh` exits non-zero unless the artifact is schema-valid and bound to the last commit that touched a UI-adjacent path, no verdict is RED, `blocker_findings` is empty, no CRITICAL or HIGH finding sits in `blocker_findings`, `high_findings` or `evidence.open_findings`, and `evidence.open_findings` is non-empty when any verdict is YELLOW. That is the default policy; `UI_CRAFT_GATE_POLICY=strict` requires every verdict GREEN. A YELLOW artifact with its findings recorded is a normal way to ship. `ci/README.md` has the full policy, and **Data contracts** in [ARCHITECTURE.md](ARCHITECTURE.md) the artifact shape.
 
 ### Review ledger
 
-`.claude/ui-craft/last-review.json`, written in the *reviewed* repo (not in ui-craft itself), persists the prior run's findings and the list of dimensions that run actually covered. All three review skills read and refresh it, and each carries forward every prior entry whose dimension it did not review, so a perf-only `optimize-ui` pass cannot delete the visual and accessibility history. The next run against the same scope opens with a delta rather than a cold re-listing: **NEW**, **RESOLVED** (absent now and re-verified as fixed, not merely unreported), **STILL OPEN**, **REGRESSED** (severity up), **IMPROVED** (severity down), **SUBSTANCE REGRESSED** (since 0.6.0 the ledger stores the substance and density numbers measured at 1920 on a browser run, and a later run whose accent chroma, surface levels or imagery fell, or whose words above the product rose, files a HIGH finding with both numbers, so a campaign that strips the previous campaign's substance is caught by the number), and carried forward (a prior finding whose dimension this run did not cover, so a narrow review cannot erase a wider one).
+`.claude/ui-craft/last-review.json`, in the *reviewed* repo, keeps the prior run's findings and the dimensions it covered. `review-ui`, `improve-ui` and `optimize-ui` read and refresh it on every run without asking, and say so in one line; `design-ui` writes none. The next run against the same scope opens with a delta: **NEW**, **RESOLVED** (re-verified as fixed, not merely unreported), **STILL OPEN**, **REGRESSED**, **IMPROVED**, **SUBSTANCE REGRESSED** (a measured number for accent, surface levels or imagery fell, or words above the product rose), and carried forward (not re-checked this run, so a narrow review cannot erase a wider one).
 
-`review-ui`, `improve-ui` and `optimize-ui` all write this file on every run without asking, and say so in one line when they do. `design-ui` does not write one. If your repo runs a clean-tree check or a pre-commit hook, add `.claude/ui-craft/` to `.gitignore`. Do not blanket-ignore `.claude/`: gate artifacts under `.claude/ui-craft-artifacts/` are meant to be committed, since `ui-craft-gate.sh` reads them out of the tree it is gating. See **Data contracts** in [ARCHITECTURE.md](ARCHITECTURE.md) for the ledger schema.
+If your repo runs a clean-tree check or a pre-commit hook, add `.claude/ui-craft/` to `.gitignore`. Do not blanket-ignore `.claude/`: gate artifacts under `.claude/ui-craft-artifacts/` are meant to be committed, since `ui-craft-gate.sh` reads them out of the tree it is gating.
 
 ## Requirements
 
@@ -297,24 +298,14 @@ Three operational surfaces added in 0.1.2 that keep the catalogue, the auditor, 
 - The toolkit surfaces (`tests/harness/`, `ci/`, `scripts/`) need Node >= 18; the CI gate additionally needs `bash`, `python3` and `git`. No npm packages, ever. The four skills and ten agents need none of this.
 - The opt-in design hook needs `node` on `PATH` and a POSIX shell; the four skills and ten agents do not depend on it.
 - Optional: **GoodMem MCP** for cross-run learnings, written to the goodmem Learnings space when goodmem is configured. Without it, agents work entirely from the reference library.
-- Optional: **Context7 MCP** for live library documentation (Tailwind v4, React 19, Motion, TanStack Query) when a finding depends on current API surface.
+- Optional: the **`ctx7` CLI**, run in Bash, for live library documentation (Tailwind v4, React 19, Motion, TanStack Query) when a finding depends on current API surface.
 - Optional: **Playwright MCP** for web evidence capture (screenshots, DOM, accessibility scans, traces) backing the geometry evidence rule.
 
-No agent fails without any of these, and none of them supply knowledge the reference library lacks. Playwright is the one whose absence you will notice in the output: with no geometry data, unmeasured spatial findings (alignment, spacing, target size, overflow) are capped at MEDIUM and flagged `[unverified: geometry measurement needed]`, however bad they look.
+No agent fails without any of these, and none of them supply knowledge the reference library lacks. Without a browser or captures from elsewhere, unmeasured spatial findings are capped at MEDIUM and flagged `[unverified: geometry measurement needed]`.
 
 ## Provenance
 
-ui-craft was built 2026-07-07 following a feasibility audit of the non-Apple UI plugin fleet: typescript-ui, ui-review, and anti-slop's UI research. The audit found that typescript-ui's 108-tell catalogue and ui-review's 118-tell base catalogue were substantially the same corpus cross-referenced two ways, and that anti-slop's UI-only research (component fingerprints, empirical clearance-rate data) had never been formally merged into either. ui-craft is the consolidation:
-
-- **From typescript-ui (0.3.0):** the design architect, the TypeScript engineer and its type gate, the perf engineer's React/CWV depth, the base 88-tell + 20-deep-cuts catalogue, the OKLCH/typography/spacing/motion/Tailwind-v4/shadcn design references, the POV/distinctive-systems/taste-checklist aesthetic references, and all typescript/ and architecture/ references: ported.
-- **From ui-review (1.0.1):** the universal rubric, the evidence pipeline and its geometry evidence rule, the viewport matrix, the accessibility checklist, the web/Apple/Android platform overlays, the verifier, the responsive and motion reviewers, and the runtime reviewer (merged into `ui-perf-engineer`): ported and merged.
-- **From anti-slop (1.6.0, UI-only subset):** the AI Component Fingerprints, the Strongest-10 Fingerprints, the logo-swap test, the empirical 3.2M-post clearance-rate study: distilled into the two catalogue files, leaving anti-slop's prose/code-quality rules untouched in anti-slop itself.
-
-0.6.0 re-audited the retired `frontend-design` guidance against the plugin and folded the behavioural steps that had stayed outside the architect's process into it (subject grounding, the plan-first pass with the twin test, the template-chrome and single-accented-word tells, the terracotta accent, self-critique on a render), and added the substance floor and the copy-placement doctrine as the counterweight to the catalogue.
-
-0.2.0 extended the same consolidation to three external UI surfaces that 0.1.x had left installed alongside: the bundled `dataviz` chart method (now `references/dataviz/` plus `scripts/validate_palette.js`), the `frontend-design` direction-setting guidance (folded into `aesthetic/01`, `aesthetic/03` and `design/08-ux-writing.md`), and the `ui-ux-pro-max` style/domain/pairing database (distilled into `aesthetic/04-style-taxonomy.md`). Those plugins are retired rather than integrated: ui-craft has no third-party plugin integration point, and `design-ui` seeds its advisory style candidates from the internal taxonomy file. `CHANGELOG.md` § 0.2.0 itemizes what came from where.
-
-Every previously cross-plugin catalogue reference (hardcoded paths into either source plugin's own directory tree) is now an internal, plugin-root-relative path. Both source plugins carry deprecation notices pointing here and are uninstalled locally; their public mirrors are archived.
+ui-craft consolidates earlier plugins by the same author: the design architect, TypeScript engineer, performance depth and base tell catalogue of typescript-ui; the universal rubric, evidence pipeline, platform overlays, verifier and reviewers of ui-review; and the UI-only research of anti-slop. The chart method, the direction-setting guidance and the style, domain and pairing seeds were distilled from external UI skills. `CHANGELOG.md` itemizes what came from where.
 
 ## Third-party material
 
@@ -348,19 +339,19 @@ impeccable's own NOTICE credits ehmo's platform-design-skills (MIT) for its iOS 
 
 ### Team-lead dispatch fails or the Agent tool is missing mid-run
 
-The team lead is dispatched via `subagent_type: "general-purpose"` with the agent body inlined and every `${CLAUDE_PLUGIN_ROOT}` occurrence replaced with the resolved absolute plugin root. The lead needs the Agent tool, and `Agent` access depends on runtime tool grants and nesting depth; the full note is at the top of `agents/ui-team-lead.md` (§ How this agent is dispatched). If the team lead reports that it lacks `Agent`, check grants, nesting depth, and the skill's dispatch path before retrying; where nested dispatch is unavailable, the session can run the team lead's process itself and dispatch the specialists directly (`skills/improve-ui/SKILL.md` § Execution mode).
+By default the session runs the team-lead process itself. When it hands the process to a `general-purpose` agent and that agent reports that it lacks `Agent`, check grants and nesting depth, or let the session run the process (`skills/improve-ui/SKILL.md` § Execution mode; § How this agent is dispatched at the top of `agents/ui-team-lead.md`).
 
 ### Agent dispatch is slow or hits rate limits
 
-The team lead can fan out up to 7 specialists (visual and usability, anti-slop, accessibility, motion, responsive, perf, typescript) in parallel, then the verifier, always last and never in parallel. On constrained plan tiers this can hit concurrency limits. Narrow the scope argument (a file or directory instead of `all`) to reduce fan-out.
+A full pass sends up to seven specialists in parallel, which can hit concurrency limits on constrained plan tiers. Narrow the scope argument (a file or directory instead of `all`); a diff is sized to the change on its own.
 
 ### An `improve-ui` report looks truncated
 
-A subagent's final message truncates around 60KB, which a seven-specialist pass with code extracts exceeds routinely. The full report is on disk at `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo, and its absolute path is the first line of the team lead's reply. Read the file, not the message.
+A subagent's final message truncates around 60KB. The full report is on disk at `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo.
 
-### Context7 quota exceeded
+### `ctx7` is missing or over its quota
 
-Agents fall back to the plugin's reference files. Quality remains high; Context7 is supplementary, not required.
+Agents fall back to the plugin's reference files; the CLI is supplementary.
 
 ### Findings cite a reference file that doesn't exist in the cache
 
@@ -377,4 +368,4 @@ If no files match the scope filter, the skill reports it and suggests alternativ
 
 ## Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the full skill-to-agent-to-reference map, the orchestrator/specialist/verifier pattern, per-dimension verdict vocabularies, and the design decisions behind the single canonical catalogue.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the file map, the orchestrator/specialist/verifier pattern, the data contracts and the design decisions.

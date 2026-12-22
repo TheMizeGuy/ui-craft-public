@@ -1,12 +1,11 @@
 # ui-craft: Architecture
 
-Internal map of files, responsibilities, and cross-references.
-
-**This file is read at runtime.** `ui-team-lead` reads it in Phase 1 (step 2 of its operating manual) and `improve-ui` reads it as TASK step 1, both for the **Reference to agent mapping** table below, which they use to brief specialists. That table is therefore authoritative, not descriptive: if it drifts from an agent's own Knowledge Sources section, the team lead briefs specialists to read files those agents do not list. Regenerate it from the agent bodies whenever an agent's reference table changes. Everything else here is human-facing prose.
+Internal map of files, responsibilities, data contracts and design decisions. Agents cite § Data
+contracts at runtime, so it has to stay true; the rest is for people.
 
 ## Mission
 
-One team of specialists (each dispatched on the model the session chooses; the invoking session orchestrates) that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in full depth, plus web/Apple/Android review overlays for cross-platform work. Distinctive aesthetic point-of-view, not a recycled template. Evidence-backed findings with severity tags and per-dimension verdicts. Read-only on the reviewed project's source: nothing is edited without explicit approval. Four things are written into the reviewed repo without asking, all under `.claude/ui-craft/`: the review ledger, the run evidence under `runs/<timestamp>/evidence/` (the scanner output on every `review-ui` and `improve-ui` run, the captures on a browser run), on a full pass the team lead's `runs/<timestamp>/merged-report.md` (see **Data contracts**), and, on a `design-ui` run, its run directory under `runs/<timestamp>/` (the architect's drafts and emitted files and the preview on every run, the screenshots and measurement reports on a browser run).
+One team of specialists that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in full depth, plus web/Apple/Android review overlays for cross-platform work. Distinctive aesthetic point-of-view, not a recycled template. Evidence-backed findings with severity tags and per-dimension verdicts. Read-only on the reviewed project's source: nothing is edited without explicit approval. What is written there without asking all sits under `.claude/ui-craft/` (see **Data contracts**).
 
 ## Layout
 
@@ -14,7 +13,7 @@ One team of specialists (each dispatched on the model the session chooses; the i
 ui-craft/
 ├── .claude-plugin/{plugin.json, marketplace.json}
 ├── README.md / ARCHITECTURE.md / CHANGELOG.md / CLAUDE.md
-├── hooks/hooks.json           opt-in design hook registration: PostToolUse on Edit|Write and Stop, both behind a shell guard on .claude/ui-craft/hook.json (0.7.0)
+├── hooks/hooks.json           opt-in design hook registration: PostToolUse on Edit|Write and Stop, both behind a shell guard on .claude/ui-craft/hook.json
 ├── skills/                    4 user-invoked entry points
 │   ├── design-ui/SKILL.md     "design a [thing]"
 │   ├── review-ui/SKILL.md     "review my UI / check this component"
@@ -29,8 +28,8 @@ ui-craft/
 │   ├── ui-responsive-reviewer.md   viewport/overflow/safe-area/reflow
 │   ├── ui-perf-engineer.md         CWV + bundle + rendering + hydration
 │   ├── ui-typescript-engineer.md   TS6/7 strictness + TS7 type gate
-│   ├── ui-verifier.md              evidence check, dedup, severity re-validation
-│   └── ui-team-lead.md             adaptive orchestrator, up to 7 specialists, verifier always last
+│   ├── ui-verifier.md              last reader: evidence, cause, dedup, severity, verdict tokens, finish mode
+│   └── ui-team-lead.md             the improve-ui process: size, evidence, dispatch, verify, report
 ├── references/                 self-contained knowledge files, 12 domains
 │   ├── catalogue/{01-ai-tells, 02-empirical-evidence}.md
 │   ├── review/{01-universal-rubric, 02-evidence-pipeline, 03-viewport-matrix, 04-verdicts-and-verification, 05-density-and-economy, 06-measurement-traps, 07-surgical-visual-upgrade}.md
@@ -45,88 +44,67 @@ ui-craft/
 │   ├── typescript/{01-ts6-essentials, 02-component-typing, 03-state-typing, 04-branded-primitives}.md
 │   └── architecture/{01-component-patterns, 02-state-architecture, 03-styling-architecture}.md
 ├── scripts/                    zero-dependency measurement tools (node CLI + browser module)
-│   ├── validate_palette.js     chart-palette validator (four computable checks plus the normal-vision floor; checks 1 and 6 are structural and reported as not evaluated) (0.2.0)
-│   ├── measure_density.js      viewport utilisation / width distribution / page length / copy volume and placement (0.2.3, extended 0.6.0)
-│   ├── measure_substance.js    the substance floor: accent, surface levels, boundaries, focal visual, imagery, hierarchy (0.6.0; reads every computed-colour notation Chrome emits, with a canvas read-back fallback and an unparsedColors row, 0.6.1)
-│   ├── audit_doctrine.mjs      the reviewed repo's own docs, lints and tests that enforce flatness or text volume, as canonical findings (0.6.0)
-│   ├── scan_tells.mjs          deterministic scanner for the catalogue's exact-signature tells and the declared-CSS measurements (contrast, type floors, reading mechanics), ported from anti-slop's design rules and mapped to ui-craft codes; honours anti-slop-allow and its rule-scoped form (0.6.0, extended 0.7.0)
-│   ├── lib/design-detect.mjs   the shared detection module (parsing, comment blanking, class sets, colour maths, detectors), vendored byte for byte from anti-slop below a one-line header; edited there, never here (0.7.0)
-│   ├── design_hook.mjs         the opt-in design hook: a per-edit pass over the scanner's mechanical rules and a Stop deep pass with session attribution (0.7.0)
-│   └── check_references.mjs    every plugin citation and section reference resolves; an unresolved pointer is a silent capability loss (0.6.0)
-├── tests/                      regression corpus + scoring harness (0.1.2)
+│   ├── validate_palette.js     chart-palette validator (four computable checks plus the normal-vision floor; checks 1 and 6 are structural and reported as not evaluated)
+│   ├── measure_density.js      viewport utilisation / width distribution / page length / copy volume and placement
+│   ├── measure_substance.js    the substance floor: accent, surface levels, boundaries, focal visual, imagery, hierarchy
+│   ├── audit_doctrine.mjs      the reviewed repo's own docs, lints and tests that may enforce flatness or text volume, as candidates for the review to read
+│   ├── scan_tells.mjs          deterministic scanner for the catalogue's exact-signature tells and the declared-CSS measurements (contrast, type floors, reading mechanics), ported from anti-slop's design rules and mapped to ui-craft codes; honours anti-slop-allow and its rule-scoped form
+│   ├── lib/design-detect.mjs   the shared detection module (parsing, comment blanking, class sets, colour maths, detectors), vendored byte for byte from anti-slop below a one-line header; edited there, never here
+│   ├── design_hook.mjs         the opt-in design hook: a per-edit pass over the scanner's mechanical rules and a Stop deep pass with session attribution
+│   └── check_references.mjs    every plugin citation and section reference resolves; an unresolved pointer is a silent capability loss
+├── tests/                      regression corpus + scoring harness
 │   ├── corpus/                 labeled fixtures (anti-slop MIT-corpus and authored, clean and near-miss controls included; counts in labels.json) + ground-truth findings
 │   ├── harness/score-review.mjs    scores an auditor findings file against the corpus labels, gates recall and precision >= 0.8
 │   ├── harness/scan-tells.selftest.mjs  the scanner against the corpus: clean controls at zero, covered labels found, the escape hatch honoured, the vendored module's hash pinned, a probe and its twin for every narrowing
 │   ├── harness/measure-colour.selftest.mjs  the substance script's colour parser against every notation Chrome computes (rgb, oklch, oklab, lab, lch, color()), pinned to the values it must produce
 │   ├── harness/dogfood.mjs         the plugin's own shipped markdown scanned with scan_tells and audit_doctrine: no finding on prose, doctrine counts under their ceilings
-│   ├── harness/design-hook.selftest.mjs  the hook's contract as cases: opt-in, never blocking, dedupe, caps, attribution (0.7.0)
-│   ├── harness/merge-findings.mjs   the scanner merge applied to an auditor run for scoring, and the judgment-only view (0.7.0)
-│   ├── harness/blind-copy.mjs       the fixtures copied outside the repo with their comments stripped, for a blind run (0.7.0)
+│   ├── harness/design-hook.selftest.mjs  the hook's contract as cases: opt-in, never blocking, dedupe, caps, attribution
+│   ├── harness/merge-findings.mjs   the scanner merge applied to an auditor run for scoring, and the judgment-only view
+│   ├── harness/blind-copy.mjs       the fixtures copied outside the repo with their comments stripped, for a blind run
 │   └── harness/label-contract.mjs  every corpus label's severity agrees with catalogue section 18
-└── ci/                          CI gate (0.1.2): artifact schema + ui-craft-gate.sh + selftest.sh + adoption guide
+└── ci/                          CI gate: artifact schema + ui-craft-gate.sh + selftest.sh + adoption guide
 ```
 
-Four runtime artifacts are written outside this tree, in the *reviewed* repo rather than in ui-craft's own: the review ledger (`.claude/ui-craft/last-review.json`, written unprompted on every review run), the team lead's `runs/<timestamp>/merged-report.md` on a full pass (with the run evidence under `runs/<timestamp>/evidence/`: the scanner output on every `review-ui` and `improve-ui` run, the captures on a browser run), `design-ui`'s run directory (`runs/<timestamp>/`: the architect's drafts and emitted files and the preview on every run, the screenshots and measurement reports on a browser run, all written before approval), and, when the user accepts the offer, the CI gate artifact (default `.claude/ui-craft-artifacts/`). The ledger, the review runs and the CI artifact are covered in **Data contracts** below.
+Written in the *reviewed* repo, never in this tree: the review ledger (`.claude/ui-craft/last-review.json`, on every review run); the run directory `.claude/ui-craft/runs/<timestamp>/` (scanner output on every `review-ui` and `improve-ui` run, captures and measurement reports when there are any, `verified.json` and `merged-report.md` on `improve-ui`, and `design-ui`'s draft directory (code, `preview.html`, `design.txt`), captures and measurement reports, all before approval); and, when the user accepts the offer, the CI gate artifact (default `.claude/ui-craft-artifacts/`).
 
 ## Skill to agent mapping
 
 | Skill | Agents dispatched | Mode |
 |---|---|---|
-| `design-ui` | `ui-craft-architect`, then on its output `ui-visual-reviewer`, `ui-anti-slop-auditor`, `ui-responsive-reviewer` and `ui-accessibility-reviewer` (Step 5b), with the preview rendered and measured first when a browser tool exists (Step 5a) | Single, then a four-reviewer audit |
-| `review-ui` | 3-5 specialists by rank: `ui-visual-reviewer`, `ui-accessibility-reviewer` and `ui-responsive-reviewer` always (responsive excused only on screenshot-only scope); `ui-anti-slop-auditor` on any aesthetic-bearing surface; `ui-motion-reviewer`, `ui-perf-engineer`, `ui-typescript-engineer` by what the scope contains; capped at five per run with uncovered dimensions named | Parallel, skill merges |
-| `improve-ui` | `ui-team-lead` to up to 7 specialists (visual + usability, anti-slop, accessibility, motion, responsive, perf, typescript), then the verifier, always last and never in parallel | Team lead orchestrates (dispatched as `general-purpose`, see below) |
+| `design-ui` | `ui-craft-architect`, then on its rendered output the reviewers the design calls for: visual, anti-slop, responsive and accessibility for a new or restructured screen, one or two for a component | Single, then a review |
+| `review-ui` | On a diff, the specialists whose dimension the change can move, often one. On a whole surface, up to five by rank: visual, accessibility, responsive, anti-slop, then motion, perf and TypeScript | Parallel, the skill merges by the verifier's rules |
+| `improve-ui` | Sized the same way: one reviewer for words or a tiny visual change, up to all seven for a new or restructured surface or an audit, and `ui-verifier` last | The session runs the `ui-team-lead` process, or hands it to a `general-purpose` agent |
 | `optimize-ui` | `ui-perf-engineer` | Single |
 
-## Reference to agent mapping
-
-Regenerated from each agent's own Knowledge Sources section. `*` means every file in the domain.
-
-| Agent | Reads (must) |
-|---|---|
-| `ui-craft-architect` | catalogue/01, aesthetic/* (06 is the substance floor its contract is written against), design/* (12 is the copy map's source), usability/01-03 and 05, responsive/*, accessibility/*, architecture/01, architecture/03, platform overlay for the target, dataviz/01-03 when the design contains charts or stats |
-| `ui-visual-reviewer` | catalogue/01-02, review/01, review/02, review/04, review/05, review/06, review/07, usability/* (this agent owns usability and task flow; 05 for shells and content layout), design/01-04, design/06-08, design/10, design/12, aesthetic/01-03, aesthetic/06 (lens 18, measured with `scripts/measure_substance.js`), accessibility/*, architecture/01, architecture/03, platform overlay for scope, dataviz/01+02+04 when charts are present |
-| `ui-anti-slop-auditor` | catalogue/01 (primary), catalogue/02 (primary), review/01, aesthetic/03 (high), aesthetic/06 (high: the floor a remediation must still clear), aesthetic/01-02 (context), design/06 (context), design/12 (context: the placement tells) |
-| `ui-accessibility-reviewer` | review/01, review/02, review/06, accessibility/*, platform overlay for scope |
-| `ui-motion-reviewer` | review/01, review/02, review/04, design/04, accessibility/03, platform overlay for scope |
-| `ui-responsive-reviewer` | review/01, review/02, review/03 (viewport matrix), review/05, responsive/*, design/02, design/03, accessibility/01, usability/04 (§ 5b, interrupted gestures), platform overlay for scope |
-| `ui-perf-engineer` | performance/*, design/05, review/01, review/02, platform/01-03 |
-| `ui-typescript-engineer` | typescript/*, architecture/*, review/01 |
-| `ui-verifier` | review/01, review/02, review/04 (verdict vocabularies, blocker flags, verifier rules), review/06 |
-| `ui-team-lead` | review/01 (finding format + severity scale), review/03 (viewport matrix, for the one browser capture it owns), review/04 (verdicts + blocker flags), and this file for the mapping above. It routes to specialists rather than reading deep-dive references itself |
+What each agent reads is listed in its own file, by what the scope contains, and is not copied here.
 
 ## The orchestrator / specialist / verifier pattern
 
-Every multi-agent path follows the same three-layer shape, inherited from ui-review's design (which deliberately mirrored Claude Code's own review architecture): an **orchestrator** (`ui-team-lead`, or the skill body itself for the lighter `review-ui` path) that detects scope and platform and picks which specialists apply; **specialists** that each own one review dimension and never trespass into another's verdict (the one deliberate pairing is usability and task flow, which ride with `ui-visual-reviewer` rather than getting an eleventh agent, and which is why that agent is briefed with the flow map); and a **verifier** (`ui-verifier`) that runs last (evidence sufficiency, false-positive filtering, dedup, severity re-validation) before anything reaches the user. `design-ui` and `optimize-ui` are single-specialist paths and skip the orchestrator/verifier layers; there's nothing to deduplicate across. The deterministic scanner runs at the orchestrator and merges at the verifier (`improve-ui`) or the coordinator (`review-ui`), never inside a judgment specialist (`references/review/04-verdicts-and-verification.md` § Scanner merge), and the verifier also runs the finish pass after applied fixes (§ Finish pass in the same file).
+- An **orchestrator**, the session running a skill (or, for `improve-ui`, an agent it hands the `ui-team-lead` process to), sizes the pass to what the change can affect, gathers the evidence once and briefs the reviewers.
+- **Specialists** each own one review dimension and leave the others' verdicts alone. Usability and task flow ride with `ui-visual-reviewer`, which is why it is briefed with the flow map.
+- A **verifier** (`ui-verifier`, or the coordinator applying its rules on `review-ui` and on one-reviewer passes) reads last. Every finding is read by someone who did not write it.
+
+Who is sent, which findings count, and which token an untouched dimension gets are `references/review/04-verdicts-and-verification.md` § Staff by effect and § Cause. The deterministic scanner runs at the orchestrator and merges after the specialists return (§ Scanner merge in the same file), and `ui-verifier` in a fresh context runs the finish pass after blocker fixes (§ Finish pass).
 
 ## Per-dimension verdict vocabularies (summary)
 
-Each review dimension gets its own independent verdict so a strong visual score can't bury a real accessibility gap:
+Each dimension gets its own four-point verdict, so a strong visual score cannot bury an accessibility gap. The seven families, the blocker flags and the derivation are in `references/review/04-verdicts-and-verification.md`; the CI artifact keys derive from the family names, so nothing renames them locally.
 
-| Dimension | Verdict set |
-|---|---|
-| Visual quality | STRONG / ADEQUATE / WEAK / BROKEN |
-| Anti-AI aesthetic | DISTINCTIVE / ADEQUATE / GENERIC / AI-DEFAULT |
-| Responsive quality | ROBUST / ADEQUATE / FRAGILE / BROKEN |
-| Motion quality | FLUID / ADEQUATE / STIFF / HARMFUL |
-| Accessibility | INCLUSIVE / ADEQUATE / GAPS / EXCLUDING |
-| Runtime smoothness | RESPONSIVE / ACCEPTABLE / SLUGGISH / UNSTABLE |
-| TypeScript safety | SOUND / ADEQUATE / LEAKY / UNSOUND |
+The report has a row for every dimension: a token someone earned, the best token marked `(unaffected)`, with the reason as its key finding, when the diff cannot move the dimension, or `not assessed` when it can and nobody examined it. The last is never passed.
 
-One family per specialist: visual, anti-slop, accessibility, motion, responsive, perf, typescript. A verdict row appears only for a specialist that actually ran, on every path including a full `improve-ui` pass; an undispatched dimension is named in the report's coverage line and gets no row. A row invented to fill the table would manufacture confidence the run never earned, which is the failure the coverage line exists to prevent. Findings carry a severity tag (CRITICAL/HIGH/MEDIUM/LOW/TASTE) and, on review paths, a confidence class (Hard defect / Quality defect / Pattern smell / Taste note).
+The defect signals behind each family live in different places: visual, accessibility and the content, density and dataviz lenses in `references/review/01-universal-rubric.md` Layer 1; responsive in `references/responsive/` plus `references/review/03-viewport-matrix.md` and the Web overlay row of Layer 2; motion in `references/design/04-motion.md`; runtime in `references/performance/`; anti-AI in `references/catalogue/`; type safety in `references/typescript/`.
 
-`references/review/04-verdicts-and-verification.md` is the canonical source for this vocabulary and for the verifier's blocker flags and dedup/severity-revalidation rules; this table is a summary only, and each family name must match it exactly, since the CI artifact keys derive from these names. A verdict is only as good as the defect signals behind it, and those live in different places per family: visual, accessibility and the content/density/dataviz lenses in `references/review/01-universal-rubric.md` Layer 1; responsive in `references/responsive/` plus `references/review/03-viewport-matrix.md` and the Web overlay row of Layer 2; motion in `references/design/04-motion.md`; runtime in `references/performance/`; anti-AI in `references/catalogue/`; type safety in `references/typescript/`.
-
-**`usability` is a finding dimension without a verdict family, deliberately.** The visual reviewer files flow, navigation and error-recovery defects under `dimension: usability`, and `ci/verdict-artifact-schema.json` reserves an optional `usability` verdict key. But `04-verdicts-and-verification.md` lists no usability row today, so the visual reviewer, the team lead and the verifier all omit the verdict rather than invent tokens, and let `core_task_blocker` plus the findings themselves carry the signal. An invented family would be unmappable to the gate, which is the exact drift this rule exists to prevent. Adding the row to the canonical file is what turns the key on, and it must land there first.
+**`usability` is a finding dimension without a verdict family, deliberately.** `ci/verdict-artifact-schema.json` reserves an optional `usability` key, but no family defines its tokens, so every agent omits the verdict and lets the findings and `core_task_blocker` carry the signal. Adding the family to the canonical file is what turns the key on.
 
 ## Evidence pipeline (summary)
 
-No spatial or numeric-precision claim (alignment, distances, target sizes, contrast ratios) ships without real geometry data backing it; screenshot estimation alone is insufficient confidence. This canonical **geometry evidence rule**, plus the artifact-bundle schema and capture strategies (viewport manifests, DOM snapshots, accessibility-tree dumps), live in `references/review/02-evidence-pipeline.md`. Screenshot-only mode is flagged as lower-confidence, never treated as equivalent to full evidence capture.
+A distance, size, ratio or layout shift ships only with a number somebody else can take again: a DOM or native reading, or a distance read off a full-size capture. This **geometry evidence rule**, the evidence levels and capture validity live in `references/review/02-evidence-pipeline.md`. A claim nobody has measured carries `[unverified: ...]` and sits at MEDIUM.
 
 ## Data contracts
 
 Three schemas, shared across the harness, the ledger, and the CI gate so a finding never needs reshaping as it crosses from one surface to another.
 
-**Finding (canonical, used everywhere a finding is represented: harness output, ledger entries, CI artifact `findings[]`):**
+**Finding (canonical: harness output, ledger entries, `verified.json`, CI artifact arrays):**
 
 ```json
 {
@@ -147,9 +125,9 @@ Three schemas, shared across the harness, the ledger, and the CI gate so a findi
 
 The enum is deliberately coarser than the rubric: it names review dimensions (who reviewed it), while the rubric's Layer 1 names defect classes (what is wrong). Several Layer 1 rows have no enum value of their own, including content quality, density and economy, and data visualization. A finding in one of those takes the enum value of the specialist that raised it, in practice `visual`, and names the rubric row in its `title` so the class is still readable. That keeps it in the ledger delta and in the gate instead of dropping it, at the cost of not being filterable by rubric row on its own.
 
-Two finding classes added in 0.6.0 ride on the existing enum deliberately: substance findings (the visual reviewer's lens 18, `references/aesthetic/06-substance-floor.md`) are `dimension: visual` with `Substance:` in the title and their numbers on the `Measurement:` line, and doctrine findings (a reviewed repo's own docs, lints or tests that enforce flatness or text volume, produced by `scripts/audit_doctrine.mjs` in `review-ui` Step 3b and `improve-ui` Step 2c) are `dimension: visual` with ids `visual-doctrine-<slug>` and titles beginning `Doctrine:`. Neither needed a `schemaVersion` bump, and minting a `substance` or `doctrine` enum value would have.
+Substance findings (`references/aesthetic/06-substance-floor.md`) are `dimension: visual` with `Substance:` in the title and their numbers on the `Measurement:` line. Doctrine findings (a reviewed repo's own docs, lints or tests that enforce flatness or text volume, surfaced by `scripts/audit_doctrine.mjs` in `review-ui` Step 3b and `improve-ui` Step 2c) are `dimension: visual` with ids `visual-doctrine-<slug>` and titles beginning `Doctrine:`. A finding's `Origin:` line lives in the report, not in this shape.
 
-Widening the enum is a schema change, not an edit. `ci/ui-craft-gate.sh` hardcodes nothing about the enum: it reads the schema file, so the schema's `id` pattern must be widened alongside its `dimension` enum or every finding with the new value fails on the `id` slug instead. Bump `schemaVersion` (the gate reads the `const` and hard-rejects any other value) and update the three surfaces that restate the shape (this file, `ci/verdict-artifact-schema.json`, `tests/harness/README.md`) in the same commit. Adding `usability` in v3 is the worked example.
+Widening the enum is a schema change, not an edit. `ci/ui-craft-gate.sh` hardcodes nothing about the enum: it reads the schema file, so the schema's `id` pattern must be widened alongside its `dimension` enum or every finding with the new value fails on the `id` slug instead. Bump `schemaVersion` (the gate reads the `const` and hard-rejects any other value) and update the three surfaces that restate the shape (this file, `ci/verdict-artifact-schema.json`, `tests/harness/README.md`) in the same commit.
 
 **Review ledger, schema v3 (`.claude/ui-craft/last-review.json`, written in the reviewed repo by `review-ui`, `improve-ui` and `optimize-ui`, on every run, without asking; `design-ui` writes none):**
 
@@ -165,13 +143,13 @@ Widening the enum is a schema change, not an edit. `ci/ui-craft-gate.sh` hardcod
 }
 ```
 
-v3 (0.6.0) adds the optional `measurements` block: `{"1920": {"utilisation", "accentChroma", "accentRoles", "surfaceLevels", "imagesPerSection", "wordsBeforePrimary", "orphanParagraphs", "textOnlySections"}}`, written by `review-ui` and `improve-ui` on browser runs and carried forward by `optimize-ui`. It exists for one delta bucket, **SUBSTANCE REGRESSED**: when a later run's number at the same width is worse (accent chroma, accent roles, surface levels or images per section lower; words before the primary content, orphan paragraphs or text-only sections higher; utilisation under 60%), the run files a `visual` finding titled `Substance: regressed since <prior timestamp>` at HIGH with both numbers. Six campaigns on one product each stripped the previous campaign's edges, badges and accent, and nothing compared a number across runs.
+`measurements` is keyed by width: `{"1920": {"utilisation", "accentChroma", "accentRoles", "surfaceLevels", "imagesPerSection", "wordsBeforePrimary", "orphanParagraphs", "textOnlySections"}}`, written by `review-ui` and `improve-ui` when something was measured and carried forward by `optimize-ui`. It exists for one delta bucket, **SUBSTANCE REGRESSED**.
 
-A ledger is the union of prior findings across runs; the delta compares this run against the entries whose dimension it reviewed. The next run against that same scope matches its fresh findings against this file on `id` + `file` to produce the delta report: absent from the ledger is **NEW**; present in the ledger, absent now, and re-verified as actually fixed is **RESOLVED**; present in both at the same severity is **STILL OPEN**; higher severity now is **REGRESSED**; lower severity now is **IMPROVED**; a worse measurement at the same width is **SUBSTANCE REGRESSED**. `dimensions` is what keeps a narrow run from erasing a wide one: a prior finding whose dimension is not in this run's `dimensions` is carried forward unchanged rather than counted RESOLVED. A missing or unreadable ledger is treated as an empty prior run (everything reports NEW), never an error.
+A ledger is the union of prior findings across runs, matched on `id` + `file`; the buckets are `skills/review-ui/SKILL.md` § Delta semantics. A prior finding this run did not re-check, because its dimension is not in `dimensions` or its file was not read, is carried forward unchanged rather than counted RESOLVED. A missing or unreadable ledger is treated as an empty prior run, never an error.
 
-Nothing outside the plugin parses this file, so its `schemaVersion` is informational rather than enforced, unlike the CI artifact's, which the gate hard-rejects on mismatch. Both skills must still write the same shape: a ledger written by one and read by the other is the whole point.
+Nothing outside the plugin parses this file, so its `schemaVersion` is informational rather than enforced. All three review skills write the same shape, because each reads what the others wrote.
 
-**CI gate artifact, schema v3 (`ci/verdict-artifact-schema.json` is canonical and the gate parses that file at runtime rather than reimplementing it; written to the configurable artifact directory, default `.claude/ui-craft-artifacts/<short-sha-or-pr>.json`):**
+**CI gate artifact, schema v3 (`ci/verdict-artifact-schema.json` is canonical and the gate parses that file at runtime rather than reimplementing it; written to the configurable artifact directory, default `.claude/ui-craft-artifacts/<PR_NUMBER-or-reviewed-short-sha>.json`):**
 
 ```json
 {
@@ -189,20 +167,18 @@ Nothing outside the plugin parses this file, so its `schemaVersion` is informati
     "runtime": "GREEN|YELLOW|RED",
     "antiAiAesthetic": "GREEN|YELLOW|RED",
     "typescriptSafety": "<optional: omit on non-TypeScript projects>",
-    "usability": "<optional while the usability specialist is adaptive>"
+    "usability": "<optional: omit, no verdict family defines it yet>"
   },
   "overall": "GREEN|YELLOW|RED",
   "blocker_findings": [ /* canonical finding shape, CRITICAL findings */ ],
   "high_findings": [ /* canonical finding shape, HIGH findings */ ],
-  "evidence": { "open_findings": [ /* canonical finding shape, the MEDIUM/LOW/TASTE findings behind a YELLOW */ ] }
+  "evidence": { "open_findings": [ /* canonical finding shape at MEDIUM/LOW/TASTE; not empty when any verdict is YELLOW */ ] }
 }
 ```
 
-The `verdicts` keys deliberately follow the CI-gate naming, not the finding `dimension` enum: `performance` findings map to the `runtime` key, `anti-ai` to `antiAiAesthetic`, `typescript` to `typescriptSafety`. `ci/README.md` holds that mapping table. Six verdicts are required (v3 promoted `antiAiAesthetic` from optional, since every UI surface can be judged for AI-default aesthetics and omitting the key was a free way to drop the plugin's headline dimension from the gate). Only `typescriptSafety` and `usability` may be omitted, because only those two can be genuinely inapplicable.
+The `verdicts` keys follow the CI-gate naming, not the finding `dimension` enum; `ci/README.md` holds the mapping table. Six verdicts are required and none may be omitted: a dimension the change cannot move is GREEN and unaffected, and while one it can move is not assessed there is no artifact to write. The best token of a family maps to **GREEN**, the second to **YELLOW**, the third and fourth to **RED**.
 
-Verdict derivation: per dimension, the four-point family's best token maps to **GREEN**, second to **YELLOW**, third or fourth to **RED**. Worked example on the visual family: STRONG is GREEN, ADEQUATE is YELLOW, WEAK and BROKEN are RED.
-
-The gate (`ci/ui-craft-gate.sh`) passes only when a schema-valid artifact bound to the reviewed sha exists, no verdict is RED, `blocker_findings` is empty, no finding in any array carries CRITICAL or HIGH, and every YELLOW (a dimension's or `overall`) is backed by a non-empty `evidence.open_findings` of canonical MEDIUM, LOW or TASTE findings. That is the default `blocking` policy; `UI_CRAFT_GATE_POLICY=strict` also requires every present verdict plus `overall` GREEN. The reviewed sha is the last commit that touched a UI-adjacent path, deliberately not `HEAD`: an artifact can never name the commit it is committed into, so binding to `HEAD` made the documented happy path (write the artifact, commit it, push) unsatisfiable. Binding to the last UI-touching commit means committing the artifact does not invalidate it, while the next real UI change does. A missing artifact fails, as do a malformed one, a `schemaVersion` other than the const, a sha mismatch, a YELLOW with no open findings recorded, and an `overall` of GREEN over a YELLOW dimension. A CRITICAL or HIGH finding fails the gate whichever array it was filed in, because the derivation table makes its dimension RED, so a GREEN or YELLOW verdict shipped alongside it is a self-contradicting artifact rather than a judgment call. MEDIUM, LOW and TASTE findings do not block: after two fix rounds on one change they are recorded in `evidence.open_findings` and the change ships YELLOW, because each pass over a changed tree finds a fresh set and chasing GREEN does not terminate. `open_findings` is a convention inside the open `evidence` object, so `schemaVersion` stays 3. The required-verdict set is why the artifact is only written from a full `improve-ui` pass and never from a partial `review-ui` pass; `review-ui` points the user at `improve-ui` rather than writing a padded one.
+The gate (`ci/ui-craft-gate.sh`) passes only when a schema-valid artifact bound to the reviewed sha exists, no verdict is RED, `blocker_findings` is empty, no finding in `blocker_findings`, `high_findings` or `evidence.open_findings` is CRITICAL or HIGH, `overall` is not GREEN over a YELLOW dimension, and `evidence.open_findings` is non-empty when any verdict is YELLOW. That last check is one for the whole artifact, not one per dimension. This is the default `blocking` policy; `UI_CRAFT_GATE_POLICY=strict` also requires every present verdict plus `overall` GREEN. The reviewed sha is the last commit that touched a UI-adjacent path, deliberately not `HEAD`: an artifact can never name the commit it is committed into. `evidence` is an open object and `open_findings` is the only key in it the gate reads. `ci/README.md` is the full policy.
 
 ### Design hook config (`.claude/ui-craft/hook.json`)
 
@@ -216,18 +192,14 @@ Every key but `enabled` is optional and takes the value shown when absent; unkno
 
 The hook's session state is internal and not a contract: one JSON file per session, `version: 1`, under the plugin data directory (`CLAUDE_PLUGIN_DATA`, else a folder in the system temp directory), discarded and started fresh on a version or project mismatch, and never written into the reviewed repo.
 
-**The deterministic layer (0.6.0; held to the merge since 0.7.0).** `scripts/scan_tells.mjs` is the cheap deterministic half of the anti-AI read, never a substitute for the semantic half: it finds the exact-signature tells a regex can see (the purple classes and hexes, gradient text, the frosted nav, the shadcn defaults, the hero triplet, the fixed shell, `100vh`, `transition-all`, `outline: none`, uppercase overlines at three or more, and heuristic candidates for the 0.6.0 tells marked `heuristic: true`), applies the catalogue's presence and concentration rules per file, and suppresses any hit carrying `anti-slop-allow` (or, in its scoped form `anti-slop-allow: <rule or code> -- <reason>`, only the rules it names). Since 0.7.0 it runs every rule over comment-blanked source through `scripts/lib/design-detect.mjs`, the detection module it shares with anti-slop, and measures what declared CSS decides: contrast against the declared surface (P16), side stripes (V3), the type floors and reading mechanics (T12, T16), zoom lock and positive tabindex (P4, P12), the Tailwind focus forms (U3, U4), the bounce and pulsing-dot candidates (M2, V11), the marquee, background patterns, radial halo and grey on colour (M4, V9, C11, C7), a skipped heading (P9), and, with a `DESIGN.md` above the file, its palette and its typography (section 14). Its JSON output is `{ summary, findings, coverage, skipped }`: each finding's `occurrences` list holds every match with its line, column and matched text, `coverage` names the rules that did not run on a file's surface (the page-level rules on a component file, the declared-CSS limit of the contrast and type rules), and `skipped` lists the paths it could not scan while the rest of the list is scanned. `design-ui` Step 6 runs it on the emitted code and the preview in place of hand greps; `review-ui` and `improve-ui` run it at the orchestrator over the scope, keep its output out of the judgment specialists' prompts, and merge it after they return (`references/review/04-verdicts-and-verification.md` § Scanner merge). The structural tells (sameness, a subtraction-only system, flow defects) remain the agents' job, which is why the scanner is a layer and not a gate on its own.
+**The deterministic layer.** `scripts/scan_tells.mjs` is the cheap deterministic half of the anti-AI read, never a substitute for the semantic half: it finds the exact-signature tells a regex can see, measures what declared CSS decides (contrast, type floors, side stripes, focus forms, zoom lock and the rest), applies the catalogue's presence and concentration rules per file, marks its candidates `heuristic: true`, and suppresses any hit carrying `anti-slop-allow` (or, in its scoped form `anti-slop-allow: <rule or code> -- <reason>`, only the rules it names). It runs every rule over comment-blanked source through `scripts/lib/design-detect.mjs`, the detection module it shares with anti-slop, and reads a `DESIGN.md` above the file for its palette and typography. Its JSON output is `{ summary, findings, coverage, skipped }`: each finding's `occurrences` list holds every match with its line, column and matched text, `coverage` names the rules that did not run on a file's surface, and `skipped` lists the paths it could not scan. `design-ui` Step 6 runs it on the draft files and the preview; `review-ui` and `improve-ui` run it at the orchestrator and merge it after the specialists return. The structural tells (sameness, a subtraction-only system, flow defects) remain the agents' job.
 
 **The corpus-harness feedback loop:** `references/catalogue/01-ai-tells.md` and `agents/ui-anti-slop-auditor.md` are the two files most likely to silently regress detection quality (a tell definition tightened for one false positive can blind the auditor to a real one). `tests/harness/score-review.mjs` closes that loop, but it does not close it automatically: the script is a pure comparator that reads a findings JSON array and scores it against `tests/corpus/labels.json`. It never opens a fixture and never invokes an agent. Closing the loop is two steps, documented in `tests/harness/README.md` § The two-step loop: dispatch `ui-anti-slop-auditor` over the comment-stripped copy of the fixtures that `tests/harness/blind-copy.mjs` writes, capture its findings as a canonical array, then score that array alone and merged with the scanner by `tests/harness/merge-findings.mjs` (the pipeline number the release gates). Any change to the two catalogue files, the auditor or visual-reviewer bodies, the finding shape, or a dispatching skill (the canonical list is `tests/harness/README.md` § When to run this) is expected to re-run both steps before shipping; a pipeline scoring below 0.8 recall or 0.8 precision, or tripping a clean control, fails, and the change does not land until the catalogue or the auditor prompt is corrected, not until the corpus is quietly relabeled to fit. Re-scoring the committed baseline without re-running the auditor verifies nothing about the change.
 
-## How the team lead is dispatched (inherited from both prior team leads)
-
-Dispatch via `subagent_type: "general-purpose"` with the agent body inlined and every `${CLAUDE_PLUGIN_ROOT}` occurrence replaced with the resolved absolute plugin root. The lead needs the Agent tool, and `Agent` access depends on runtime tool grants and nesting depth. The full note is at the top of `agents/ui-team-lead.md` (§ How this agent is dispatched).
-
 ## Design decisions
 
-- **Single canonical catalogue, not three.** `catalogue/01-ai-tells.md` is the one place any AI-tell lookup resolves to; `catalogue/02-empirical-evidence.md` is the one place clearance-rate evidence resolves to. Every agent and reference that used to point at a sibling plugin's catalogue now points here.
-- **No filesystem path leaves the plugin root.** The prior architecture had catalogue citations hardcode a sibling plugin's cache path, which broke silently on version drift; the same failure mode applied to machine-local notes, which simply do not exist on anyone else's machine. Every path an agent or reference is told to read is now plugin-root-relative (`${CLAUDE_PLUGIN_ROOT}/references/catalogue/01-ai-tells.md#section`). No agent body, reference file, or skill cites a personal vault, a sibling plugin's cache, or an absolute user path, and a finding may only cite a path that ships in this repo or exists in the reviewed project. Optional MCPs (goodmem, context7, playwright) are named by capability, never by a stored identifier, so a machine without them degrades rather than breaking.
+- **Single canonical catalogue.** `catalogue/01-ai-tells.md` is the one place any AI-tell lookup resolves to; `catalogue/02-empirical-evidence.md` is the one place clearance-rate evidence resolves to.
+- **No filesystem path leaves the plugin root.** Every path an agent or reference is told to read is plugin-root-relative (`${CLAUDE_PLUGIN_ROOT}/references/catalogue/01-ai-tells.md#section`). No agent body, reference file, or skill cites a personal vault, a sibling plugin's cache, or an absolute user path, and a finding may only cite a path that ships in this repo or exists in the reviewed project. Optional tools (the goodmem and Playwright MCPs, the `ctx7` CLI) are named by capability, never by a stored identifier, so a machine without them degrades rather than breaking.
 - **No `model:` or effort field in any agent frontmatter or skill dispatch.** Model selection is a session decision made per dispatch, never baked into the agent files or the skills, so it can move without touching either. Dispatching to the specialists is the default; for a small scope the invoking session may run a specialist's process itself, and says so in the report header.
-- **Two floors, not one.** Every rule the plugin shipped before 0.6.0 was a rule against excess, and a model clears every such rule fastest by removing the device, which is how six campaigns rendered one product flatter each time. `references/aesthetic/06-substance-floor.md` (what a surface must have, with measurements) and `references/design/12-copy-placement-and-volume.md` (where words may sit, with budgets on every surface type) are the counterweights, and they bind every path: the architect's substance contract and copy map, the taste checklist's section 1b, the visual reviewer's lens 18, the anti-slop auditor's "what this surface needs added", the verifier's rule that a removal with no named replacement is an open question, and the rubric's canonical `Recommended change:` field rule. The catalogue's own tells V13, W11, W12, L14, T15 and I8 make the failures reportable inside the existing dimensions.
-- **Merged, not just co-located.** `ui-visual-reviewer`, `ui-perf-engineer`, and `ui-team-lead` are true merges of two prior agents each: one set of tools, one prompt, one dispatch path, not two agents kept side by side under new names.
+- **Two floors, not one.** A model clears a rule against excess fastest by removing the device, so rules against excess alone render a product flatter with each pass. `references/aesthetic/06-substance-floor.md` (what a surface must have, with measurements) and `references/design/12-copy-placement-and-volume.md` (where words may sit) are the counterweights, and they bind every path: the architect's contracts, the taste checklist's section 1b, the visual reviewer, the anti-slop auditor, the verifier and the rubric's `Recommended change:` rule.
+- **Sized by effect, not by platform.** What a user could perceive differently decides who reviews. The six verdicts the gate requires are six answers, and an untouched dimension is answered in one line.

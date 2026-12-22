@@ -37,23 +37,11 @@ guaranteed dead end for whichever case it does not fit.
 
 ## 2. Why missing empty and error states are HIGH, not MEDIUM
 
-Reviewers reflexively rank a missing empty state as polish, because the screen
-"works" once there is data. That calibration is wrong, and here is the argument
-to use in the finding:
-
-- **The empty state is the FIRST state every new user sees.** It is not an edge
-  case, it is the universal onboarding surface. A blank panel is the product's
-  first impression for 100% of new accounts, and it is the moment they decide
-  whether they understand the product.
-- **The error state is what they see when they are already frustrated.** Its
-  quality is inversely correlated with the user's patience at that moment.
-- **Both are the states with no other path.** A cluttered populated screen is
-  still usable. An empty screen with no action and an error with no retry are
-  dead ends (`references/usability/01-task-flows-and-journeys.md` section 5),
-  and a dead end is not a polish defect.
-- **Absence is invisible to every static review.** Nobody screenshots the state
-  that was never built, so it survives every visual pass by default. That is
-  precisely why the severity has to be set deliberately rather than by feel.
+A missing empty state is easy to rank as polish, because the screen "works" once there is
+data. It is not polish: the empty state is the first screen every new user sees, the error
+state is what they see when already frustrated, and neither has another way out, so both
+are dead ends (`references/usability/01-task-flows-and-journeys.md` section 5). Nobody
+screenshots a state that was never built, so it survives every visual pass by default.
 
 **Calibration.** A screen that can be empty or can fail and renders neither is
 HIGH. It is CRITICAL when the missing state is on the primary path (the main
@@ -76,11 +64,8 @@ whether the shape of the result is known before it arrives.
 | Over 10s | Either | Determinate progress with a real count or percentage, a cancel, and notification on completion | Nobody watches a bar for 10 seconds. Let them leave and tell them when it lands |
 | Refresh of content already on screen | Yes | Keep the content, mark it stale, no skeleton | Replacing content with a skeleton throws away what the user was reading |
 
-The choreography detail behind this table (the flash-avoidance delay and minimum
-display window, reveal order for streamed content, and the stale-while-revalidate
-presentation contract) is canonical in
-`references/performance/06-perceived-performance.md`. This file governs whether
-the state exists and what it must contain; that one governs how it is timed.
+The timing behind this table (flash-avoidance delay, minimum display, reveal order,
+stale-while-revalidate) is `references/performance/06-perceived-performance.md`.
 
 Rules that follow:
 
@@ -102,11 +87,9 @@ Rules that follow:
 
 ## 4. Feedback latency budgets
 
-These numbers are the oldest stable result in interaction research and they have
-not moved. The full four-tier ladder is canonical in
-`references/performance/06-perceived-performance.md`; the same boundaries are
-restated here because they decide whether a state is a defect, not just whether
-it is slow. Attach them to findings.
+The full four-tier ladder is canonical in
+`references/performance/06-perceived-performance.md`; these boundaries decide whether a
+state is a defect. Attach them to findings.
 
 | Budget | Meaning | UI obligation |
 |---|---|---|
@@ -133,6 +116,7 @@ button works, but nothing said it was a button.
 | Rule | Detail |
 |---|---|
 | Interactive is distinguishable at rest | Without hovering, without focusing, without trying. Hover-revealed affordances do not exist on touch, and are invisible to anyone scanning |
+| A control says what it will do before it is used | Its label, icon with a name, or placement tells a first-time visitor the outcome and what it acts on. A toggle, chip or icon whose effect shows only after pressing it fails; so does one that changes a region the visitor cannot see |
 | Text that acts does not look like text that reads | A link inside body copy carries a persistent signifier (underline, or a weight and color difference that survives a colorblind check). Color alone fails WCAG 1.4.1 |
 | The cursor is a last-resort signifier | `cursor: pointer` is not an affordance. It is invisible on touch and requires the user to already be hovering the thing they were meant to notice |
 | A clickable card contains a real control | Wrap the title in the link (or use a full-card overlay anchored to a real link) so it is focusable, announced, and openable in a new tab. A `div` with `onClick` is a top-20 generated-UI tell and an accessibility failure |
@@ -141,7 +125,7 @@ button works, but nothing said it was a button.
 | Selection is visible without color alone | Border, check, weight or background, not only a hue change |
 | Disabled reads as disabled, and enabled reads as enabled | The most common failure is the reverse pair: a disabled control with normal contrast, or a low-contrast enabled control that looks disabled and never gets clicked |
 | Drag targets say they are draggable | A grip signifier, plus a keyboard alternative for every drag interaction |
-| Nothing requires instructions to operate | If a paragraph is needed to explain a control, the control is the defect. This is the single best test of signifier quality |
+| Nothing requires instructions to operate | If a paragraph is needed to explain a control, the control is the defect |
 
 **Detection.** Take a screenshot, then desaturate it and squint. Everything a
 user is expected to click should still be identifiable. Then walk the page with
@@ -187,8 +171,7 @@ named in FLOWS IN SCOPE a driven-input HIGH sets `core_task_blocker`.
 
 ## 6. Disabled state anti-patterns
 
-Disabled is overused because it looks like safety. It is usually a way of
-withholding information.
+Disabled looks like safety and is usually a way of withholding information.
 
 | Anti-pattern | Why it fails | Instead |
 |---|---|---|
@@ -284,8 +267,7 @@ window.fetch = (...a) => (/api\/invoices/.test(String(a[0]))
 // Hang instead: new Promise(() => {})
 ```
 
-Every state that gets forced also gets captured, because the report needs the
-evidence and because the absent states are exactly the ones nobody has a
+Capture every state you force: the absent ones are exactly those nobody has a
 screenshot of.
 
 ## 10. Severity anchors
@@ -293,7 +275,7 @@ screenshot of.
 | Severity | State, feedback and affordance defects |
 |---|---|
 | CRITICAL | An error state that loses the user's work with no recovery; an infinite loading state with no timeout on the primary path; an interactive element with no signifier at all on a required action; a permission or error screen that is a dead end on the primary path |
-| HIGH | Missing empty state on a surface that starts empty; missing error state on an operation that can fail; a control with no feedback within 100ms of a press; unlabelled loading on a full-screen wait; disabled submit with no explanation; clickable elements that are not focusable (CRITICAL for a `div`-with-onClick on a required action, `references/catalogue/01-ai-tells.md` P8); optimistic update that fails silently; partial failure rendered as success; hover-only affordance for a primary action; a drag that stays stuck until reload after an interruption, shown with a driven input (section 5b) |
+| HIGH | Missing empty state on a surface that starts empty; missing error state on an operation that can fail; a control with no feedback within 100ms of a press; unlabelled loading on a full-screen wait; disabled submit with no explanation; a control on the task whose effect a visitor cannot predict; clickable elements that are not focusable (CRITICAL for a `div`-with-onClick on a required action, `references/catalogue/01-ai-tells.md` P8); optimistic update that fails silently; partial failure rendered as success; hover-only affordance for a primary action; a drag that stays stuck until reload after an interruption, shown with a driven input (section 5b) |
 | MEDIUM | First-run empty copy shown for zero results; a single loader flashing on a sub-300ms load (systemic absence of a delay wrapper is HIGH, `references/performance/06-perceived-performance.md`); skeleton shape unrelated to the content; a 1 to 10 second operation with no step naming; refresh replacing existing content with a skeleton; disabled state with unreadable contrast; selection conveyed by color alone; a counting total displayed as final |
 | LOW | Spinner style inconsistent between surfaces; `aria-busy` missing where the visual state is already clear; empty state without an illustration where the product elsewhere uses them; undo toast timing slightly short |
 | TASTE | Illustration style in empty states; wording alternatives that are equally actionable |

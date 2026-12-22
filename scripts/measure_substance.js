@@ -466,7 +466,7 @@ function measureSubstance(options = {}) {
     findings.push({ severity: 'MEDIUM', check: 'S4', what: `${weakBoundaries.length} container boundary(ies) under the floor (edge < ${edgeStep}:1 or tint < ${tintStep}:1)`, note: 'Findable at 100% zoom on the target display, or it is not a boundary.' });
   }
   if (!firstViewportVisual) {
-    findings.push({ severity: 'HIGH', check: 'S5', what: 'First viewport carries no focal visual (no image, figure, chart, large icon or display-scale heading)', note: 'Every screen opens with the most characteristic thing in the subject\'s world. Exempt only on an article template.' });
+    findings.push({ severity: 'HIGH', check: 'S5', what: 'First viewport carries no focal visual (no image, figure, chart, large icon or display-scale heading)', note: 'Every screen opens with the most characteristic thing in the subject\'s world. Exempt: an article template or a single-message page (aesthetic/06 S5).' });
   }
   if (sections.length >= 2 && totalImages === 0) {
     findings.push({ severity: 'HIGH', check: 'S6', what: `Zero real images or figures across ${sections.length} sections`, note: 'On a visual product this is I8. Show the product.' });
@@ -480,7 +480,7 @@ function measureSubstance(options = {}) {
     findings.push({ severity: 'HIGH', check: 'S7', what: `Hierarchy carried by ${channels.length} channel(s): ${channels.join(', ') || 'none'} (weights ${weights.size}, sizes ${sizes.size}, hues ${hueCount})`, note: 'At least three of weight, size, colour, containment, iconography.' });
   }
   if (longestTextOnlyRun >= 3) {
-    findings.push({ severity: 'MEDIUM', check: 'L14', what: `L14 text-only section run: ${longestTextOnlyRun} consecutive sections (${textOnlySections.length} text-only in total)`, note: 'Every second section carries a non-text device.' });
+    findings.push({ severity: 'MEDIUM', check: 'L14', what: `L14 text-only section run: ${longestTextOnlyRun} consecutive sections (${textOnlySections.length} text-only in total)`, note: 'Cut or merge the prose first; add a non-text device only where it carries meaning.' });
   }
 
   const report = {

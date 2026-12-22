@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.0 — 2026-12-21
+
+Reviews are sized to the change, and nothing is invented to satisfy the gate. The edits come from
+reading a month of real runs, and each part was compared blind with the previous text.
+
+- **Staff by effect.** Before sending anyone, the session says what a user could notice. Words, a
+  tiny visual change or logic with no visible effect get one reviewer; a new or restructured
+  surface gets the full team and the verifier. Size goes by reach: a shared token, shell or
+  unscoped selector counts as a change to everything it touches. On eight real small changes the
+  planned agents fell from 3.6 on average to 1; on three large ones every dimension with a recorded
+  finding stayed covered.
+- **A dimension the change cannot move** passes with a one-line reason. One it can move that nobody
+  examined is not assessed and is never passed. The false statement that a clean static review
+  fails the gate is gone.
+- **Origin.** Findings on a diff say introduced, worsened or already there. Only the first two set
+  verdicts, block or open a fix round. Older defects go in a short list that is told to the user,
+  and a repeat is named as a repeat.
+- **Fixing stops sensibly.** A proven CRITICAL or HIGH is fixed in as many rounds as it takes; the
+  rest go in one closing batch. A fix nobody has seen working, and a possible blocker nobody has
+  measured, hold the change until the check has run.
+- **The verifier** may file what it can cite, tries each recommended change as a patch, and writes
+  `verified.json`, which the ledger and the CI artifact are built from.
+- **The user's own words** reach every reviewer and are checked against the change first.
+- **design-ui and the architect.** The reading list follows the brief, an approved identity no
+  longer ends the search for structure, and a design is rendered and looked at before it is called
+  reviewed. Flat prohibitions fell from 37 to 3 in the architect and from 26 to 3 in the skill. No
+  blind comparison of finished designs was made.
+- **Writing.** `design/08` § 4b holds one test for every label, note and figure an agent writes:
+  what would a first-time visitor lose without it?
+- **The visual reviewer keeps its previous text**, apart from the lines that had to agree with the
+  above. A rewritten one named the same defects and filed more findings, so it was dropped. With
+  the text shipped here it files about 13 percent more findings than 0.7.4 on 21 screenshots.
+- Library lookups use the `ctx7` command. The artifact schema and the gate's behaviour are
+  unchanged.
+
 ## 0.7.4 — 2026-12-21
 
 Two instructions that clashed with the session they run in.

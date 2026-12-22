@@ -7,19 +7,13 @@ audience: ui-designer
 
 # Navigation and Information Architecture
 
-**Scope note.** This file is about navigation as a user journey: how the product
-is organized, how someone knows where they are, and how they get back. It is not
-about keyboard navigation (`references/accessibility/02-keyboard-focus.md`) and
-not about a platform's navigation widget (`references/platform/02-apple-overlay.md`,
-`references/platform/03-android-overlay.md`). Those cover the mechanics of moving
-focus and the correct component to use. This covers whether the structure those
-components express is the right one.
-
-Those two kinds of reference alone let a reviewer confirm that a `NavigationStack`
-was used correctly while the app was six levels deep, gave no indication of the
-current section, and stranded anyone who arrived from a shared link. IA defects
-are the most expensive class to fix after launch, because fixing them moves URLs,
-breaks bookmarks, and retrains users.
+Navigation as a user journey: how the product is organized, how someone knows where they
+are, and how they get back. Keyboard movement is
+`references/accessibility/02-keyboard-focus.md`, and the platform's own navigation widgets
+are `references/platform/02-apple-overlay.md` and `references/platform/03-android-overlay.md`.
+A widget can be used correctly in an app that is six levels deep, shows no current section
+and strands anyone who arrives from a shared link. IA defects are the most expensive class
+to fix after launch, because fixing them moves URLs, breaks bookmarks, and retrains users.
 
 ## 1. Navigation models
 
@@ -39,7 +33,9 @@ component library.
 half-implemented is the most common structural defect: a sidebar tree, a top
 tab bar, and an in-page tab set, all changing the same content region, none of
 them clearly primary. **One nav owns the primary region.** Everything else is
-scoped underneath it and looks subordinate.
+scoped underneath it and looks subordinate. **One choice per destination.** When two
+menus, strips or link rows in one view lead to the same place, one of them goes;
+breadcrumbs, a footer and a link inside the content it concerns are not duplicates.
 
 Search-first is a decision with a cost that is routinely underestimated: it
 requires the user to already know what things are called. When the domain
@@ -198,7 +194,7 @@ Labelling rules:
   state, docs, and the error messages. Every synonym is a small betrayal of the
   signposting (`references/design/08-ux-writing.md` section 1).
 - No "Misc", "Other", "More", or "General" as a group name. They mean the
-  grouping was not finished. "More" is acceptable ONLY as an overflow control
+  grouping was not finished. "More" is acceptable only as an overflow control
   whose contents are visible on open and stable in order.
 - No self-nesting: "Settings > Settings", "Reports > Reports".
 - Nouns for destinations, verbs for actions. A nav item that is a verb is
@@ -209,9 +205,8 @@ Labelling rules:
 **The solo card sort.** For each destination, write down what someone who has
 never seen the codebase would call it, and where they would look for it first.
 Any item where the answer differs from the current label or location is a
-finding. This takes ten minutes and finds more real IA defects than any
-heuristic, because the failure mode of IA is always "the builder's model, not
-the user's".
+finding, because the failure mode of IA is always "the builder's model, not the
+user's".
 
 **Actions do not live in `<nav>`.** A control that does something rather than
 going somewhere inside a navigation landmark is both an IA defect and an
@@ -250,7 +245,8 @@ accessibility one (it is announced as navigation).
    each in a private window, record what happens.
 7. **Back sweep.** The section 5 recipe on every list-to-detail pair.
 8. **Competing navs.** Count `nav` landmarks and in-page tab sets that change
-   the same region. More than one primary is a finding.
+   the same region, and destinations offered more than once in a view. More than one
+   primary, or a second route to the same place, is a finding.
 
 ## 10. Severity anchors
 
@@ -258,7 +254,7 @@ accessibility one (it is announced as navigation).
 |---|---|
 | CRITICAL | A destination on the primary path reachable only by typing a URL; back trapped so the user cannot leave; a deep link that lands on a crash or an empty shell; navigation impossible at a supported viewport |
 | HIGH | No current-location indicator anywhere; a detail view with no route back to its list; list state (scroll, filter, sort, page) lost on back; shareable state absent from the URL; three or more levels of hover menu; nav depth two levels past the threshold; two competing primary navigations over the same region; an auth redirect that discards the target |
-| MEDIUM | Nav depth one level past the threshold; more than 9 ungrouped peers; label drift between nav, title and heading; breadcrumb showing history instead of path; "Misc" or "Other" as a group name; hamburger on a wide desktop viewport with room for peers; actions inside a `<nav>` landmark |
+| MEDIUM | Nav depth one level past the threshold; more than 9 ungrouped peers; a destination offered twice among the choices in one view (HIGH when a whole menu duplicates another); label drift between nav, title and heading; breadcrumb showing history instead of path; "Misc" or "Other" as a group name; hamburger on a wide desktop viewport with room for peers; actions inside a `<nav>` landmark |
 | LOW | Document title missing the section; breadcrumb missing on a 3-level hierarchy where the parent link exists; overflow menu order that shifts between visits |
 | TASTE | Sidebar versus top bar preference; grouping order among equally defensible groupings |
 
@@ -274,6 +270,4 @@ accessibility one (it is announced as navigation).
 | Landmarks, `aria-current`, announcement | `references/accessibility/04-screen-reader.md` |
 | Consistent Help, Consistent Navigation, Redundant Entry | `references/accessibility/01-wcag-2-2.md` |
 | Platform navigation components and their conventions | `references/platform/02-apple-overlay.md`, `references/platform/03-android-overlay.md` |
-| Nav restructure across viewports | `references/review/03-viewport-matrix.md` |
 | Label vocabulary and one-term-per-concept | `references/design/08-ux-writing.md` |
-| The rubric rows these findings report against | `references/review/01-universal-rubric.md` |

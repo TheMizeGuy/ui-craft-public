@@ -7,19 +7,7 @@ audience: ui-designer
 
 # Distinctive Systems: Twelve Products Worth Studying
 
-Twelve products with strong, defensible point of view. For each: aesthetic position, distinctive choices, what's borrowable, and what's untouchable (because it's too closely associated with the source or has been over-imitated). Use as gravity wells for your own POV; never copy directly. The goal is to steal aesthetic principles, not exact tokens.
-
-## How to Read These Case Studies
-
-Each system is summarized in the same shape so they're comparable. A product that resembles Template A without an owner-named visual reference behind it is the V13 flat-terminal tell rather than a fit (`references/catalogue/01-ai-tells.md`, `references/aesthetic/06-substance-floor.md` § 1); resemblance runs from the case study to the template, never from a product category to a template.
-
-| Field | What it captures |
-|-------|-----------------|
-| **Position** | The one-paragraph POV (what makes it itself) |
-| **Distinctive choices** | The 5-8 specific decisions that compose the POV |
-| **Borrowable principles** | What you can take without becoming derivative |
-| **Untouchable / over-imitated** | Patterns so closely associated with this product they read as "we copied X" if you use them verbatim |
-| **Closest worked example (never a classification or routing target)** | Which of the POV templates in file 01 this system happens to resemble. It describes the case study; it never selects a template for a project |
+Twelve products with a strong, defensible point of view. For each: its position, the decisions that compose it, what transfers to another product, and what is so tied to the source, or so widely copied, that using it verbatim reads as a copy. Use one or two as gravity for your own POV and borrow principles, not tokens. A case study is never a reason to pick a look for a product category.
 
 ---
 
@@ -35,16 +23,14 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Typography | Custom Inter Display Variable with tightened tracking. UI text at 13-14px with tight line-height |
 | Density | Tightest in class. List rows around 32px. Sidebar items stacked dense |
 | Brand color | Single restrained purple, used heavily in marketing, almost never in product UI |
-| Motion | 100-180ms, short ease-out (their curves are close to the Material standard `cubic-bezier(0.4, 0, 0.2, 1)`; the differentiator is the duration and restraint, not the curve). No bounce. Snappy by default |
+| Motion | 100-180ms, short ease-out, no bounce. The duration and restraint differentiate it, not the curve |
 | Command bar | Cmd+K-first navigation. Half the product is the command bar |
-| Status colors | Desaturated. The greens and yellows are about 60% saturation of what shadcn defaults give you |
+| Status colors | Desaturated, about 60% of the shadcn defaults |
 | Animation | Hover springs on cards (subtle, very short), cycle effect on workflow status |
 
-**Borrowable principles**: Command bar pattern. Tight density. Restrained accent. Marketing/product POV split (heavy brand color in marketing, almost none in product). Status-color desaturation. Custom typography variant.
+**Borrowable**: Command bar pattern. Tight density. Restrained accent. Marketing/product POV split (heavy brand color in marketing, almost none in product). Status-color desaturation. Custom typography variant.
 
-**Untouchable / over-imitated**: Their exact warm-graphite gray ramp (every "Linear-clone" uses it). The exact Linear purple. The Linear-style "issue card with status pill + assignee avatar" -- if you ship this verbatim, it reads as a Linear clone, not your product.
-
-**Closest worked example (never a classification or routing target)**: Tactical Operator (Template A in file 01).
+**Too close to the source**: The exact warm-graphite ramp and purple. The issue card with status pill and assignee avatar.
 
 ---
 
@@ -63,11 +49,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Motion | View Transitions API for page changes, subtle hover lifts on cards |
 | Hero pattern | Dark background with abstract light-mesh effect (heavily imitated, now a tell) |
 
-**Borrowable principles**: Dual POV (marketing vs product). View Transitions for page changes. Tabular numerals on all numeric data. Restraint as a default.
+**Borrowable**: Dual POV (marketing vs product). View Transitions for page changes. Tabular numerals on all numeric data. Restraint as a default.
 
-**Untouchable / over-imitated**: Geist Sans + Geist Mono unmodified -- every Vercel-deployed AI project ships with this; it now reads as "deployed via Vercel CLI" not "designed by humans". The dark-hero-with-light-mesh is a recognisable Vercel-clone signal when it arrives with the rest of the stack (Geist + black-and-white + mesh); the catalogue's corpus data rates mesh gradients alone as weak, and ranks the frosted sticky nav as the strongest single-component fingerprint. Black-and-white minimalism is the AI default for "premium" -- it has lost meaning.
-
-**Closest worked example (never a classification or routing target)**: Marketing = Editorial Magazine (Template B); Product = Tactical Operator (Template A).
+**Too close to the source**: Unmodified Geist Sans + Geist Mono with black-and-white and a dark mesh hero: together they read as a deployment template. The mesh alone is a weak signal.
 
 ---
 
@@ -80,17 +64,15 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Decision | Detail |
 |----------|--------|
 | Typography | Camphor (custom sans) on marketing; SF Pro / system on dashboard. Mixed serif on Stripe Press |
-| Color | Stripe purple as accent (never as gradient). Mostly black/gray/white with brand purple punctuation |
+| Color | Mostly black, gray and white, with the brand purple as punctuation |
 | Numerals | Tabular nums everywhere money appears. Money is right-aligned. Currency code small-caps |
 | Motion | Functional confirmations (form-submit success, subtle slide on tabs). No decorative motion |
 | Checkout UX | One of the most distinctive checkout experiences in software -- card field uses the brand color for focus, animated icons confirm field type |
 | Press / docs | Editorial layout, mixed serif and sans, brutalist-warm color palette |
 
-**Borrowable principles**: Tabular numerals on financial data. Motion as functional confirmation, not decoration. Restrained palette with one signature accent. Distinctive forms (especially anything money-touching).
+**Borrowable**: Tabular numerals on financial data. Motion as functional confirmation, not decoration. Restrained palette with one signature accent. Distinctive forms (especially anything money-touching).
 
-**Untouchable / over-imitated**: Their exact gradient hero (the rainbow mesh) was distinctive in 2018, now done to death by every fintech imitator. Stripe purple is recognizable -- if you use it as a primary, you read as Stripe-derivative.
-
-**Closest worked example (never a classification or routing target)**: Marketing = Editorial Magazine (Template B); Dashboard = Workshop / Crafted (Template C); Checkout = its own POV.
+**Too close to the source**: The rainbow-mesh hero, copied across fintech. Stripe purple as a primary.
 
 ---
 
@@ -109,11 +91,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | visionOS | Spatial windows, gaze input, depth as information |
 | Motion | Spring physics (UIKit `UISpringTimingParameters`), respects reduce-motion |
 
-**Borrowable principles**: Typography hierarchy with aggressive jumps. Vibrancy concept (materials that adapt to context). System-color tokens that adapt to user preference. Spring physics as the motion default.
+**Borrowable**: Typography hierarchy with aggressive jumps. Vibrancy concept (materials that adapt to context). System-color tokens that adapt to user preference. Spring physics as the motion default.
 
-**Untouchable / over-imitated**: SF Pro is Apple-licensed for Apple platforms only. Don't ship it on web. The large-rounded-icon-grid (iOS Springboard) is too closely Apple-associated.
-
-**Closest worked example (never a classification or routing target)**: Workshop / Crafted (Template C) with editorial elements.
+**Too close to the source**: SF Pro files, which are licensed for Apple platforms only (the web gets the system stack). The Springboard icon grid.
 
 ---
 
@@ -132,11 +112,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Spacing | Generous: 60px+ white space between sections |
 | Onboarding | Minimal -- no tour, just empty state with one suggestion |
 
-**Borrowable principles**: Sentence case as a tone choice. Generous spacing. Animation as feedback to user actions (not on scroll). Soft accent color (avoid saturated brand colors when "calm" is the POV).
+**Borrowable**: Sentence case as a tone choice. Generous spacing. Animation as feedback to user actions (not on scroll). A soft accent where calm is the POV.
 
-**Untouchable / over-imitated**: Their exact yellow and blue palette. The iOS-style filled checkbox circle. The "magic plus button" for quick-add.
-
-**Closest worked example (never a classification or routing target)**: Workshop / Crafted (Template C) with editorial calm.
+**Too close to the source**: Their exact yellow and blue palette. The iOS-style filled checkbox circle. The "magic plus button" for quick-add.
 
 ---
 
@@ -153,13 +131,11 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Command bar | Cmd+T expands into a peek/Boost view -- the command bar IS the address bar |
 | Color | Each Space picks a base color; UI mixes derived accents from it (`oklch(from var(--space-color) ...)`) |
 | Peek / Boost | Custom feature states with their own UI, tactile feel |
-| Window chrome | Hides browser chrome more aggressively than any competitor |
+| Window chrome | Hides browser chrome wherever the page can do without it |
 
-**Borrowable principles**: Command-driven UX. Sidebar density patterns. User-pickable accent that derives downstream colors via `oklch(from ...)`. Hiding chrome where the work doesn't need it.
+**Borrowable**: Command-driven UX. Sidebar density patterns. User-pickable accent that derives downstream colors via `oklch(from ...)`. Hiding chrome where the work doesn't need it.
 
-**Untouchable / over-imitated**: The Spaces concept itself. The exact color-mixing pattern. Arc-shaped sidebar (highly recognizable).
-
-**Closest worked example (never a classification or routing target)**: Workshop / Crafted (Template C) leaning Tactical.
+**Too close to the source**: The Spaces concept itself. The exact color-mixing pattern. Arc-shaped sidebar (highly recognizable).
 
 ---
 
@@ -178,11 +154,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Color | Restrained gray UI, accent reserved for selection / interactive feedback |
 | Performance | UI is built in WebGL canvas -- standard DOM patterns don't apply |
 
-**Borrowable principles**: Workspace density. Custom cursors as mode indicators. Dockable / floating panels (when justified). Tool-palette layouts.
+**Borrowable**: Workspace density. Custom cursors as mode indicators. Dockable / floating panels (when justified). Tool-palette layouts.
 
-**Untouchable / over-imitated**: The entire toolset metaphor (it IS Figma). The frame / artboard concept. The blue selection accent.
-
-**Closest worked example (never a classification or routing target)**: Tactical Operator (Template A) with creative-tool extensions.
+**Too close to the source**: The toolset metaphor as a whole, frames and artboards, the blue selection accent.
 
 ---
 
@@ -196,16 +170,14 @@ Each system is summarized in the same shape so they're comparable. A product tha
 |----------|--------|
 | Typography | Inter for chrome (one of the few products that earns it), serif for some content blocks |
 | Color | Calm gray-on-paper. User picks one accent for emphasis blocks |
-| Slash-command | `/` opens the block-type picker -- whole product paradigm |
+| Slash-command | `/` opens the block-type picker |
 | Sidebar | Collapsible, drag-to-reorder, nested infinitely. Breathes spacing-wise |
 | Empty state | Whole page is editable. The empty state is "click to start typing" |
 | Block model | Every piece of content is a draggable block |
 
-**Borrowable principles**: Slash-command UX. Calm document feel. Sidebar density. Empty-state-as-canvas philosophy. User-pickable per-doc accent.
+**Borrowable**: Slash-command UX. Calm document feel. Sidebar density. Empty-state-as-canvas philosophy. User-pickable per-doc accent.
 
-**Untouchable / over-imitated**: Their exact gray-paper aesthetic. The Notion sidebar pattern. The block-handle-on-hover affordance.
-
-**Closest worked example (never a classification or routing target)**: Workshop / Crafted (Template C) with editorial calm.
+**Too close to the source**: Their exact gray-paper aesthetic. The Notion sidebar pattern. The block-handle-on-hover affordance.
 
 ---
 
@@ -224,11 +196,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Motion | Fast: 120-180ms. Action acknowledgment via brief check animation |
 | Extensions | Custom React renderer with their own component library |
 
-**Borrowable principles**: Launcher / floating-window patterns. Sharp icon style. User-picked accent. Fast motion defaults. Extension SDK with its own component language.
+**Borrowable**: Launcher / floating-window patterns. Sharp icon style. User-picked accent. Fast motion defaults. Extension SDK with its own component language.
 
-**Untouchable / over-imitated**: The exact pink default accent. The Raycast launcher form factor (highly recognizable).
-
-**Closest worked example (never a classification or routing target)**: Tactical Operator (Template A).
+**Too close to the source**: The exact pink default accent. The Raycast launcher form factor (highly recognizable).
 
 ---
 
@@ -247,11 +217,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Sidebar | Three-pane: tags, notes, content. Standard but tuned |
 | Restraint | No decoration in the editor itself. Just text |
 
-**Borrowable principles**: Type-first hierarchy. Curated theme system (let users pick from 5-8 well-designed themes, not infinite tweakability). Inline syntax for power features. Restraint in the work surface.
+**Borrowable**: Type-first hierarchy. A curated set of 5-8 well-designed themes. Inline syntax for power features. Restraint in the work surface.
 
-**Untouchable / over-imitated**: Their exact theme system (Solarized-style multi-theme picker is recognizable). Their tag syntax.
-
-**Closest worked example (never a classification or routing target)**: Editorial Magazine (Template B) for the writing surface.
+**Too close to the source**: Their exact theme system (Solarized-style multi-theme picker is recognizable). Their tag syntax.
 
 ---
 
@@ -270,11 +238,9 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Time blocks | Subtle 1px borders with soft fill, hover shows actions |
 | Quick-create | Drag-to-create events with magnetic snapping |
 
-**Borrowable principles**: Calendar information density. Soft per-category pastels. Magnetic-snapping interactions. "Now" indicator as the only saturated element.
+**Borrowable**: Calendar information density. Soft per-category pastels. Magnetic-snapping interactions. "Now" indicator as the only saturated element.
 
-**Untouchable / over-imitated**: The exact pastel palette. The command bar interaction (clearly a Linear-derived pattern at this point).
-
-**Closest worked example (never a classification or routing target)**: Tactical Operator (Template A) with calmer color.
+**Too close to the source**: The exact pastel palette.
 
 ---
 
@@ -293,26 +259,15 @@ Each system is summarized in the same shape so they're comparable. A product tha
 | Motion | View Transitions API for page changes. No element-level motion |
 | Imagery | Real photography or commissioned illustration. No stock |
 
-**Borrowable principles**: Editorial composition (pull quotes, drop caps, marginalia). Type pairing of distinctive serif and sans. Aggressive body type sizing for long-form. Asymmetry. Real imagery only.
+**Borrowable**: Editorial composition (pull quotes, drop caps, marginalia). Type pairing of distinctive serif and sans. Aggressive body type sizing for long-form. Asymmetry. Real imagery only.
 
-**Untouchable / over-imitated**: Their exact Camphor + Tiempos pairing. The Stripe Press masthead style.
-
-**Closest worked example (never a classification or routing target)**: Editorial Magazine (Template B) at its most refined.
+**Too close to the source**: Their exact Camphor + Tiempos pairing. The Stripe Press masthead style.
 
 ---
 
 ## How to Use This File
 
-| Step | Action |
-|------|--------|
-| 1 | Read the project's POV brief (file 01 worksheet) |
-| 2 | Identify which 1-2 systems above have the closest POV |
-| 3 | List the 3 borrowable principles you're stealing from each |
-| 4 | List the untouchable patterns you're avoiding from each |
-| 5 | Document this in `design/POV.md` so the team has explicit references |
-| 6 | When designing a component, ask: "Would [reference product] approve this?" -- if no, you've drifted from the gravity well |
-
-The goal is principled gravity, not visual mimicry. Stealing Linear's accent restraint plus Stripe's tabular numerals plus Things' sentence case is a defensible POV. Cloning Linear's gray ramp + Vercel's Geist + Stripe's purple is plagiarism that screams "AI sampled four products".
+Name the one or two systems nearest your POV, list the principles you take from each and the signatures you leave alone, and record both in `design/POV.md`. One product's accent restraint with another's tabular numerals and a third's sentence case is a defensible starting point. One product's grey ramp with another's typeface and a third's purple is a collage.
 
 ## Cross-References
 

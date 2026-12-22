@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:ui-craft:schema:verdict-artifact:v3",
   "title": "ui-craft verdict artifact (schemaVersion 3)",
-  "description": "Self-attested JSON verdict bundle written after a /ui-craft:improve-ui pass. Not signed and not cryptographically bound: its independent cross-checks are the reviewed-sha binding and the no-CRITICAL-or-HIGH-finding rule that ci/ui-craft-gate.sh applies on top of this shape. The gate requires an artifact matching this schema before a UI-adjacent PR may merge: under the default blocking policy no verdict RED, blocker_findings empty, no CRITICAL or HIGH finding in any array, and every YELLOW backed by evidence.open_findings; under the opt-in strict policy (UI_CRAFT_GATE_POLICY=strict) every verdict and overall GREEN as well. It parses THIS FILE at runtime rather than reimplementing it, so every constraint declared here is enforced. Lineage: v1 was ui-review-artifact-schema, in production at LemonGames. v2 made 'reviewer' and 'scope' mandatory (a GREEN verdict with no attribution or scope is not trustworthy), made 'pr' optional (sha is the authoritative binding key), and added the antiAiAesthetic and typescriptSafety verdicts as optional. v3 promotes antiAiAesthetic to required (every UI surface can be judged for AI-default aesthetics, so omitting the key was a free way to drop the plugin's headline dimension from the gate) and adds the 'usability' finding dimension plus its optional verdict, so a task-flow defect can be recorded and gated instead of being unrepresentable.",
+  "description": "Self-attested JSON verdict bundle written after a /ui-craft:improve-ui pass. Not signed and not cryptographically bound: its independent cross-checks are the reviewed-sha binding and the no-CRITICAL-or-HIGH-finding rule that ci/ui-craft-gate.sh applies on top of this shape. The gate requires an artifact matching this schema before a UI-adjacent PR may merge: under the default blocking policy no verdict RED, blocker_findings empty, no CRITICAL or HIGH finding in the three finding arrays it reads, and evidence.open_findings non-empty when anything is YELLOW; under the opt-in strict policy (UI_CRAFT_GATE_POLICY=strict) every verdict and overall GREEN as well. It parses THIS FILE at runtime rather than reimplementing it, so every constraint declared here is enforced.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,12 +20,12 @@
     "schemaVersion": {
       "type": "integer",
       "const": 3,
-      "description": "Artifact schema version. Bump on any field addition, rename, or type change; ui-craft-gate.sh reads this const and hard-rejects any other value. The 0.6.7 blocking policy reads evidence.open_findings, a convention inside the already open 'evidence' object, so it added no field and the version stays 3."
+      "description": "Artifact schema version. Bump on any field addition, rename, or type change; ui-craft-gate.sh reads this const and hard-rejects any other value."
     },
     "pr": {
       "type": "string",
       "pattern": "^[A-Za-z0-9._-]+$",
-      "description": "PR number, when run inside a PR context. Optional -- unlike v1, the gate does not require it. sha is the authoritative binding key; pr is a convenience for artifact-file lookup and, when present, is still checked against PR_NUMBER."
+      "description": "PR number, when run inside a PR context. Optional. sha is the authoritative binding key; pr is a convenience for artifact-file lookup and, when present, is still checked against PR_NUMBER."
     },
     "sha": {
       "type": "string",
@@ -40,16 +40,16 @@
     "reviewer": {
       "type": "string",
       "minLength": 1,
-      "description": "Identifier for the review dispatch -- e.g. 'ui-team-lead', 'ui-verifier', or a collaborator login. Required in v2: an artifact with no attribution is not admissible evidence."
+      "description": "Identifier for the review dispatch -- e.g. 'ui-team-lead', 'ui-verifier', or a collaborator login. Required: an artifact with no attribution is not admissible evidence."
     },
     "scope": {
       "type": "string",
       "minLength": 1,
-      "description": "Scope the review ran against -- a path, a preview URL, or 'full'. Required in v2."
+      "description": "Scope the review ran against -- a path, a preview URL, or 'full'. Required."
     },
     "verdicts": {
       "type": "object",
-      "description": "Per-dimension gate tokens (GREEN|YELLOW|RED), collapsed from the richer four-point verdict families in references/review/04-verdicts-and-verification.md. Key names here intentionally mirror the CI-gate convention (visual/responsive/motion/accessibility/runtime), not the finding.dimension enum below -- see the mapping table in ci/README.md. An omitted OPTIONAL key means 'that specialist did not run'; a present key is a claim the gate enforces. Only typescriptSafety and usability may be omitted, because only they can be genuinely inapplicable.",
+      "description": "Per-dimension gate tokens (GREEN|YELLOW|RED), collapsed from the richer four-point verdict families in references/review/04-verdicts-and-verification.md. Key names here intentionally mirror the CI-gate convention (visual/responsive/motion/accessibility/runtime), not the finding.dimension enum below -- see the mapping table in ci/README.md. A present key is a claim the gate enforces. The six required keys always carry a token, earned by an examination or GREEN because the change cannot move the dimension. Only typescriptSafety and usability may be omitted.",
       "additionalProperties": false,
       "required": [
         "visual",
@@ -65,9 +65,9 @@
         "motion": { "$ref": "#/definitions/verdict", "description": "Gate token for motion quality (FLUID/ADEQUATE/STIFF/HARMFUL family)." },
         "accessibility": { "$ref": "#/definitions/verdict", "description": "Gate token for accessibility (INCLUSIVE/ADEQUATE/GAPS/EXCLUDING family)." },
         "runtime": { "$ref": "#/definitions/verdict", "description": "Gate token for runtime smoothness (RESPONSIVE/ACCEPTABLE/SLUGGISH/UNSTABLE family); corresponds to finding.dimension 'performance'." },
-        "antiAiAesthetic": { "$ref": "#/definitions/verdict", "description": "Gate token for anti-AI aesthetic (DISTINCTIVE/ADEQUATE/GENERIC/AI-DEFAULT family); corresponds to finding.dimension 'anti-ai'. Required since v3: every UI surface can be judged for AI-default aesthetics, so 'the auditor did not run' is a gap to fix, not a reason to omit the key." },
+        "antiAiAesthetic": { "$ref": "#/definitions/verdict", "description": "Gate token for anti-AI aesthetic (DISTINCTIVE/ADEQUATE/GENERIC/AI-DEFAULT family); corresponds to finding.dimension 'anti-ai'. Required: a dimension nobody judged is a gap to fix, and one the change cannot move is GREEN and unaffected." },
         "typescriptSafety": { "$ref": "#/definitions/verdict", "description": "Optional gate token for TypeScript safety (SOUND/ADEQUATE/LEAKY/UNSOUND family); corresponds to finding.dimension 'typescript'. Omit on non-TypeScript projects." },
-        "usability": { "$ref": "#/definitions/verdict", "description": "Optional gate token for usability and task flow (its four-point family is not yet defined in references/review/04-verdicts-and-verification.md, and the key stays omitted until it is); corresponds to finding.dimension 'usability'. Optional while the usability specialist is still adaptive; it becomes required once every improve-ui pass dispatches it." }
+        "usability": { "$ref": "#/definitions/verdict", "description": "Optional gate token for usability and task flow (its four-point family is not yet defined in references/review/04-verdicts-and-verification.md, and the key stays omitted until it is); corresponds to finding.dimension 'usability'." }
       }
     },
     "overall": {
@@ -76,18 +76,18 @@
     },
     "blocker_findings": {
       "type": "array",
-      "description": "Findings with severity CRITICAL -- must be fixed before merge. Since v3 the gate enforces this literally: a non-empty blocker_findings array fails the gate no matter what the verdicts say, because a GREEN verdict shipped alongside a blocker is a self-contradicting artifact rather than a judgment call.",
+      "description": "Findings with severity CRITICAL -- must be fixed before merge. The gate enforces this literally: a non-empty blocker_findings array fails the gate no matter what the verdicts say, because a GREEN verdict shipped alongside a blocker is a self-contradicting artifact rather than a judgment call.",
       "items": { "$ref": "#/definitions/finding" }
     },
     "high_findings": {
       "type": "array",
-      "description": "Findings with severity HIGH -- must be fixed before merge. The derivation table in references/review/04-verdicts-and-verification.md gives a dimension with a HIGH finding a RED verdict, so since 0.6.7 the gate fails any artifact carrying a HIGH or CRITICAL finding in this array or any other, under either policy: severity, not which array it landed in, decides.",
+      "description": "Findings with severity HIGH -- must be fixed before merge. The derivation table in references/review/04-verdicts-and-verification.md gives a dimension with a HIGH finding a RED verdict, so the gate fails any artifact carrying a HIGH or CRITICAL finding in blocker_findings, high_findings or evidence.open_findings, under either policy: severity, not which array it landed in, decides.",
       "items": { "$ref": "#/definitions/finding" }
     },
     "evidence": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Optional pointers to supporting screenshots, traces, or transcripts produced during the review. One key carries gate meaning: open_findings, an array of canonical findings (#/definitions/finding: id, dimension, severity, confidence, file, title) at severity MEDIUM, LOW or TASTE, the findings the review left open. Under the blocking policy every YELLOW verdict, a dimension's or overall, requires a non-empty open_findings, and the gate validates each entry against #/definitions/finding and fails any at CRITICAL or HIGH. It is a convention inside this open object rather than a declared property, so it changed no field."
+      "description": "Optional pointers to supporting screenshots, traces, or transcripts produced during the review. One key carries gate meaning: open_findings, an array of canonical findings (#/definitions/finding: id, dimension, severity, confidence, file, title) at severity MEDIUM, LOW or TASTE, the introduced and worsened findings the review left open. Under the blocking policy any YELLOW, a dimension's or overall, requires a non-empty open_findings: one check for the whole artifact, not one per dimension. The gate validates each entry against #/definitions/finding and fails any at CRITICAL or HIGH."
     }
   },
   "definitions": {

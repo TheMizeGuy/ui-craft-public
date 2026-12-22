@@ -2,68 +2,46 @@
 # ---------------------------------------------------------------------------
 # ui-craft-gate.sh -- generic CI verdict-artifact gate for UI-adjacent PRs.
 #
-# Generalized from the proven ui-review-gate.sh pattern in production at
-# LemonGames (scripts/ci/ui-review-gate.sh). This script is project-agnostic:
-# it detects UI-adjacent changes by glob pattern (configurable), requires a
-# committed verdict artifact for the reviewed tree, validates that artifact
-# against ci/verdict-artifact-schema.json -- the schema file is PARSED and
-# enforced at runtime, stdlib json only, no jsonschema dependency -- and
-# blocks the merge on a RED verdict or a CRITICAL or HIGH finding, the
-# verdict policy below.
+# Detects UI-adjacent changes by glob pattern (configurable), requires a
+# committed verdict artifact for the reviewed tree, validates it against
+# ci/verdict-artifact-schema.json (the schema file is PARSED and enforced at
+# runtime, stdlib json only), and applies the verdict policy below.
 #
-# The artifact is not signed and this script does not claim it is. It is a
-# self-attested verdict whose only independent cross-checks are the sha
-# binding below and the blocking-finding check: an artifact that reports
-# GREEN or YELLOW while carrying a CRITICAL or HIGH finding is rejected as
-# self-contradictory.
+# The artifact is self-attested, not signed. The independent cross-checks are
+# the sha binding and the blocking-finding check below.
 #
-# ui-craft cannot run headlessly in CI (no Claude bridge on hosted/ephemeral
-# runners). The gate instead requires a committed JSON artifact at:
+# ui-craft cannot run headlessly in CI, so the gate requires a committed JSON
+# artifact at:
 #
 #   $ARTIFACT_DIR/<pr-or-reviewed-sha>.json   (default: .claude/ui-craft-artifacts/)
 #
 # produced by an agent-run /ui-craft:improve-ui pass. See ci/README.md.
 #
-# WHICH SHA THE ARTIFACT NAMES (the thing everyone gets wrong first):
-#   The artifact binds to the REVIEWED SHA -- the last commit that touched a
-#   UI-adjacent path, walked back from HEAD_REF -- not to HEAD itself.
-#   Binding to HEAD is unsatisfiable: committing the artifact is itself a
-#   commit, so HEAD moves the instant you record it and the artifact can
-#   never name the commit it is committed into. The reviewed sha does not
-#   move when the artifact lands (the artifact directory is excluded from
-#   UI-adjacent matching), so the documented flow terminates. Push more UI
-#   changes and the reviewed sha advances, correctly invalidating the
-#   artifact.
+# WHICH SHA THE ARTIFACT NAMES:
+#   The REVIEWED SHA, the last commit that touched a UI-adjacent path walked
+#   back from HEAD_REF, not HEAD. Committing the artifact is itself a commit,
+#   so it can never name the commit it is committed into. The reviewed sha
+#   does not move when the artifact lands, because the artifact directory is
+#   excluded from UI-adjacent matching. Push more UI changes and it advances,
+#   which invalidates the artifact.
 #
 # Verdict policy, chosen by UI_CRAFT_GATE_POLICY ("strict" selects strict;
-# unset or any other value selects blocking). Only CRITICAL and HIGH findings
-# block a merge by default; MEDIUM, LOW and TASTE findings ship recorded.
+# unset or any other value selects blocking).
 #   blocking (the default):
-#     - Every verdict and overall is GREEN or YELLOW. Any RED -> exit 1.
-#     - A YELLOW verdict (a dimension's or overall) passes only when
-#       evidence.open_findings records the findings behind it: a non-empty
-#       array of canonical findings at MEDIUM, LOW or TASTE. A YELLOW with
-#       nothing recorded -> exit 1, because a verdict nobody can act on later
-#       is not a verdict.
-#     - overall is GREEN only when every present verdict is GREEN; overall
-#       GREEN over a YELLOW dimension -> exit 1 (self-contradictory).
-#   strict (opt-in, the rule before 0.6.7):
-#     - Every verdict AND overall MUST be GREEN. Any YELLOW or RED -> exit 1.
+#     - Any RED verdict or overall -> exit 1.
+#     - Any YELLOW, a dimension's or overall, with an empty or absent
+#       evidence.open_findings -> exit 1. One check for the whole artifact,
+#       not one per dimension: how a dimension earned its YELLOW is not read.
+#     - overall GREEN over a YELLOW dimension -> exit 1 (self-contradictory).
+#   strict (opt-in):
+#     - Any present verdict or overall that is not GREEN -> exit 1.
 #   Both policies:
-#     - blocker_findings MUST be empty, and no finding in blocker_findings,
-#       high_findings or evidence.open_findings may carry severity CRITICAL
-#       or HIGH -> otherwise exit 1. The derivation table gives a dimension
-#       with such a finding a RED verdict, so one sitting beside GREEN or
-#       YELLOW verdicts is a self-contradicting artifact, whichever array
-#       holds it.
-#     - evidence.open_findings, when present, is an array of canonical
-#       findings (validated against the schema's finding definition).
-#   The fix-round cap lives with this rule: after two fix rounds on one
-#   change, the remaining MEDIUM/LOW/TASTE findings go into
-#   evidence.open_findings and the artifact carries the verifier's real
-#   tokens. A YELLOW artifact with its findings recorded is the normal way a
-#   reviewed change ships; rerunning the review to chase a GREEN is the loop
-#   this policy exists to end.
+#     - A non-empty blocker_findings, or a CRITICAL or HIGH finding in
+#       blocker_findings, high_findings or evidence.open_findings -> exit 1.
+#       Such a finding makes its dimension RED, so one beside GREEN or YELLOW
+#       verdicts contradicts them. No other key inside evidence is read.
+#     - evidence.open_findings, when present, is an array of findings that
+#       match the schema's finding definition.
 #
 # UI-adjacent detection:
 #   Every changed path (BASE_REF...HEAD_REF, or all tracked files on a fresh
@@ -98,11 +76,8 @@
 #                   its CI job, not per run.
 #
 #   GITHUB_SHA is deliberately NOT read. On pull_request events it names the
-#   ephemeral merge commit GitHub synthesizes for the check run, a sha that
-#   no artifact can have been written against. The reviewed-sha binding above
-#   works on merge-commit checkouts without it, because git's pathspec
-#   history simplification walks through the merge to the real commit that
-#   touched the UI file.
+#   ephemeral merge commit of the check run, which no artifact can have been
+#   written against; the pathspec walk above finds the real commit without it.
 #
 # Exit codes:
 #   0 -- no UI-adjacent change, OR UI change + a valid artifact that passes
@@ -112,11 +87,9 @@
 #   2 -- usage or configuration error (bad flag, unresolvable ref, missing or
 #        unparseable schema, no usable UI patterns, git failure)
 #
-# No env-var or CLI-flag bypass. Wire this as a required status check (or a
-# pre-push hook step) so a failing gate blocks the merge; nothing here reads
-# a "skip" variable by design. UI_CRAFT_GATE_POLICY picks between two
-# policies that both fail a RED verdict and a CRITICAL or HIGH finding; no
-# value of it passes an artifact the blocking policy fails.
+# No env-var or CLI-flag bypass: nothing here reads a "skip" variable, and no
+# value of UI_CRAFT_GATE_POLICY passes an artifact the blocking policy fails.
+# Wire this as a required status check or a pre-push hook step.
 # ---------------------------------------------------------------------------
 
 set -euo pipefail
@@ -154,9 +127,10 @@ invalidate it. Full rationale in the header of this script and in ci/README.md.
 
 Verdict policy (UI_CRAFT_GATE_POLICY; unset or any value but "strict" means
 blocking):
-  blocking  GREEN and YELLOW pass, RED fails. A YELLOW passes only when
-            evidence.open_findings records the MEDIUM, LOW and TASTE findings
-            behind it. overall GREEN over a YELLOW dimension fails.
+  blocking  GREEN and YELLOW pass, RED fails. With any YELLOW,
+            evidence.open_findings holds at least one MEDIUM, LOW or TASTE
+            finding for the whole artifact. overall GREEN over a YELLOW
+            dimension fails.
   strict    every verdict and overall must be GREEN.
   Both fail a non-empty blocker_findings and any CRITICAL or HIGH finding in
   blocker_findings, high_findings or evidence.open_findings.
@@ -198,9 +172,8 @@ cd "$REPO_ROOT"
 
 # ---------------------------------------------------------------------------
 # Ref resolution. BASE_REF falls back to HEAD^ then to "all tracked files" so
-# the gate stays runnable on a fresh or shallow clone. HEAD_REF gets the same
-# --verify treatment BASE_REF has always had: an unresolvable HEAD_REF used to
-# make `git diff` fail silently and report "no UI files changed. PASS."
+# the gate stays runnable on a fresh or shallow clone. HEAD_REF is verified,
+# or an unresolvable one would make `git diff` fail silently and report a pass.
 # ---------------------------------------------------------------------------
 git rev-parse --verify --quiet "${HEAD_REF}^{commit}" >/dev/null \
   || fatal "HEAD_REF=$HEAD_REF is not a resolvable commit"
@@ -243,8 +216,7 @@ if [ -n "$UI_PATHS_FILE" ]; then
     case "$trimmed" in \#*) continue ;; esac
     UI_PATTERNS+=("$trimmed")
   done < "$UI_PATHS_FILE"
-  # A comment-only or empty pattern file used to match nothing and report
-  # "No UI-adjacent files changed. PASS." -- an unadvertised bypass.
+  # An empty pattern file would match nothing and pass: an unadvertised bypass.
   [ ${#UI_PATTERNS[@]} -gt 0 ] \
     || fatal "UI_PATHS_FILE $UI_PATHS_FILE yields zero patterns (only blanks and # comments)"
 else
@@ -731,8 +703,8 @@ def cmd_validate(argv):
             problems.append([
                 "YELLOW verdict(s) with no open findings recorded: {}.".format(
                     ", ".join(yellows + (["overall"] if overall == "YELLOW" else []))),
-                "A YELLOW passes only when {} lists the MEDIUM, LOW".format(OPEN_FINDINGS),
-                "and TASTE findings behind it (canonical finding shape: id, dimension,",
+                "A YELLOW passes only when {} holds at least one MEDIUM, LOW".format(OPEN_FINDINGS),
+                "or TASTE finding for the whole artifact (canonical finding shape: id, dimension,",
                 "severity, confidence, file, title). Record the verifier's open",
                 "findings there and commit the artifact again; a YELLOW with its",
                 "findings recorded passes, so the review is not rerun to chase GREEN.",
@@ -872,10 +844,9 @@ if [ -z "$FOUND_ARTIFACT" ]; then
   echo ""
   echo "       /ui-craft:improve-ui <scope-or-PR-preview-URL>"
   echo ""
-  echo "     improve-ui is the pass that dispatches ui-team-lead's full"
-  echo "     specialist fleet plus ui-verifier, so it is the only skill that"
-  echo "     produces every verdict this gate requires. review-ui runs an"
-  echo "     adaptive 3-5 specialist subset and cannot fill the artifact."
+  echo "     improve-ui sizes the review to the change and puts a verifier"
+  echo "     behind it; six verdicts do not mean six reviewers. review-ui"
+  echo "     writes no artifact."
   echo ""
   echo "  2. Save the verdict to the expected artifact path, matching"
   echo "     ci/verdict-artifact-schema.json. A minimal GREEN artifact:"
@@ -907,9 +878,9 @@ if [ -z "$FOUND_ARTIFACT" ]; then
   echo "     path -- NOT the current HEAD. Committing the artifact does not"
   echo "     change it, which is why this flow terminates."
   echo ""
-  echo "     Write the verifier's real tokens. A YELLOW verdict passes when"
-  echo "     evidence.open_findings lists the MEDIUM, LOW and TASTE findings"
-  echo "     behind it; RED and any CRITICAL or HIGH finding fail."
+  echo "     Write the verifier's real tokens. With any YELLOW,"
+  echo "     evidence.open_findings holds at least one MEDIUM, LOW or TASTE"
+  echo "     finding; RED and any CRITICAL or HIGH finding fail."
   echo ""
   echo "  3. Commit + push the artifact on the branch:"
   echo ""

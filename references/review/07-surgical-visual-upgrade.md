@@ -31,18 +31,14 @@ Before any edit, classify every element of the target:
 
 Golden rule of the gray zone: when unsure whether something is logic or style, leave it and style alongside it. A less elegant CSS solution that cannot break the app beats an elegant refactor that might. The #1 way an upgrade breaks an app is JSX restructuring for aesthetic reasons -- a lost conditional wrapper, a moved key, a reordered child that depended on DOM position. Add CSS to the existing structure; never reshape structure to fit CSS preferences.
 
-**Upgrade means replace, not delete.** Slop is upgraded aggressively, and
-"aggressively" means the defect's device is replaced, never merely stripped.
-Every device removed in a layer leaves a named successor in the same layer: the
-card frame that goes becomes a heading plus spacing or a measured edge, the
-uniform `shadow-sm` becomes a three-level elevation scale, the tinted icon oval
-becomes icons at line height in one chosen family. Section 7's cure column is
-mandatory, not illustrative -- an upgrade whose net effect is subtraction lands
-on the flat default, which is a worse place than the generic default it started
-from. The working list of replacement devices is
-`references/aesthetic/06-substance-floor.md` section 6; when the replacement
-cannot be named, the removal is not made and it goes to the owner as an open
-question.
+**Upgrade means replace, not strip.** A visual device removed in a layer leaves a named
+successor in the same layer: the card frame that goes becomes a heading plus spacing or a
+measured edge, the uniform `shadow-sm` becomes a three-level elevation scale, the tinted icon
+oval becomes icons at line height in one chosen family. Section 7's cure column is
+mandatory, and the working list is `references/aesthetic/06-substance-floor.md` section 6;
+when the replacement cannot be named, the removal goes to the owner as an open question.
+Text, labels, badges and duplicate controls that do nothing for the person are the exception:
+they are deleted.
 
 ## 2. Audit before prescription
 
@@ -104,7 +100,13 @@ Adding reveal animations non-destructively: `data-*` attributes on existing JSX 
 
 ## 6. Post-op verification
 
-Functionality first, and any failure blocks all visual assessment: every route, every form, every state toggle, every handler, auth flow, console clean, no undefined-property errors, all conditional renders (loading/error/empty) intact. Then the visual pass: no framework-default accent anywhere, no pure `#000`-on-`#FFF`, display face on headings with negative tracking and compressed leading, body text constrained to a readable measure, generous card padding, consistent radius language, hover + active + focus-visible on all interactive elements, background atmosphere present, motion tokens (not keyword easings), reduced-motion respected. Then the substance pass (`references/aesthetic/06-substance-floor.md` section 1): the accent visible on the primary action and on the current or selected state, as a fill and not only as text; three surface levels with every adjacent boundary measured at 1.15:1 of tint or 1.3:1 of edge, in pixels and not in delta-L; a findable edge on every data panel at 100% zoom; one focal visual per screen; and real imagery wherever the product's subject is visual, at one image or figure per two sections and an icon or thumbnail on every entity row the domain has one for. Then the copy placement pass (`references/design/12-copy-placement-and-volume.md`): nothing above the primary content but the identity block, one lede inside that surface's budget and the primary action; no paragraph inside the hero; no orphan paragraph; no run of three text-only sections; and no prose whose position depends on a third-party slot rendering. Then the responsive pass at the standard widths (`review/03-viewport-matrix.md`), including viewport units per `responsive/01-fluid-and-intrinsic-sizing.md` §7 (not bare `vh`). Last, the rollback check: removing the override import reverts cleanly; no existing CSS was deleted; no JSX structure changed -- the owner can accept or reject the upgrade as one unit.
+Functionality first, and any failure blocks all visual assessment: every route, form, state toggle, handler and conditional render (loading, error, empty), the auth flow, and a clean console. Then, in order:
+
+1. **The visual pass**: no framework-default accent, no pure `#000`-on-`#FFF`, display face on headings with tuned tracking and leading, body text at a readable measure, one radius language, hover, active and focus-visible on every interactive element, palette curves rather than keyword easings, reduced motion respected.
+2. **The substance pass**: S1 to S7 of `references/aesthetic/06-substance-floor.md` section 1, with boundaries measured in pixels.
+3. **The copy pass**: every text left on the screen earns its place, and what remains sits where `references/design/12-copy-placement-and-volume.md` allows.
+4. **The responsive pass** at the standard widths (`review/03-viewport-matrix.md`), including viewport units per `responsive/01-fluid-and-intrinsic-sizing.md` §7.
+5. **The rollback check**: removing the override import reverts cleanly, no existing CSS was deleted and no JSX structure changed beyond deletions the user picked, so the owner can accept or reject the upgrade as one unit.
 
 Scope discipline: "make the hero look good" upgrades the hero, not the site. Respect the ask; upgrading more than asked adds risk with no mandate.
 
@@ -128,7 +130,7 @@ The recurring generic-default defects and their cures (framework-default example
 | No accent on the primary action | The brand accent as a FILL on the primary action and on the current or selected state, at OKLCH chroma 0.10 or above at its rendered lightness |
 | Icon-cards standing in for imagery | The real subject: screenshots, product shots, photography, commissioned illustration, the domain's own entity icons. One real image or figure per two sections |
 | A hairline at 0.10 alpha or less as the only boundary on dark | Raise the alpha until the edge measures 1.3:1 against both surfaces, or replace it with a one-sided rim light plus a tint step that measures 1.15:1 |
-| A prose blob above the tool | The product first: H1, identity block, one lede inside the surface's budget, one action. The explanation moves below the primary content into a headed section, or behind a `details` whose summary names what is inside |
+| A prose blob above the tool | The product first: H1, identity block, one lede inside the surface's budget, one action. Cut the explanation to what somebody needs; that part moves below the primary content into a headed section, or behind a `details` whose summary names what is inside |
 
 ## 8. Scanner and hook findings on code you just wrote
 
@@ -139,9 +141,5 @@ A scanner or hook finding is defect evidence, not proof of quality, and a clean 
 ## See also
 
 - `references/design/09-token-drift-and-retints.md` -- token-system integrity during the retint
-- `references/design/01-color-oklch.md` -- constructing the replacement palette
-- `references/design/04-motion.md` -- the motion palette the new states draw from
 - `references/catalogue/01-ai-tells.md` -- what the upgrade must not land on (including the tasteful-default trap)
-- `references/aesthetic/06-substance-floor.md` -- the floor the upgraded surface must still clear, and the replacement device for every removal
-- `references/design/12-copy-placement-and-volume.md` -- where the surviving copy is allowed to sit
 - `references/review/04-verdicts-and-verification.md` -- verdict discipline for the post-op report
