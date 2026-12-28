@@ -146,11 +146,11 @@ Each row above is a config edit, not a code migration, so the whole wave is usua
 
 ## The TypeScript 7 typecheck gate
 
-TypeScript 7.0 went GA on 2026-07-08. The Go-native compiler now ships as **`typescript@7` itself**, whose only binary is `tsc`; the official side-by-side package `@typescript/typescript6` ships `tsc6` and re-exports the TypeScript 6 API. Microsoft's documented layout is `"@typescript/native": "npm:typescript@^7.0.2"` plus `"typescript": "npm:@typescript/typescript6@^6.0.2"`; the fleet's `ts7` alias plus `typescript@^6.0.3` is an equivalent arrangement, and either is acceptable in a reviewed project. Detect TypeScript 7 by version (`--version` prints `Version 7.`), never by alias name. The `@typescript/native-preview` package and its `tsgo` binary were the *preview* channel for that work; that channel was abandoned after `7.0.0-dev.20260707.2` (2026-07-07) and must never be installed. `tsgo` or `@typescript/native-preview` in a project is itself a finding: the project is pinned to a dev nightly of a dead channel.
+TypeScript 7.0 went GA on 2026-07-08. The Go-native compiler now ships as **`typescript@7` itself**, whose only binary is `tsc`; the official side-by-side package `@typescript/typescript6` ships `tsc6` and re-exports the TypeScript 6 API. Microsoft's documented layout is `"@typescript/native": "npm:typescript@^7.0.2"` plus `"typescript": "npm:@typescript/typescript6@^6.0.2"`; a `ts7` alias plus `typescript@^6.0.3` is an equivalent arrangement, and either is acceptable in a reviewed project. Detect TypeScript 7 by version (`--version` prints `Version 7.`), never by alias name. The `@typescript/native-preview` package and its `tsgo` binary were the *preview* channel for that work; that channel was abandoned after `7.0.0-dev.20260707.2` (2026-07-07) and must never be installed. `tsgo` or `@typescript/native-preview` in a project is itself a finding: the project is pinned to a dev nightly of a dead channel.
 
 Both compilers stay installed, because **TypeScript 7.0 ships no programmatic compiler API**. The official position is that 7.1 is expected to introduce a new and different one. Until then `typescript` 6.x remains the API provider for typescript-eslint, ts-jest, ts-morph, Stryker, custom transformers, and the editor's tsserver. Dual-compiler, not a swap.
 
-The fleet contract installs both under distinct names:
+The `ts7` alias arrangement installs both under distinct names:
 
 ```jsonc
 // package.json
@@ -169,7 +169,7 @@ The fleet contract installs both under distinct names:
 | Whole-monorepo type-check where TS6 cold-start dominates | Editor tsserver (still TS6-backed) |
 | Strictness-ladder verification per step | JS/JSDoc-heavy checking (closure-style annotations are intentionally narrowed in the new JS checker) |
 
-**Resolving the gate in a reviewed project.** Projects name the TS7 package differently (the fleet's `ts7` alias, Microsoft's `@typescript/native`, or `typescript@7` itself), so resolve the compiler by version: try `node_modules/ts7/bin/tsc`, `node_modules/@typescript/native/bin/tsc`, then `node_modules/typescript/bin/tsc`, and use the first whose `--version` prints `Version 7.` (Microsoft's side-by-side layout keeps TypeScript 6 at `node_modules/typescript/bin/tsc6`). Redirect the output to a log and read the exit code: any non-zero exit is a failure, and TS7 exits 1 where TS6 exits 2, so test for non-zero rather than for one number.
+**Resolving the gate in a reviewed project.** Projects name the TS7 package differently (the `ts7` alias, Microsoft's `@typescript/native`, or `typescript@7` itself), so resolve the compiler by version: try `node_modules/ts7/bin/tsc`, `node_modules/@typescript/native/bin/tsc`, then `node_modules/typescript/bin/tsc`, and use the first whose `--version` prints `Version 7.` (Microsoft's side-by-side layout keeps TypeScript 6 at `node_modules/typescript/bin/tsc6`). Redirect the output to a log and read the exit code: any non-zero exit is a failure, and TS7 exits 1 where TS6 exits 2, so test for non-zero rather than for one number.
 
 ```bash
 # Prefer the project's own typecheck script: it names every tsconfig. By path, pass -p for each project

@@ -436,6 +436,6 @@ Implications:
 - MDN `tabindex`: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/tabindex
 - MDN `inert`: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert
 - web.dev — Control focus with tabindex: https://web.dev/articles/control-focus-with-tabindex
-- web.dev — Keyboard: https://web.dev/learn/accessibility/keyboard/
+- web.dev — Keyboard focus: https://web.dev/learn/accessibility/focus
 - Radix Dialog (reference implementation): https://www.radix-ui.com/primitives/docs/components/dialog
 - React Aria FocusScope: https://react-spectrum.adobe.com/react-aria/FocusScope.html

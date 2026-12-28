@@ -539,7 +539,7 @@ Rule: automated tools catch the obvious. SR testing is manual. Before shipping m
 - MDN ARIA: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA
 - MDN Semantics in HTML: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML
 - web.dev — Learn Accessibility: https://web.dev/learn/accessibility/
-- web.dev — ARIA and HTML: https://web.dev/articles/aria-html
+- web.dev — ARIA and HTML: https://web.dev/learn/accessibility/aria-html
 - W3C WAI — Using ARIA: https://www.w3.org/TR/using-aria/
 - WCAG 2.5.3 Label in Name: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
 - WebAIM — Screen Reader Testing: https://webaim.org/articles/screenreader_testing/

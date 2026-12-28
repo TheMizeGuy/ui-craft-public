@@ -205,9 +205,9 @@ them.
 | `../corpus/blind-2026-12-21-run1.json`, `run2.json` | **Measurements, not a baseline.** Two dispatches of the 0.8.0 auditor. Their readings are in the dated section below. |
 | `../corpus/blind-2026-11-09-run1.json` to `run4.json` | **Measurements, not a baseline.** Four dispatches of the auditor on 2026-11-09 across two model classes, three at 0.7.0 and one at 0.7.1. They gate nothing and the selftest does not read them; their readings are in the dated section below. |
 | `../corpus/baseline-2026-09-22.json` | **Superseded, kept as history.** The 0.6.0 blind run, which scored recall 0.958 / precision 0.92 against the 48-label corpus of 0.6.8. It measured an auditor that ran the scanner itself as its first pass, over fixtures whose comments name their answers, so it is a pipeline reading taken with the answer partly in view and is not like for like with the 0.7.0 run. Do not gate on it. |
-| `../corpus/baseline-2026-09-01.json` | **Superseded, kept as history.** The 0.5.0 blind run over 21 fixtures, which scored recall 0.828 / precision 0.960 against the 29-label corpus of its day. It predates everything added in 0.6.0, so against the current 46-label corpus it reads 0.500 / 0.920. That drop is the corpus growing, not detection getting worse. Do not gate on it. |
-| `../corpus/baseline-2026-07-27.json` | **Superseded, kept as history.** The 0.3.0 blind run over 15 fixtures. It scored recall 0.917 / precision 0.957 against the 24-label corpus after the 2026-09-01 label split (0.900 / 0.783 before it) and predates every fixture added since, so against the current corpus it reads 0.457 / 0.913. Do not gate on it. |
-| `../corpus/baseline-0.1.2.json` | **Superseded, kept as history.** The 0.1.2 blind run, captured against an 18-label corpus. It reads 0.304 / 0.933 against the current corpus, well below threshold, only because it predates thirty fixtures, the 2026-09-01 label split and everything added in 0.6.0. Do not read that as a regression and do not gate on it. |
+| `../corpus/baseline-2026-09-01.json` | **Superseded, kept as history.** The 0.5.0 blind run over 21 fixtures, which scored recall 0.828 / precision 0.960 against the 29-label corpus of its day. It predates everything added since, so against today's labels its recall is far lower. That drop is the corpus growing, not detection getting worse. Do not gate on it. |
+| `../corpus/baseline-2026-07-27.json` | **Superseded, kept as history.** The 0.3.0 blind run over 15 fixtures. It scored recall 0.917 / precision 0.957 against the 24-label corpus after the 2026-09-01 label split (0.900 / 0.783 before it) and predates every fixture added since, so against today's labels its recall is far lower. Do not gate on it. |
+| `../corpus/baseline-0.1.2.json` | **Superseded, kept as history.** The 0.1.2 blind run, captured against an 18-label corpus. Against today's labels it reads well below threshold, only because it predates the 2026-09-01 label split and every fixture added since. Do not read that as a regression and do not gate on it. |
 
 At the 0.1.2 corpus (18 labels across 10 fixtures) the answer key scored 0.889
 and the blind run scored 0.833. Quoting 0.889 as "the" recall overstated measured
@@ -288,8 +288,8 @@ Both drafts let the auditor read less on a diff. Model class opus, over the blin
 
 | Run | Draft | Agents | Auditor alone, recall / precision | Pipeline (gated reading) | Clean controls |
 |---|---|---|---|---|---|
-| `run1` | Reading list, catalogue steps and verdict line shortened for every scope | three, about 24 files each | 0.913 / 0.887 | 0.957 / 0.857 | four over tolerance |
-| `run2` | 0.8.0's wording for whole pages, new sentences for diffs only | one, all 72 files | 0.855 / 0.937 | 0.913 / 0.900 | two over tolerance |
+| `run1` | Reading list, catalogue steps and verdict line shortened for every scope | three, about 24 files each | 0.913 / 0.887 | 0.957 / 0.857 | over tolerance: three alone, four merged |
+| `run2` | 0.8.0's wording for whole pages, new sentences for diffs only | one, all 72 files | 0.855 / 0.937 | 0.913 / 0.900 | over tolerance: two in either reading |
 
 Both fail on clean controls, so the auditor ships with its 0.8.0 text unchanged; that text's
 readings are in the next section. The second draft differed from it on whole pages by little more
@@ -305,6 +305,9 @@ file. The two 0.8.0 arrays are committed; the 0.7.4 ones are quoted for comparis
 |---|---|---|---|
 | 0.7.4 | 0.870 / 0.952, 0.870 / 0.984 | 0.928 / 0.914, 0.928 / 0.941 | within tolerance |
 | 0.8.0 | 0.870 / 0.984, 0.855 / 0.983 | 0.928 / 0.941, 0.928 / 0.941 | within tolerance |
+
+Both 0.8.0 runs found three of the four judgment-only labels, at precision 1.000. The fourth is
+`motion-rhythm.html`'s M6, which the baseline missed as well.
 
 An earlier draft of the 0.8.0 auditor also filed functional and accessibility defects it met on the
 way. It read 0.942 / 0.855 in one run and broke two clean controls, so those defects now go in the
@@ -477,10 +480,10 @@ expression.
 
 **Clean controls** (`expected: []` plus a per-fixture `maxIncidentalFindings`)
 invert the test: any finding is an incidental, and the control fails if
-incidentals exceed the tolerance. The three older controls carry tolerance 1;
-`reduced-motion-opt-in.html` and `allowed-choice.html` (2026-09-01) carry 0,
-because the single plausible incidental on each is exactly the regression the
-control exists to catch. Exit `0` requires recall AND precision AND every clean control within
+incidentals exceed the tolerance. Four controls carry tolerance 1
+(`small-avatar-clean.html`, `clean-intentional.html`, `fluid-adaptive-clean.html` and
+`hero-scroll-poster.html`); every other carries 0, because the single plausible
+incidental on each is exactly the regression the control exists to catch. Exit `0` requires recall AND precision AND every clean control within
 tolerance, so a flood of false positives on `small-avatar-clean.html` or
 `clean-intentional.html` fails the gate even at perfect recall.
 
@@ -553,22 +556,24 @@ a busy fixture makes misses ambiguous.
 
 ## Corpus provenance
 
-Nineteen fixtures are copied verbatim from `anti-slop`'s design corpus (same owner,
-MIT), and their labels are that corpus's ground truth re-derived against
+Most fixtures are copied verbatim from [anti-slop](https://github.com/TheMizeGuy/anti-slop)'s
+design corpus (same owner, MIT): every one whose `source` in `../corpus/labels.json` starts with
+`copied`. Their labels are that corpus's ground truth re-derived against
 `references/catalogue/01-ai-tells.md`. Five came first (`gradient-hero`,
 `shadcn-card-kit`, `frosted-nav-neon`, `legacy-marketing-page`,
-`small-avatar-clean`); the remaining fourteen were ported on 2026-09-22. Seven of
-those carry tells (`hero-triplet-verbatim`, `uniform-control-radius`,
+`small-avatar-clean`), fourteen were ported on 2026-09-22, and the rule pairs and the
+`design-system/` pair of anti-slop 2.5 came with 0.7.0. Seven of the fourteen carry tells (`hero-triplet-verbatim`, `uniform-control-radius`,
 `bootstrap-unthemed.css`, `marketing-defaults`, `motion-rhythm`,
 `gallery-unlabelled`, `legacy-theme.css`) and seven are clean controls: six
 near-miss controls at tolerance 0 (`near-miss-controls`, `chosen-border-gray.css`,
 `tokens-clean.css`, `hatched-wordmark`, `responsive-type-clean`,
 `media-control-glyph.tsx`) and `hero-scroll-poster` at tolerance 1, whose planted
-tell has no ui-craft catalogue home. Everything else is authored
+tell has no ui-craft catalogue home. The rest is authored
 for ui-craft: `presence-single`, `cream-serif-sage`, `token-drift`, `missing-states`
 and `clean-intentional` cover gaps the first copied set left, five more came with the
-0.3.0 responsive work, six with the 2026-09-01 catalogue review, and five with the
-0.6.0 substance and copy-placement rows. `../corpus/README.md` carries the
+0.3.0 responsive work, six with the 2026-09-01 catalogue review, five with the
+0.6.0 substance and copy-placement rows, `mono-readouts` with 0.6.2 and the
+`focus-ring-on-focus` pair with 0.7.0. `../corpus/README.md` carries the
 fixture-by-fixture tables.
 
 **A translated label is re-derived, never carried across.** anti-slop's severities and
@@ -646,7 +651,7 @@ prior baselines and this file withheld from the reviewer. It supersedes
 
 | Metric | Value | Reading |
 |---|---|---|
-| recall | **0.828** (24/29) | The detection signal against the 29-label corpus. Not comparable with 0.917 at 0.3.0: that run predates six fixtures and five labels, and scores 0.759 / 0.957 against the current corpus. |
+| recall | **0.828** (24/29) | The detection signal against the 29-label corpus. Not comparable with 0.917 at 0.3.0: that run predates six fixtures and five labels, and scores 0.759 / 0.957 against the 0.5.0 corpus. |
 | precision | 0.960 (24/25) | One unmatched finding, accounted for below. |
 | clean controls | all five at zero | Includes the two tolerance-0 controls added the same day, `reduced-motion-opt-in.html` and `allowed-choice.html`. |
 

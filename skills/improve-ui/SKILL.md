@@ -66,6 +66,8 @@ PROJECT CONTEXT: <what Step 2 gathered>
 PRIOR LEDGER: <its path | none>
 ```
 
+For a redesign the brief also gives the type scale and the page length in numbers, the live page's beside the new one's: a reviewer cannot check "denser" or "calmer".
+
 ## Step 4: Run the pass
 
 Create the run directory, then follow the phases of `${CLAUDE_PLUGIN_ROOT}/agents/ui-team-lead.md` with the brief.

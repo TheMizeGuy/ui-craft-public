@@ -530,7 +530,7 @@ W3C DTCG `$extensions` field supports brand inheritance (`com.tokens.extends: "B
 - Tailwind v4 docs — `https://tailwindcss.com/docs` (CSS-first config)
 - `class-variance-authority` 0.7+ — `https://cva.style`
 - `tailwind-merge` — `https://github.com/dcastil/tailwind-merge`
-- Style Dictionary — `https://amzn.github.io/style-dictionary/`
+- Style Dictionary — `https://styledictionary.com/`
 - Terrazzo — `https://terrazzo.dev`
 - shadcn `cn` helper — `https://ui.shadcn.com/docs/installation`
 - `references/architecture/01-component-patterns.md` — CVA in components

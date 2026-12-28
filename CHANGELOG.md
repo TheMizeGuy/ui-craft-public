@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.9.1 — 2026-12-28
+
+A README that shows its proof, links that lead somewhere and the right update command. The agents,
+the scanner, the catalogue, the schemas and the gate are unchanged.
+
+- **README.** It opens with two findings from a recorded run and says who the plugin is for, what it
+  may do and what it costs. The latest blind runs stand in a table beside the scanner alone, with
+  the two shorter texts that failed and what the corpus does not show.
+- **Reference library.** `references/README.md` lists every file as a link. These tables were in the
+  README.
+- **Installing and updating.** Update with `claude plugin update ui-craft@ui-craft-public` in a
+  shell, then run `/reload-plugins` in an open session. The README named a command that does not
+  exist inside a session, and asked for a restart that is not needed. The advice to write
+  `enabledPlugins` by hand is gone, because that entry alone does not install the plugin.
+- **Requirements.** The scanner step of a review needs Node 18 or later. The README said the skills
+  did not need Node.
+- **Plugin description.** Three sentences now, and they name the one case in which a review applies
+  fixes without asking.
+- **Dead links.** Eight addresses in the reference files led nowhere and now point to the pages' new
+  places.
+- **Corpus and harness notes.** They said the `design-system/` pair was still missing and counted
+  four stylesheets and nineteen copied pages. The pair is there, there are five stylesheets, and most
+  of the pages come from anti-slop. Scores of old runs against "the current corpus" are gone, because
+  they went stale with every page added.
+- **Credits.** The README names VibeCurb, Anthropic's frontend-design skill, ui-ux-pro-max and the
+  vibecoded-design-tells study.
+- **`improve-ui`.** For a redesign the reviewers get the type scale and the page length in numbers,
+  the live page's beside the new one's.
+
 ## 0.9.0 — 2026-12-22
 
 Reviewers read what their change needs, and rules that disagreed now agree.
@@ -182,7 +211,7 @@ runs are recorded in `tests/harness/README.md` with their findings files.
 
 ## 0.7.0 — 2026-10-26
 
-Measured against the 0.6.8 release. Impeccable's 450 antipattern fixture pairs: the scanner alone hits 228 (68 before) across 22 of its rules (6 before). The corpus grows from 41 fixtures and 48 labels to 71 fixtures, a DESIGN.md and 69 labels; the scanner alone scores 0.928 / 0.970 on it (0.896 / 0.915 before). Blind auditor alone 0.884 / 0.984 (0.870 / 0.779 before the scorer learned to count a further instance of a matched tell as an instance rather than a false positive), the pipeline the release gates 0.957 / 0.943, and the judgment-only labels 2 of 4, reported and not gated. On Limerino's 39 HTML pages the scanner reports 72 findings where 0.6.8 reported 62: three new findings that anti-slop 2.5 also files, the admin index's missing imagery, ten W11 findings on release-notes pages the old scanner masked (an `<ol>` named inside a CSS comment counted as the page's primary element; they are silent under `--surface article`), and three narrowings. The scanner selftest grows from 120 to 337 cases, the design-hook selftest from 50 to 54.
+Measured against the 0.6.8 release. Impeccable's 450 antipattern fixture pairs: the scanner alone hits 228 (68 before) across 22 of its rules (6 before). The corpus grows from 41 fixtures and 48 labels to 71 fixtures, a DESIGN.md and 69 labels; the scanner alone scores 0.928 / 0.970 on it (0.896 / 0.915 before). Blind auditor alone 0.884 / 0.984 (0.870 / 0.779 before the scorer learned to count a further instance of a matched tell as an instance rather than a false positive), the pipeline the release gates 0.957 / 0.943, and the judgment-only labels 2 of 4, reported and not gated. On the 39 HTML pages of a real site the scanner reports 72 findings where 0.6.8 reported 62: three new findings that anti-slop 2.5 also files, one index page's missing imagery, ten W11 findings on release-notes pages the old scanner masked (an `<ol>` named inside a CSS comment counted as the page's primary element; they are silent under `--surface article`), and three narrowings. The scanner selftest grows from 120 to 337 cases, the design-hook selftest from 50 to 54.
 
 0.7.0 takes what transfers from impeccable (Paul Bakaus, Apache-2.0, studied at
 commit 3671d50f0) and re-expresses it in this plugin's words, thresholds and
@@ -285,9 +314,9 @@ maps each item to its impeccable source.
   `icon-only-button.html` 4.32:1 to 4.58:1, `icon-cards-no-imagery.html` 3.63:1
   to 4.58:1), and `cream-serif-sage.html` carries the T1 label its corrected
   Inter now plants. Fixtures 41 to 69 and labels 48 to 68, every new clean
-  control at tolerance 0. anti-slop's `design-system/` pair is not copied yet:
-  it needs a subdirectory the blind copy does not read, and probes pin the
-  DESIGN.md readings until it lands. Scored against the 2026-09-22 auditor run,
+  control at tolerance 0. anti-slop's `design-system/` pair came last, into a
+  subdirectory the blind copy keeps, and brings the totals to 71 and 69; probes
+  pin the DESIGN.md readings. Scored against the 2026-09-22 auditor run,
   the pipeline reads 0.956 / 0.956 (65 of 68 labels) and the auditor alone
   0.691, because that run predates every new label; the corpus README states the
   pair and exemption-twin rules.
@@ -1618,7 +1647,7 @@ Supersession pass: ui-craft natively absorbs the remaining external UI skills so
 
 ## 0.1.3 — 2026-07-16
 
-UI/UX fundamentals knowledge pass, distilled from a frame-by-frame analysis of Kole Jain's "Every UI/UX Concept Explained in Under 10 Minutes" (canonical analysis: vault `UI Design/13`). New prescriptive craft rules across the design references and the review rubric; no changes to agent scope, skill dispatch, or the ai-tells catalogue's matching behavior (corpus re-score not triggered).
+UI/UX fundamentals knowledge pass, distilled from a frame-by-frame analysis of Kole Jain's "Every UI/UX Concept Explained in Under 10 Minutes". New prescriptive craft rules across the design references and the review rubric; no changes to agent scope, skill dispatch, or the ai-tells catalogue's matching behavior (corpus re-score not triggered).
 
 - **New reference: `references/design/07-depth-and-overlays.md`.** Shadow tuning (opacity down / blur up, strength scaled to layer distance, the "if you notice the shadow it's wrong" litmus), tactile inner+outer button shadows, text-over-image overlay ladder (gradient scrim as the default, masked progressive blur as the premium), icon-box-equals-line-height sizing, ghost buttons, and the 2:1 horizontal:vertical button padding ratio. Indexed in the architect's and visual reviewer's reference tables, README, and ARCHITECTURE.
 - **Typography (`02-typography.md`).** Size-count caps by surface (≤6 sizes on marketing pages, dashboards capped ~24px with example ladders) and the display-tightening rule (letter-spacing -2%..-3%, line-height 110-120% on 32px+ text), plus two matching anti-pattern rows.

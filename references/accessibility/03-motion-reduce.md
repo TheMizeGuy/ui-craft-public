@@ -382,4 +382,4 @@ Or via CSS, neutralize the default transition under reduced motion:
 - MDN View Transition API: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API
 - Motion docs — useReducedMotion: https://motion.dev/docs/react-use-reduced-motion
 - Tailwind motion-safe / motion-reduce: https://tailwindcss.com/docs/hover-focus-and-other-states#motion
-- Pope Tech — Design Accessible Animation: https://pope.tech/blog/accessible-animation
+- Pope Tech — Design accessible animation and movement: https://blog.pope.tech/2025/12/08/design-accessible-animation-and-movement/

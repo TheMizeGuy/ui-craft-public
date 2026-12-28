@@ -284,4 +284,4 @@ P3 ships on every modern Apple display (iPhone 7+, iPad Pro 2017+, every M-serie
 | `filter: invert()` for dark mode | Inverts photos, maps, video, illustrations — visually wrong | Author dual values via `light-dark()` per token |
 | `transparent` in `color-mix()` or a JS-interpolated gradient | `transparent` = `rgba(0,0,0,0)`; interpolation that does not premultiply alpha passes through dark gray (CSS gradients and transitions premultiply and do not) | Use `oklch(L C H / 0)` or `color-mix(in oklch, var(--surface), transparent)` |
 
-([web.dev high-definition CSS color guide](https://web.dev/articles/high-definition-css-color-guide)).
+([Chrome for Developers: high definition CSS color guide](https://developer.chrome.com/docs/css-ui/high-definition-css-color-guide)).

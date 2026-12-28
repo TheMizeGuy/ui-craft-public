@@ -1,12 +1,13 @@
 # ui-craft Usage Guide
 
-A walkthrough of each skill: what to type, what happens, and what you get back. For the
-agent/reference file map, see [`README.md`](README.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md).
+A walkthrough of each skill: what to type, what happens, and what you get back. The sample reports
+show the format; the projects and findings in them are made up. Findings from real runs are in
+[`tests/corpus/`](tests/corpus/blind-2026-12-21-run1.json).
 
 ## Quickstart
 
-1. **Install**: see [Installation](README.md#installation) in the README (`ui-craft-public`
-   marketplace, or this repo's own single-plugin marketplace manifest).
+1. **Install** from the `ui-craft-public` marketplace: see [Installation](README.md#installation) in
+   the README.
 2. **Pick the skill**: `review-ui` for a quick targeted check, `improve-ui` when the question
    is "is this actually good" or the repo's CI gate needs a verdict (it is sized to the change
    and has a verifier behind it), `design-ui` to build something new, `optimize-ui` for
@@ -334,7 +335,7 @@ shows is scored `not shown`, with the check that would show it
    (TypeScript 7 resolved by version: the first of `node_modules/ts7/bin/tsc`,
    `node_modules/@typescript/native/bin/tsc`, `node_modules/typescript/bin/tsc` whose `--version`
    prints `Version 7.`; never bare `tsc`, since with two compilers installed the link is arbitrary), the project's build, and Lighthouse when
-   the project has it configured. The real TS7 gate needs a TypeScript 7 compiler installed (the fleet's
+   the project has it configured. The real TS7 gate needs a TypeScript 7 compiler installed (the
    `"ts7": "npm:typescript@~7.0.2"` alias or Microsoft's `@typescript/native` layout) (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck
    gate); without it the tooling line below reads as a fallback or a skip, never a silent pass.
 
@@ -517,7 +518,7 @@ it fires at most one stop continuation per finding per session.
 | A finding carries `[unverified: geometry measurement needed]` and sits at MEDIUM when it looks worse than that | Nobody measured that spatial claim, so the geometry evidence rule in `references/review/02-evidence-pipeline.md` capped it | Provide a browser tool, a running app, or full-size captures from CI. Taking the measurement removes the modifier and restores the finding's natural severity |
 | Fewer specialists than expected on screenshots | Only screenshot files matched scope: no code, no running app | Point the skill at source files or a running app to unlock responsive, motion, and runtime review |
 | A dimension reads `unaffected` or `not assessed` | `unaffected`: the change cannot move it, and the reason is beside it. `not assessed`: it can, and nobody examined it | Ask for that dimension explicitly, or use `improve-ui` |
-| Findings cite a reference file that seems out of date | Cache split-brain: the plugin cache was not re-synced after a source edit | Re-sync the plugin cache from source and start a fresh session (directory-source plugins do not auto-refresh on edits) |
+| Findings cite a reference file that is missing or out of date | The installed copy is older than the text that cites it | Update the plugin ([Installation](README.md#installation)), then run `/reload-plugins` in an open session |
 | `improve-ui` returns a truncated report | A subagent final message truncates around 60KB | Read `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo |
 | The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `/ui-craft:improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
 | "Entire project" (`all`) scope times out or reviews too much | No path filter applied; large repos exceed the file-count warning threshold | Scope to a directory or `diff`/`staged`/`pr` instead of `all` on large repos |

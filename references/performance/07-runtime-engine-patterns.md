@@ -234,4 +234,4 @@ Ordered by how often each one is the actual cause in real UI code.
 | Record heap snapshots | https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots |
 | AbortSignal on addEventListener (MDN) | https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener |
 | Transferable objects (MDN) | https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects |
-| scheduler.yield() | https://developer.chrome.com/blog/introducing-scheduler-yield |
+| scheduler.yield() | https://developer.chrome.com/blog/use-scheduler-yield |

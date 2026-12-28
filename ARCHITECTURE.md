@@ -12,7 +12,7 @@ One team of specialists that designs, reviews, improves, and optimizes UI on any
 ```
 ui-craft/
 ├── .claude-plugin/{plugin.json, marketplace.json}
-├── README.md / ARCHITECTURE.md / CHANGELOG.md / CLAUDE.md
+├── README.md / USAGE.md / ARCHITECTURE.md / CHANGELOG.md
 ├── hooks/hooks.json           opt-in design hook registration: PostToolUse on Edit|Write and Stop, both behind a shell guard on .claude/ui-craft/hook.json
 ├── skills/                    4 user-invoked entry points
 │   ├── design-ui/SKILL.md     "design a [thing]"
@@ -30,7 +30,7 @@ ui-craft/
 │   ├── ui-typescript-engineer.md   TS6/7 strictness + TS7 type gate
 │   ├── ui-verifier.md              last reader: evidence, cause, dedup, severity, verdict tokens, finish mode
 │   └── ui-team-lead.md             the improve-ui process: size, evidence, dispatch, verify, report
-├── references/                 self-contained knowledge files, 12 domains
+├── references/                 self-contained knowledge files, 12 domains; README.md is their index
 │   ├── catalogue/{01-ai-tells, 02-empirical-evidence}.md
 │   ├── review/{01-universal-rubric, 02-evidence-pipeline, 03-viewport-matrix, 04-verdicts-and-verification, 05-density-and-economy, 06-measurement-traps, 07-surgical-visual-upgrade}.md
 │   ├── platform/{01-web-overlay, 02-apple-overlay, 03-android-overlay}.md

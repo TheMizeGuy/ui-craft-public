@@ -9,6 +9,8 @@ audience: ui-designer
 
 A named vocabulary of style families, domain conventions, landing structures, pairing seeds, icon discipline and motion intensity, for a design whose look is still open. It supplies candidates and names; the point of view (`references/aesthetic/01-point-of-view.md`) decides. Several entries are one lazy application away from being a tell, and the hazard column says which.
 
+Condensed from [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT, Copyright (c) 2024 Next Level Builder), curated and merged with this library's conventions.
+
 ## 1. Style Families
 
 Pick one as gravity, then make it this product's through the POV worksheet.

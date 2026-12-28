@@ -9,6 +9,8 @@ audience: ui-designer
 
 Words appear in an interface for one reason: to make it easier to understand, and therefore easier to use. They are design material, not decoration, and they get the same intentionality as spacing and color. Before writing anything, ask what the design needs to say and how it helps the person navigate; copy can make a design feel as templated as the layout itself.
 
+Adapted from Anthropic's [frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) skill (Apache-2.0), changed and extended.
+
 ## 1. Voice Rules
 
 | Rule | Do | Not |

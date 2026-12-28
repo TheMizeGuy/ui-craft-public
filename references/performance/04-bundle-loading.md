@@ -156,7 +156,7 @@ Frameworks: `next/font` does preload + self-hosting + metric-override generation
 
 ### Font metric override calculator
 
-Use `https://seek-oss.github.io/capsize/font-metrics` or the browser-measured values from a reference implementation. Without metric overrides, `font-display: swap` visibly reflows when the custom font loads, which is visible CLS. With correct overrides, the swap is pixel-perfect.
+Use `createFontStack` from `https://github.com/seek-oss/capsize` or the browser-measured values from a reference implementation. Without metric overrides, `font-display: swap` visibly reflows when the custom font loads, which is visible CLS. With correct overrides, the swap is pixel-perfect.
 
 Source: https://web.dev/articles/css-size-adjust, https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/size-adjust.
 
@@ -269,9 +269,9 @@ import Script from "next/script";
 {hasConsent && <Script src="/tracker.js" strategy="afterInteractive" />}
 ```
 
-Budget the whole third-party surface: <= 150KB compressed combined. Flag any sync third-party script in `<head>` as a defect. Partytown (`https://partytown.builder.io/`) offloads GTM/GA/Hotjar to a Worker; main thread stays free for interaction.
+Budget the whole third-party surface: <= 150KB compressed combined. Flag any sync third-party script in `<head>` as a defect. Partytown (`https://partytown.qwik.dev/`) offloads GTM/GA/Hotjar to a Worker; main thread stays free for interaction.
 
-Sources: https://nextjs.org/docs/app/api-reference/components/script, https://partytown.builder.io.
+Sources: https://nextjs.org/docs/app/api-reference/components/script, https://partytown.qwik.dev/.
 
 ## Anti-patterns
 
@@ -303,7 +303,7 @@ Sources: https://nextjs.org/docs/app/api-reference/components/script, https://pa
 | Prerender | https://developer.chrome.com/docs/web-platform/prerender-pages |
 | bfcache | https://web.dev/articles/bfcache |
 | NotRestoredReasons | https://developer.mozilla.org/en-US/docs/Web/API/NotRestoredReasons |
-| Partytown | https://partytown.builder.io |
+| Partytown | https://partytown.qwik.dev/ |
 | Next.js lazy loading (`ssr: false` rules) | https://nextjs.org/docs/app/guides/lazy-loading |
 | fontaine (metric overrides outside Next) | https://github.com/unjs/fontaine |
 | Tree-shaking and side effects (webpack) | https://webpack.js.org/guides/tree-shaking |

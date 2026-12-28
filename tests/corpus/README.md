@@ -6,12 +6,12 @@ Labeled UI fixtures for scoring ui-craft's tell detection. Ground truth is
 - `fixtures/` -- small (mostly `< 60` line) fixtures, each with deliberately
   planted AI-tells, responsive or accessibility defects or, for the clean controls, none. Tell IDs live only in
   `labels.json`, never in the fixture markup, so a reviewer never sees the answer.
-  **Not every fixture is HTML.** Since the 2026-09-22 port the corpus also holds four
-  raw stylesheets (`bootstrap-unthemed.css`, `legacy-theme.css`, `chosen-border-gray.css`,
-  `tokens-clean.css`), one TSX component (`media-control-glyph.tsx`) and one CSS-in-TS module
-  (`mono-readouts.ts`), because several catalogue rows target raw CSS and component source
+  **Not every fixture is HTML.** The corpus also holds five raw stylesheets
+  (`bootstrap-unthemed.css`, `legacy-theme.css`, `chosen-border-gray.css`, `tokens-clean.css`,
+  `design-system/drift.css`), one TSX component (`media-control-glyph.tsx`) and one CSS-in-TS
+  module (`mono-readouts.ts`), because several catalogue rows target raw CSS and component source
   rather than markup. A run that globs `fixtures/*.html` silently scores every non-HTML
-  fixture as missed.
+  fixture, and the pair in `design-system/`, as missed.
 - `labels.json` -- expected findings per fixture in the canonical shape, each citing
   a `tellRef` from `references/catalogue/01-ai-tells.md`. Its `meta` block documents
   per-tell translation notes and the deliberately dropped tells.
@@ -22,9 +22,9 @@ Labeled UI fixtures for scoring ui-craft's tell detection. Ground truth is
 
 ## Provenance
 
-Fixtures whose `labels.json` source reads `copied` are **copied verbatim** from anti-slop's
-design corpus (`anti-slop/anti-slop/scripts/test/corpus/design/`), same owner (TheMizeGuy),
-MIT licensed. Five came with the first release:
+Fixtures whose `source` in `labels.json` starts with `copied` are **copied verbatim** from
+[anti-slop's design corpus](https://github.com/TheMizeGuy/anti-slop/tree/master/anti-slop/scripts/test/corpus/design),
+same owner (TheMizeGuy), MIT licensed. They are most of the corpus. Five came with the first release:
 
 | Fixture | Labels today (ui-craft IDs) |
 |---|---|
@@ -37,8 +37,8 @@ MIT licensed. Five came with the first release:
 That table is the label set as it stands, not as it was ported: C3 left
 `gradient-hero.html` in 0.2.4, D1 left `frosted-nav-neon.html` in 0.2.4 and V1 left it on
 2026-09-22, each because a ui-craft rule said the fixture does not contain the tell at the
-instance count it carries. The fixtures themselves were never edited for it. The other
-fourteen arrived on 2026-09-22 and are listed below.
+instance count it carries. The fixtures themselves were never edited for it. Fourteen
+more arrived on 2026-09-22 and the rest with 0.7.0; both batches are listed below.
 
 Their labels are anti-slop's ground truth translated to ui-craft catalogue IDs; the
 translation is documented in `labels.json` `meta.translationNotes`.
@@ -160,10 +160,11 @@ with its clean partner one step from it, and the labels re-derived against secti
 | `gray-on-color.html` | neutral mid-grey text on a blue surface, in classes and in CSS (C7) | `gray-on-color-clean.html` |
 | `skipped-heading.html` | an h4 straight after an h2 in the main content (P9) | `skipped-heading-clean.html` |
 
-anti-slop's `design-system/` pair (a `DESIGN.md` with `palette-declared.html` and `drift.css`) is not
-copied yet: the DESIGN.md reader walks up from each file, so the pair needs its own subdirectory,
-which the blind copy does not read yet. The scanner's DESIGN.md readings are pinned by probes in
-`../harness/scan-tells.selftest.mjs` until it lands.
+anti-slop's `design-system/` pair came with them. It has a subdirectory of its own, which the blind
+copy keeps, because the DESIGN.md reader walks up from each file. Its `DESIGN.md` declares violet as
+the brand color and Söhne as the one face. `palette-declared.html` uses that violet and is a clean
+control at tolerance 0; `drift.css` sets a face the file does not name (section 14). Probes in
+`../harness/scan-tells.selftest.mjs` pin the scanner's other DESIGN.md readings.
 
 One pair is ui-craft's own, because anti-slop stays silent on the pattern: `focus-ring-on-focus.html`
 (a `focus:` ring with no `focus-visible:` variant, U4) with `focus-visible-clean.html`. The shared
