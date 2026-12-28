@@ -17,7 +17,7 @@ ui-craft/
 ├── skills/                    4 user-invoked entry points
 │   ├── design-ui/SKILL.md     "design a [thing]"
 │   ├── review-ui/SKILL.md     "review my UI / check this component"
-│   ├── improve-ui/SKILL.md    "improve / make this god tier / full UI pass"
+│   ├── improve-ui/SKILL.md    "improve / full UI pass"
 │   └── optimize-ui/SKILL.md   "optimize for Core Web Vitals / fix LCP"
 ├── agents/                    10 agents: 9 specialists + ui-team-lead, none carrying a model pin
 │   ├── ui-craft-architect.md       greenfield design + token systems + code

@@ -21,7 +21,7 @@ so it greets someone who has no account yet. Fix: say what Northwind does in one
 plain sentence, and keep sync status for signed-in users with the real time and count.
 ```
 
-In your project a review puts such findings under a table with one verdict per dimension. [USAGE.md](USAGE.md) shows the full report of each skill.
+In your project a review puts such findings under a table with one verdict per dimension. [USAGE.md](USAGE.md) shows an invented example of each skill's full report.
 
 ## Is it for you?
 
@@ -29,7 +29,7 @@ In your project a review puts such findings under a table with one verdict per d
 - **A review is advice.** Nothing in your source is edited until you approve it, with one exception: when the session reviews its own change, it goes on to fix what that change introduced or worsened. The plugin's own files go under `.claude/ui-craft/` in your project, and each run says so.
 - **It spends your Claude usage.** A wording fix gets one reviewer; a new surface or an audit gets up to seven and a verifier. Installed, it adds 1,000 to 1,500 tokens to every session, by Claude Code's own estimate.
 - **It sees more with a browser.** With a tool such as [Playwright MCP](https://github.com/microsoft/playwright-mcp) the reviewers look at the page and measure it. Without one they read the source, and a spatial claim nobody has measured is marked as unverified and held at MEDIUM.
-- **It does not build iOS apps.** [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public) and [ios-code-review](https://github.com/TheMizeGuy/ios-code-review) are made for that.
+- **For iOS apps** there are [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public) (the interface) and [ios-code-review](https://github.com/TheMizeGuy/ios-code-review) (the code and App Review).
 
 ## Installation
 
@@ -62,7 +62,9 @@ If the install summary asks for it, run `/reload-plugins`; you do not have to re
 
 A run passes with recall and precision of at least 0.8 and no clean page over its limit. Both shorter texts were dropped.
 
-**What this does not show.** The scanner finds most of these defects without the agent. Only four labels need judgment, and both December runs found three of them. The runs measure one of the ten agents, on single static files. 47 of the 69 labels are patterns that give a page away as AI-generated; the rest are responsive (9), accessibility (7), visual (5) and motion (1) defects, and performance, TypeScript and usability have no labels at all. [The harness guide](tests/harness/README.md#what-this-harness-still-cannot-see) lists the gaps and every recorded run.
+Merged, the count stays at 64. The agent adds three defects the scanner has no rule for: missing empty and error states, orphan paragraphs, and three text-only sections in a row. Three others drop out, although the agent names them: where both report the same pattern in a file, the merge keeps the agent's finding, and in two files that one finding covers two or three defects but counts once. Of the 76 findings in the first run, 60 match a defect, 1 matches none, and 15 show another place of a pattern already counted in that file.
+
+**What this does not show.** The scanner finds most of these defects without the agent. Only four labels need judgment, and both December runs found three of them. The runs measure one of the ten agents, on single static files. What the design skill makes has not been measured. 47 of the 69 labels are patterns that give a page away as AI-generated; the rest are responsive (9), accessibility (7), visual (5) and motion (1) defects, and performance, TypeScript and usability have no labels at all. [The harness guide](tests/harness/README.md#what-this-harness-still-cannot-see) lists the gaps and every recorded run.
 
 The scripts have tests of their own, which need Node 18 or later, `bash`, `python3` and `git`, and no packages: 337 cases for the scanner, 59 for the design hook, 40 for the CI gate, 28 for the scorer and 18 for the color parser. They run before each release; there is no CI on this repository. In a clone:
 

@@ -633,8 +633,6 @@ scanner, corpus, schema or CI change, and the reference count stays 60.
   dispatch needs.
 - **`design-ui`** drops the "Don't dispatch without a brief; ask first"
   anti-pattern; Step 1 already covers the empty brief.
-- **CLAUDE.md** (private) names the global sections it extends, and says which
-  gates hold the conventions now that the CodeRabbit review rules are gone.
 
 ## 0.6.3 — 2026-09-25
 
@@ -660,8 +658,6 @@ change.
   line for line; each now points at them. The duplicated "no model pin"
   anti-pattern bullets are removed. The freedom gate's ceilings follow the
   counts down (design-ui 29, improve-ui 28).
-- **CLAUDE.md GoodMem note** points at the global query helper, which reranks,
-  instead of an "always pass the rerank post-processor" rule.
 - **The team lead's dispatch note is in plain words.** The "established
   orchestration contract" wording and the all-caps "MUST ... NOT ... REPORT ...
   refuse to proceed" block are gone from `ui-team-lead`, `improve-ui`, README,
