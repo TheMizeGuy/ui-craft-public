@@ -27,7 +27,7 @@ In your project a review puts such findings under a table with one verdict per d
 
 - **You build web interfaces with Claude Code** and want a second reader before they ship, or a first design that starts from your subject and not from a template.
 - **A review is advice.** Nothing in your source is edited until you approve it, with one exception: when the session reviews its own change, it goes on to fix what that change introduced or worsened. The plugin's own files go under `.claude/ui-craft/` in your project, and each run says so.
-- **It spends your Claude usage.** A wording fix gets one reviewer; a new surface or an audit gets up to seven and a verifier. Installed, it adds about 1,500 tokens to every session.
+- **It spends your Claude usage.** A wording fix gets one reviewer; a new surface or an audit gets up to seven and a verifier. Installed, it adds 1,000 to 1,500 tokens to every session, by Claude Code's own estimate.
 - **It sees more with a browser.** With a tool such as [Playwright MCP](https://github.com/microsoft/playwright-mcp) the reviewers look at the page and measure it. Without one they read the source, and a spatial claim nobody has measured is marked as unverified and held at MEDIUM.
 - **It does not build iOS apps.** [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public) and [ios-code-review](https://github.com/TheMizeGuy/ios-code-review) are made for that.
 
@@ -73,14 +73,14 @@ bash ci/selftest.sh
 
 ## Which skill?
 
-| What you want | Skill | Who works on it | Separate verifier | CI gate file |
+| What you want | Skill | Who works on it | Verifier | CI gate file |
 |---|---|---|---|---|
-| New UI from a brief | `design-ui` | the architect, then reviewers on its rendered output | no | no |
-| A quick, targeted check | `review-ui` | on a diff, only the reviewers it concerns; on a whole surface, up to five | no, the skill applies the verifier's rules | no |
-| "Is this actually good?", or a verdict for the CI gate | `improve-ui` | one for words or a tiny visual change, up to all seven for a new surface or an audit | yes, `ui-verifier` reads last | yes, when the repo has the gate |
+| New UI from a brief | `design-ui` | the architect, then reviewers | no | no |
+| A quick, targeted check | `review-ui` | one to five reviewers | no | no |
+| A full pass with a fix plan | `improve-ui` | one to seven reviewers | yes | yes |
 | Performance only | `optimize-ui` | the performance engineer | no | no |
 
-Every report has a line for each dimension: a verdict, a one-line reason the change cannot affect it, or `not assessed`. [USAGE.md](USAGE.md) walks through each skill step by step.
+How many reviewers go out follows from what the change can affect. The gate file is written in a repository that has the [CI gate](#ci-gate). Every report has a line for each dimension: a verdict, a one-line reason the change cannot affect it, or `not assessed`. [USAGE.md](USAGE.md) walks through each skill step by step.
 
 ### Design a new UI: `/ui-craft:design-ui`
 
@@ -96,7 +96,7 @@ The architect grounds the design in the subject, weighs a different structure fo
 /ui-craft:review-ui src/components/
 ```
 
-Says what a user could notice about the change, sends the reviewers it concerns, and merges what they return: duplicates removed, severities checked against the evidence, one verdict per dimension. Defects that were there before the change go in a short list of their own.
+Says what a user could notice about the change, sends the reviewers it concerns, and merges what they return by the verifier's rules: duplicates removed, severities checked against the evidence, one verdict per dimension. Defects that were there before the change go in a short list of their own.
 
 ### Full improvement pass: `/ui-craft:improve-ui`
 
