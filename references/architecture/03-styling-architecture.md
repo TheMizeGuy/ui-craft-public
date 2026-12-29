@@ -208,19 +208,19 @@ The rule, stated once so both the architect and the reviewer can apply it:
 
 | Thing being sized | Keys off | Syntax |
 |---|---|---|
-| A reusable component (card, media object, stat tile, form row) | Its container | `@container` on the host, `@md:` / `@xl:` on children |
+| A reusable component (card, media object, stat block, form row) | Its container | `@container` on the host, `@md:` / `@xl:` on children |
 | Page shell: sidebar-vs-drawer, column count of the top-level grid, global nav mode | The viewport | `md:` / `lg:` variants, or a `@media` block |
 | A value that should change continuously rather than in steps | Neither; the token | `clamp()` per 4b |
 
 ```css
 /* Component: sizes to whatever slot it lands in */
-.stat-tile-host { container-type: inline-size; container-name: tile; }
+.stat-block-host { container-type: inline-size; container-name: stat; }
 ```
 
 ```html
 <!-- Same component, three slots, three layouts, zero viewport queries -->
-<aside class="stat-tile-host"><StatTile/></aside>
-<main  class="stat-tile-host"><StatTile/></main>
+<aside class="stat-block-host"><StatBlock/></aside>
+<main  class="stat-block-host"><StatBlock/></main>
 
 <!-- Shell keys off the viewport, because there is no meaningful container above it -->
 <div class="grid grid-cols-1 lg:grid-cols-[16rem_1fr]">…</div>

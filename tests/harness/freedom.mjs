@@ -36,7 +36,7 @@ const CEILINGS = {
 
 // Review-side pool: one budget across the five files.
 const POOL = {
-  budget: 68,
+  budget: 65,
   files: [
     'agents/ui-anti-slop-auditor.md',
     'agents/ui-visual-reviewer.md',

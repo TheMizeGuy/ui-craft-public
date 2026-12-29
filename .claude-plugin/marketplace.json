@@ -10,7 +10,7 @@
       "name": "ui-craft",
       "description": "Designs, reviews and improves user interfaces: the web in depth (TypeScript, React, Tailwind v4), with review rules for Apple and Android screens. Four skills (design-ui, review-ui, improve-ui, optimize-ui) send out the specialist agents a change needs and return severity-tagged findings, each with its evidence and a fix. Nothing in your source is edited until you approve it, except that a review of the session's own change also fixes what that change introduced or worsened.",
       "source": "./",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "category": "ui-design",
       "keywords": [
         "ui",
@@ -36,8 +36,6 @@
         "tailwind",
         "anti-pattern",
         "anti-ai-tells",
-        "dataviz",
-        "charts",
         "ux-writing",
         "cross-platform",
         "web",

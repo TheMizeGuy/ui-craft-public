@@ -73,7 +73,7 @@ Clamping is legitimate in exactly two places: a fixed-geometry chrome element wh
 | No hard-coded color literals in views | Tokens only | A `Color(red:green:blue:)` in a view body cannot be varied per theme |
 | Body text contrast | Against the actual backing surface, not the window background | **4.5:1** |
 | Large text (>= 24pt regular, or >= 19pt bold; semibold does not qualify under WCAG 1.4.3) | | **3:1** |
-| Icons, control borders, focus rings, chart marks | Against every adjacent color | **3:1** |
+| Icons, control borders, focus rings, the parts of a chart a reader needs | Against every adjacent color | **3:1** |
 | Both themes verified | Light AND dark, at both contrast settings | A palette that passes in light often fails in dark, because dark surfaces are elevated with tonal lightening |
 | Increase Contrast honored | `@Environment(\.colorSchemeContrast)` returns `.increased` | Strengthen borders and separators; do not just darken text |
 | Never color alone | `@Environment(\.accessibilityDifferentiateWithoutColor)` | This is the iOS face of WCAG 1.4.1. A red/green status dot with no shape or label change fails |

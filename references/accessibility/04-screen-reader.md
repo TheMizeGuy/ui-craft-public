@@ -460,7 +460,7 @@ Applying `display: grid` or `display: contents` to a native `<table>` also destr
 | Sort control is a click handler on the `<th>` | Not focusable, no role, no announcement | `<button>` inside the `<th>` plus `aria-sort` |
 | `aria-sort` left on multiple headers | Ambiguous state | Exactly one sorted header at a time |
 | Virtualized rows with no `aria-rowindex` | Position announcements are lies | Add `aria-rowcount` plus per-row `aria-rowindex` |
-| Chart with no table equivalent | The data exists only as pixels | Ship the table-view twin described in `references/dataviz/03-marks-interaction-figures.md` |
+| Chart with no equivalent in text or a table | The data exists only as pixels | A text alternative that says what the chart shows, and its values as a real table or as text on the page (WCAG 1.1.1, 1.3.1) |
 
 ## 11. Image alt text
 

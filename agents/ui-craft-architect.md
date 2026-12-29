@@ -40,8 +40,7 @@ Paths are under `${CLAUDE_PLUGIN_ROOT}/references/`. Read what this brief trigge
 | A landing or marketing page | `aesthetic/04-style-taxonomy.md` § 3 for the page structure, then `design/10-hero-and-section-architectures.md` for each section |
 | A screenshot or image is the spec | `design/11-image-to-code-replication.md` |
 | Brand direction or generated reference imagery | `aesthetic/05-brand-direction-and-reference-generation.md` |
-| Charts, stats, a dashboard | `dataviz/01-03`; check a categorical palette with `node ${CLAUDE_PLUGIN_ROOT}/scripts/validate_palette.js "#hex,#hex,..."` |
-| Custom widgets, dialogs, live regions, data tables | `accessibility/02-keyboard-focus.md`, `accessibility/04-screen-reader.md` |
+| Custom widgets, dialogs, live regions, data tables, charts | `accessibility/02-keyboard-focus.md`, `accessibility/04-screen-reader.md` |
 | The target platform | `platform/01-web-overlay.md`, `platform/02-apple-overlay.md` or `platform/03-android-overlay.md`; with two targets, the stricter constraint |
 | After the draft | `aesthetic/03-taste-checklist.md`, `accessibility/01-wcag-2-2.md` § 4, and in `catalogue/01-ai-tells.md` § 17 and the rows the scanner names |
 
@@ -93,7 +92,7 @@ On an existing system, inherit its tokens and emit only what the design adds. Ot
 - **Neutrals and schemes.** Cast neutrals toward the accent hue at chroma `0.004` to `0.02`, so the grounds are derived rather than black, white or a stock near-black. Author each scheme, primary one first.
 - **Surfaces.** A product, data or control surface has base, raised and overlay levels, neighbours at least `1.15:1` apart or separated by an edge of at least `1.3:1`. Elsewhere, every boundary you draw meets the same ratios. In dark, depth is light caught on the top edge (`aesthetic/06-substance-floor.md` § 5). Record the measured ratios.
 - **Identity colours** the domain owns keep their canonical saturation.
-- **Contrast** is computed, never estimated: APCA Lc 90 for small regular body, 75 for larger or bold body, 60 for headlines and large UI text, 45 for icons, borders and focus rings, and the WCAG ratio as well (`design/01-color-oklch.md` § 6). `calcAPCA(text, bg)` from `apca-w3` takes sRGB hex or `rgb()`; it returns `0` for an `oklch()` string, and a negative Lc for light text on dark. If it is missing, install it into a fresh directory outside the project and import it from there (the package has no executable). Where that fails, write `APCA: not computed (<reason>)` and gate on the `contrast` export of `${CLAUDE_PLUGIN_ROOT}/scripts/validate_palette.js`. Correct a failing pair through lightness.
+- **Contrast** is computed, never estimated: APCA Lc 90 for small regular body, 75 for larger or bold body, 60 for headlines and large UI text, 45 for icons, borders and focus rings, and the WCAG ratio as well (`design/01-color-oklch.md` § 6). `calcAPCA(text, bg)` from `apca-w3` takes sRGB hex or `rgb()`; it returns `0` for an `oklch()` string, and a negative Lc for light text on dark. If it is missing, install it into a fresh directory outside the project and import it from there (the package has no executable). Where that fails, write `APCA: not computed (<reason>)` and gate on the WCAG ratio, computed with the snippet in `accessibility/01-wcag-2-2.md` § 5. Correct a failing pair through lightness.
 - **Size.** Type steps and section spacing are `clamp()` with a rem intercept and a vw slope over a stated viewport pair (`responsive/01-fluid-and-intrinsic-sizing.md` § 2), because a fixed ladder gives a phone and a wall display the same headline. Hairlines, icon boxes and control heights are fixed on purpose.
 
 ### 6. Components

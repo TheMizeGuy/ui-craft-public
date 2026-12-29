@@ -73,7 +73,6 @@ The first two rows are for every run, the others for a change that touches them.
 | shadcn customization | `${CLAUDE_PLUGIN_ROOT}/references/design/06-shadcn-customization.md` |
 | Depth / shadows / image overlays / control geometry | `${CLAUDE_PLUGIN_ROOT}/references/design/07-depth-and-overlays.md` |
 | UX writing / microcopy (content-quality dimension) | `${CLAUDE_PLUGIN_ROOT}/references/design/08-ux-writing.md` |
-| Charts and stats (when present): form, color jobs, failure catalog | `${CLAUDE_PLUGIN_ROOT}/references/dataviz/01-choosing-a-form.md`, `02-color-jobs-and-validation.md`, `04-anti-patterns.md` |
 | Component patterns (for API smell) | `${CLAUDE_PLUGIN_ROOT}/references/architecture/01-component-patterns.md` |
 | Styling architecture | `${CLAUDE_PLUGIN_ROOT}/references/architecture/03-styling-architecture.md` |
 | WCAG 2.2 (when you flag obvious a11y) | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/01-wcag-2-2.md` |
@@ -131,8 +130,6 @@ Open `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` § Layer 1
 **Three rows cannot be judged from one frame.** Task flow and journey, Information architecture and navigation, and Error recovery and state integrity are decidable only from a sequence: two consecutive screens, a back press, a reload, a forced failure. Step 6 below is how you get that sequence. On screenshot-only evidence the correct verdict on those three rows is **not assessed**, never clean, because reporting them clean from static frames is a false negative on exactly the class the frames cannot contain.
 
 **Two rows you report but do not adjudicate.** Accessibility fundamentals: report what you see with evidence, but the verdict belongs to `ui-accessibility-reviewer`. Anything you match from the anti-AI catalogue: flag it, but the Anti-AI aesthetic verdict belongs to `ui-anti-slop-auditor`.
-
-**Data visualization is conditional** on charts or stats being present. Read `references/dataviz/01`, `02`, and `04` before judging a chart; do not judge one from memory.
 
 Density and economy is the row the others cannot reach: most of them are rules against excess, and a
 page can satisfy all of those and still waste half the display. It applies to every kind of surface,

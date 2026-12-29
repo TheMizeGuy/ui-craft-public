@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.2 — 2026-12-29
+
+The chart guides and the palette checker are gone. They were adapted from a skill that ships with
+Claude Code and is not ours to license. The scanner, the catalogue, the schemas and the gate are
+unchanged.
+
+- **Removed.** The four files of `references/dataviz/` and `scripts/validate_palette.js`, with every
+  pointer to them and the wording that came with them. The library now has 56 files in 11 domains,
+  and the review rubric has 13 dimensions, because data visualization is no longer one of its own. A
+  hook or CI step of yours that runs the checker has to drop that line.
+- **Charts in a review.** A chart is judged like the rest of the page, and by WCAG: color is not the
+  only way to tell its parts apart (1.4.1), the parts a reader needs have 3:1 against the colors
+  beside them (1.4.11), its labels meet the text ratio (1.4.3), and it has an equivalent in text or
+  in a table (1.1.1, 1.3.1). Which kind of chart to pick and which palette to give it are no longer
+  covered.
+- **Contrast helper.** The accessibility reviewer and the architect now take it from
+  `references/accessibility/01-wcag-2-2.md` section 5: a few lines that compute the WCAG ratio of two
+  hex colors.
+
 ## 0.9.1 — 2026-12-28
 
 A README that shows its proof, links that lead somewhere and the right update command. The agents,

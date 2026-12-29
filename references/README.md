@@ -1,6 +1,6 @@
 # Reference library
 
-What the agents know, in 12 domains. Nothing an agent is told to read lies outside the plugin, so a fresh install knows as much as the author's. An agent opens the files its part of the change needs, and its own file under [`agents/`](../agents) says which.
+What the agents know, in 11 domains. Nothing an agent is told to read lies outside the plugin, so a fresh install knows as much as the author's. An agent opens the files its part of the change needs, and its own file under [`agents/`](../agents) says which.
 
 ## catalogue/ (2 files): the canonical AI-tell corpus
 
@@ -13,7 +13,7 @@ What the agents know, in 12 domains. Nothing an agent is told to read lies outsi
 
 | File | Covers |
 |---|---|
-| [`01-universal-rubric.md`](review/01-universal-rubric.md) | 14 review dimensions (incl. conditional data-visualization), platform overlays, severity scale, confidence classes, finding format |
+| [`01-universal-rubric.md`](review/01-universal-rubric.md) | 13 review dimensions, platform overlays, severity scale, confidence classes, finding format |
 | [`02-evidence-pipeline.md`](review/02-evidence-pipeline.md) | Run setup shared by the review skills (scope arguments, prior ledger, evidence level), capture validity, the canonical geometry evidence rule |
 | [`03-viewport-matrix.md`](review/03-viewport-matrix.md) | Web/iOS/Android viewport families, failure classes, deduplication rules |
 | [`04-verdicts-and-verification.md`](review/04-verdicts-and-verification.md) | Who reviews a change, which findings count, the verdict vocabularies and their derivation, the verifier's rules, the finish pass |
@@ -33,7 +33,7 @@ What the agents know, in 12 domains. Nothing an agent is told to read lies outsi
 
 | File | Covers |
 |---|---|
-| [`01-wcag-2-2.md`](accessibility/01-wcag-2-2.md) | 9 new 2.2 criteria, AA conformance checklist, APCA vs WCAG contrast, ARIA patterns, plus the Apple-HIG/Material/WCAG touch-target comparison table |
+| [`01-wcag-2-2.md`](accessibility/01-wcag-2-2.md) | 9 new 2.2 criteria, AA conformance checklist, the contrast math with a helper to run, APCA vs WCAG contrast, ARIA patterns, plus the Apple-HIG/Material/WCAG touch-target comparison table |
 | [`02-keyboard-focus.md`](accessibility/02-keyboard-focus.md) | Focus-visible, focus traps, skip links, roving tabindex |
 | [`03-motion-reduce.md`](accessibility/03-motion-reduce.md) | prefers-reduced-motion detection and substitution patterns |
 | [`04-screen-reader.md`](accessibility/04-screen-reader.md) | Semantic HTML, heading hierarchy, landmarks, ARIA states, live regions |
@@ -83,16 +83,6 @@ What the agents know, in 12 domains. Nothing an agent is told to read lies outsi
 | [`04-style-taxonomy.md`](aesthetic/04-style-taxonomy.md) | Seed vocabulary: 10 style families, domain conventions, the eight landing structures, font-pairing seeds, icon discipline, motion intensity ladder, AI-surface patterns |
 | [`05-brand-direction-and-reference-generation.md`](aesthetic/05-brand-direction-and-reference-generation.md) | The two pre-design lanes: implementation-ready reference-image generation (one image per section, composition-anchor variety, negative prompting) and brand-mark direction (symbol from meaning, the reduction ladder, the tests a mark has to pass, the generated-logo defaults, frozen geometry) |
 | [`06-substance-floor.md`](aesthetic/06-substance-floor.md) | The floor under every ban: seven measured checks (accent presence and chroma floor, surface ladder with boundary ratios, edges on data panels, a focal visual per screen, imagery and icons, hierarchy in three channels), the severity rule that keeps measured flatness out of TASTE, the stranger's word test, the ornament-versus-substance earning test, the dark-mode rim rule, and the pairing table that names a replacement for every removable tell |
-
-## dataviz/ (4 files + validator script)
-
-| File | Covers |
-|---|---|
-| [`01-choosing-a-form.md`](dataviz/01-choosing-a-form.md) | Is-it-even-a-chart, job-to-type mapping, series-count ladder, the extended form kit, library selection |
-| [`02-color-jobs-and-validation.md`](dataviz/02-color-jobs-and-validation.md) | The five color jobs, the six checks, the validator workflow, snap-to-passing for any design system, the reference palette instance |
-| [`03-marks-interaction-figures.md`](dataviz/03-marks-interaction-figures.md) | Mark specs, surface gap/ring spacers, labels/legend, stat tile/meter/hero figures, texture, tooltips, filters |
-| [`04-anti-patterns.md`](dataviz/04-anti-patterns.md) | The chart failure catalog: dual axes, recolor-on-filter, rainbow ramps, tooltip-gated values, and the rest |
-| [`scripts/validate_palette.js`](../scripts/validate_palette.js) (repo root) | Runnable validator for the four computable palette checks plus the normal-vision floor (checks 1 and 6 are structural and reported as not evaluated): lightness band, chroma floor, CVD separation (Machado 2009), normal-vision floor, surface contrast; node CLI or in-page module |
 
 ## performance/ (7 files)
 

@@ -91,7 +91,7 @@ What never varies by POV: active voice, user-side naming, outcome-stating confir
 | Content | Rule |
 |---|---|
 | Dates | Human-relative when recent ("2 hours ago", "Yesterday"), absolute with year beyond it ("Mar 14, 2026"); locale-aware; a `title`/tooltip carries the precise timestamp |
-| Numbers | Thousands separators; compact only where space demands (12.9K) and consistently; tabular numerals in columns, proportional in prose and hero figures (`references/dataviz/03-marks-interaction-figures.md`) |
+| Numbers | Thousands separators; a shortened form only where space demands it, and then for every number in the set; tabular numerals in columns, proportional in prose (`references/design/02-typography.md` § 8) |
 | Truncation | Truncate at the end, never mid-identifier; the full value reachable (tooltip, expansion); never truncate the only distinguishing part of a string |
 | Placeholders | Demonstrate format ("name@company.com"), never instructions; instructions belong in labels or help text that persists |
 | Units and currency | Attached to the value, once per group in dense tables (column header carries the unit) |

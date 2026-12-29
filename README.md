@@ -141,7 +141,7 @@ No agent carries the `Edit` tool, and only the team lead carries `Write`, for it
 
 ## Reference library
 
-What the agents know is in [`references/`](references): 60 Markdown files in 12 domains, from the catalogue of more than 150 patterns that give an interface away as AI-generated to accessibility, usability, responsive layout, typography, color, motion, charts, performance and TypeScript. Its [index](references/README.md) says what each file covers. An agent opens the files its part of the change needs. None of them depends on notes outside the plugin, so a fresh install knows as much as the author's.
+What the agents know is in [`references/`](references): 56 Markdown files in 11 domains, from the catalogue of more than 150 patterns that give an interface away as AI-generated to accessibility, usability, responsive layout, typography, color, motion, performance and TypeScript. Its [index](references/README.md) says what each file covers. An agent opens the files its part of the change needs. None of them depends on notes outside the plugin, so a fresh install knows as much as the author's.
 
 ## Toolkit
 
@@ -152,7 +152,6 @@ What the agents know is in [`references/`](references): 60 Markdown files in 12 
 - `scan_tells.mjs` (Node) needs no model. Its 65 rules find what source text can decide on its own: exact signatures, and what declared CSS settles, such as contrast, type floors, side stripes, focus forms and zoom lock. It reads HTML, Vue, Svelte, Astro, JSX, TSX and other script files, CSS, SCSS and Less. `anti-slop-allow: <rule or code> -- <reason>` on a line or the line above waives the rules it names. Try it in a clone: `node scripts/scan_tells.mjs <your file>`.
 - `measure_density.js` (evaluated in the page) reports how much of the viewport is used, page length, and how much text stands where.
 - `measure_substance.js` (evaluated in the page) reports accent color, surface levels, edges, the focal visual and imagery, and lists what it could not read.
-- `validate_palette.js` (Node) checks chart palettes.
 - `audit_doctrine.mjs` (Node) lists lines in a reviewed repository's docs, lint rules and tests that enforce flatness or a minimum of text. Its hits are candidates for a review to read.
 - `check_references.mjs` (Node) verifies that every citation inside the plugin resolves.
 
@@ -201,7 +200,7 @@ Please [open an issue](https://github.com/TheMizeGuy/ui-craft-public/issues), no
 
 ## Provenance
 
-ui-craft joins earlier plugins by the same author: the design architect, TypeScript engineer, performance depth and base catalogue of typescript-ui; the rubric, evidence pipeline, platform overlays, verifier and reviewers of ui-review; and the UI research of [anti-slop](https://github.com/TheMizeGuy/anti-slop). The chart method was distilled from an external UI skill. The other outside sources are listed below, and [CHANGELOG.md](CHANGELOG.md) says release by release what came from where.
+ui-craft joins earlier plugins by the same author: the design architect, TypeScript engineer, performance depth and base catalogue of typescript-ui; the rubric, evidence pipeline, platform overlays, verifier and reviewers of ui-review; and the UI research of [anti-slop](https://github.com/TheMizeGuy/anti-slop). The outside sources are listed below, and [CHANGELOG.md](CHANGELOG.md) says release by release what came from where.
 
 ## Third-party material
 
@@ -209,7 +208,7 @@ ui-craft joins earlier plugins by the same author: the design architect, TypeScr
 |---|---|---|
 | [VibeCurb](https://github.com/Yu-369/VibeCurb) | MIT, Copyright (c) 2026 Yu-369 | Hero and section architectures, image-to-code replication, the surgical upgrade method, brand direction and the spring curves. The five files that adapt it say so at the place |
 | [frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) by Anthropic | Apache-2.0 | Adapted and extended, with some phrases kept: `references/design/08-ux-writing.md`, the default looks in `references/aesthetic/01-point-of-view.md` and the catalogue, and the architect's planning step |
-| [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT, Copyright (c) 2024 Next Level Builder | Style families, domain conventions, landing structures and font pairings, condensed into `references/aesthetic/04-style-taxonomy.md`, and some chart types in `references/dataviz/01-choosing-a-form.md` |
+| [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT, Copyright (c) 2024 Next Level Builder | Style families, domain conventions, landing structures and font pairings, condensed into `references/aesthetic/04-style-taxonomy.md` |
 | [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells) | MIT, Copyright (c) 2026 Carter Johnson | The study whose rankings `references/catalogue/02-empirical-evidence.md` reports |
 | [impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus | Apache-2.0 | Methods, thresholds and detector rules, itemized below |
 

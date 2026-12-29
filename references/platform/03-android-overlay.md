@@ -143,13 +143,13 @@ AnimatedVisibility(
 |---|---|---|
 | Body text against its surface | **4.5:1** | Secondary text drawn at `onSurfaceVariant` over a custom surface that is not the paired one |
 | Large text (>= 24sp regular, >= 19sp bold) | **3:1** | |
-| Icons, control boundaries, focus indicators, chart marks | **3:1** | A 1dp `outlineVariant` divider used as a control border |
+| Icons, control boundaries, focus indicators, the parts of a chart a reader needs | **3:1** | A 1dp `outlineVariant` divider used as a control border |
 | Use Material role PAIRS | `primary`/`onPrimary`, `primaryContainer`/`onPrimaryContainer`, `surface`/`onSurface`, `surfaceVariant`/`onSurfaceVariant`, `error`/`onError` | Mixing across pairs, for example `onPrimary` text on a `surface` background. The tonal system guarantees contrast only WITHIN a pair |
 | Dark theme verified independently | Both schemes checked | Assuming a palette that passes in light passes in dark. Material 3 dark surfaces are tonally lightened by elevation (`surfaceColorAtElevation`), which moves the background under your text |
 | Elevation via tonal color, not white overlay | `surfaceColorAtElevation(8.dp)` | `Color.White.copy(alpha = 0.08f)` layered on a card, which changes contrast unpredictably |
 | Dynamic color checked against real wallpapers | `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)` (API 31+) verified with several wallpapers | Hardcoded brand colors composited onto wallpaper-derived surfaces. The tonal palette shifts per wallpaper, so a custom color that passes on one device fails on another. Either use the paired roles or pin a static scheme for that surface |
 | Contrast setting honored | `UiModeManager.getContrast()` (API 34) returns 0.0 standard, 0.5 medium, 1.0 high. Ship the medium and high-contrast schemes the Material Theme Builder generates and select on that value | Ignoring the setting, so users who asked for high contrast get the standard palette |
-| Never color alone | Icon, text, or shape accompanies every color-coded state | Red/green status dots, a chart series identified only by hue |
+| Never color alone | Icon, text, or shape accompanies every color-coded state | Red/green status dots, chart lines told apart only by color |
 | Text over images is scrimmed | Solid or gradient scrim with a known opacity beneath the text | An unscrimmed headline over a photo, where contrast is unbounded |
 | Disabled states are still legible enough to identify | Disabled text is exempt from 4.5:1, but the control must still read as a control | Disabled at 12 percent alpha and indistinguishable from background noise |
 

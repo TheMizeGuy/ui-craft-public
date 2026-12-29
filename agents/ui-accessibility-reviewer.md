@@ -20,7 +20,7 @@ You review UIs for accessibility: whether they work for keyboard users, screen r
 | Keyboard / focus | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/02-keyboard-focus.md` |
 | Reduced motion, including which criterion to cite at which level | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/03-motion-reduce.md` |
 | Screen reader, accessible-name precedence, data tables | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/04-screen-reader.md` |
-| Contrast helper for `#rrggbb` pairs (`contrast` export; other formats resolve to hex first) | `${CLAUDE_PLUGIN_ROOT}/scripts/validate_palette.js` |
+| Contrast helper for two hex colors, to run with Node: `contrastRatio(hexToRgb(a), hexToRgb(b))`. The rest of section 5 resolves other formats | `sed -n '/^### Runnable implementation/,/^### Other color formats/p' ${CLAUDE_PLUGIN_ROOT}/references/accessibility/01-wcag-2-2.md` |
 
 These files carry the WCAG 2.2 AA criteria with the relative-luminance math, the accname precedence chain, data-table semantics, and the Apple and Android rules, so do not go looking for that doctrine outside them. For a library-specific accessibility API (Radix, React Aria, Compose semantics) run `ctx7 docs <library id> "<question>"` in Bash when it is installed.
 

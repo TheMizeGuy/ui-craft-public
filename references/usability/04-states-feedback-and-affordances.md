@@ -181,7 +181,7 @@ Disabled looks like safety and is usually a way of withholding information.
 | Disabled contrast below readability | It becomes invisible rather than inactive, so the option is not known to exist | Keep disabled text legible (aim 3:1 or better even when non-interactive) |
 | Disabled as the permanent state of an unimplemented feature | A control that is never enabled is a promise the product does not keep | Remove it, or label it clearly as unavailable and say when |
 | Disabled to prevent double submit, left disabled after failure | The user cannot retry | Re-enable on failure, always |
-| A tooltip as the only carrier of the reason | Tooltips do not appear on touch and often not on focus | Text, or a tooltip that is also reachable by keyboard AND duplicated in the error path |
+| The reason stands only in a tooltip | Tooltips do not appear on touch and often not on focus | Text, or a tooltip that is also reachable by keyboard AND duplicated in the error path |
 
 ## 7. Optimistic UI and rollback
 

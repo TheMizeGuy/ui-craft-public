@@ -30,7 +30,7 @@ ui-craft/
 │   ├── ui-typescript-engineer.md   TS6/7 strictness + TS7 type gate
 │   ├── ui-verifier.md              last reader: evidence, cause, dedup, severity, verdict tokens, finish mode
 │   └── ui-team-lead.md             the improve-ui process: size, evidence, dispatch, verify, report
-├── references/                 self-contained knowledge files, 12 domains; README.md is their index
+├── references/                 self-contained knowledge files, 11 domains; README.md is their index
 │   ├── catalogue/{01-ai-tells, 02-empirical-evidence}.md
 │   ├── review/{01-universal-rubric, 02-evidence-pipeline, 03-viewport-matrix, 04-verdicts-and-verification, 05-density-and-economy, 06-measurement-traps, 07-surgical-visual-upgrade}.md
 │   ├── platform/{01-web-overlay, 02-apple-overlay, 03-android-overlay}.md
@@ -39,12 +39,10 @@ ui-craft/
 │   ├── responsive/{01-fluid-and-intrinsic-sizing, 02-breakpoints-vs-container-queries, 03-zoom-orientation-and-adaptive}.md
 │   ├── design/{01-color-oklch, 02-typography, 03-spacing-rhythm, 04-motion, 05-tailwind-v4, 06-shadcn-customization, 07-depth-and-overlays, 08-ux-writing, 09-token-drift-and-retints, 10-hero-and-section-architectures, 11-image-to-code-replication, 12-copy-placement-and-volume}.md
 │   ├── aesthetic/{01-point-of-view, 02-distinctive-systems, 03-taste-checklist, 04-style-taxonomy, 05-brand-direction-and-reference-generation, 06-substance-floor}.md
-│   ├── dataviz/{01-choosing-a-form, 02-color-jobs-and-validation, 03-marks-interaction-figures, 04-anti-patterns}.md
 │   ├── performance/{01-core-web-vitals, 02-react-19-perf, 03-css-perf, 04-bundle-loading, 05-measurement, 06-perceived-performance, 07-runtime-engine-patterns}.md
 │   ├── typescript/{01-ts6-essentials, 02-component-typing, 03-state-typing, 04-branded-primitives}.md
 │   └── architecture/{01-component-patterns, 02-state-architecture, 03-styling-architecture}.md
-├── scripts/                    zero-dependency measurement tools (node CLI + browser module)
-│   ├── validate_palette.js     chart-palette validator (four computable checks plus the normal-vision floor; checks 1 and 6 are structural and reported as not evaluated)
+├── scripts/                    zero-dependency tools: Node programs, and the two measure_* scripts evaluated in the page
 │   ├── measure_density.js      viewport utilisation / width distribution / page length / copy volume and placement
 │   ├── measure_substance.js    the substance floor: accent, surface levels, boundaries, focal visual, imagery, hierarchy
 │   ├── audit_doctrine.mjs      the reviewed repo's own docs, lints and tests that may enforce flatness or text volume, as candidates for the review to read
@@ -92,7 +90,7 @@ Each dimension gets its own four-point verdict, so a strong visual score cannot 
 
 The report has a row for every dimension: a token someone earned, the best token marked `(unaffected)`, with the reason as its key finding, when the diff cannot move the dimension, or `not assessed` when it can and nobody examined it. The last is never passed.
 
-The defect signals behind each family live in different places: visual, accessibility and the content, density and dataviz lenses in `references/review/01-universal-rubric.md` Layer 1; responsive in `references/responsive/` plus `references/review/03-viewport-matrix.md` and the Web overlay row of Layer 2; motion in `references/design/04-motion.md`; runtime in `references/performance/`; anti-AI in `references/catalogue/`; type safety in `references/typescript/`.
+The defect signals behind each family live in different places: visual, accessibility and the content and density lenses in `references/review/01-universal-rubric.md` Layer 1; responsive in `references/responsive/` plus `references/review/03-viewport-matrix.md` and the Web overlay row of Layer 2; motion in `references/design/04-motion.md`; runtime in `references/performance/`; anti-AI in `references/catalogue/`; type safety in `references/typescript/`.
 
 **`usability` is a finding dimension without a verdict family, deliberately.** `ci/verdict-artifact-schema.json` reserves an optional `usability` key, but no family defines its tokens, so every agent omits the verdict and lets the findings and `core_task_blocker` carry the signal. Adding the family to the canonical file is what turns the key on.
 
@@ -123,7 +121,7 @@ Three schemas, shared across the harness, the ledger, and the CI gate so a findi
 
 `ci/verdict-artifact-schema.json` is canonical for the `dimension` enum and `ci/ui-craft-gate.sh` parses that schema at runtime, rejecting an artifact carrying any value outside it. The enum above is a copy; never extend it here first.
 
-The enum is deliberately coarser than the rubric: it names review dimensions (who reviewed it), while the rubric's Layer 1 names defect classes (what is wrong). Several Layer 1 rows have no enum value of their own, including content quality, density and economy, and data visualization. A finding in one of those takes the enum value of the specialist that raised it, in practice `visual`, and names the rubric row in its `title` so the class is still readable. That keeps it in the ledger delta and in the gate instead of dropping it, at the cost of not being filterable by rubric row on its own.
+The enum is deliberately coarser than the rubric: it names review dimensions (who reviewed it), while the rubric's Layer 1 names defect classes (what is wrong). Several Layer 1 rows, such as Content quality and Density and economy, have no enum value of their own. A finding in one of those takes the enum value of the specialist that raised it, in practice `visual`, and names the rubric row in its `title` so the class is still readable. That keeps it in the ledger delta and in the gate instead of dropping it, at the cost of not being filterable by rubric row on its own.
 
 Substance findings (`references/aesthetic/06-substance-floor.md`) are `dimension: visual` with `Substance:` in the title and their numbers on the `Measurement:` line. Doctrine findings (a reviewed repo's own docs, lints or tests that enforce flatness or text volume, surfaced by `scripts/audit_doctrine.mjs` in `review-ui` Step 3b and `improve-ui` Step 2c) are `dimension: visual` with ids `visual-doctrine-<slug>` and titles beginning `Doctrine:`. A finding's `Origin:` line lives in the report, not in this shape.
 
