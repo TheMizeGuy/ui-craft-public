@@ -1,12 +1,12 @@
 ---
 name: optimize-ui
-description: |-
-  Audit and optimize UI performance (Core Web Vitals LCP/INP/CLS, bundle size, fonts, images, rendering, React/RSC/hydration, or native SwiftUI/Compose scroll jank). Dispatches ui-craft:ui-perf-engineer to measure first and produce metric-impacted fixes.
-argument-hint: '[path | file | directory | url | "staged" | "diff" | "pr" | "all"]'
-allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Agent
+description: Audit UI performance, including Core Web Vitals, bundle size, images, hydration, rendering and native scroll jank. Measure first and verify approved optimizations.
+allowed-tools: Bash Read Grep Glob Edit Write Agent
 ---
 
 # Optimize UI
+
+First read the [runtime guide](../../RUNTIME.md) relative to this `SKILL.md`, following any symlink. Its directory is `<kit>`. Use the role files and evidence rules there in every execution mode. If the link is missing, use the full kit supplied with the request or ask for the complete installation.
 
 Coordinate a performance review of UI code: gather context, dispatch the perf engineer, and present actionable results. For a multi-dimension review use `review-ui`; for a verified pass use `improve-ui`.
 
@@ -14,23 +14,23 @@ Coordinate a performance review of UI code: gather context, dispatch the perf en
 
 ## Scope of the perf engineer
 
-`ui-craft:ui-perf-engineer` owns two adjacent dimensions in one agent: (1) load and delivery performance, meaning Core Web Vitals, bundle size, font/image loading, hydration; and (2) runtime and rendering stability, meaning jank, dropped frames, layout thrash, unnecessary re-renders. On web this is the full CWV + bundle + rendering picture. On native, it also covers rendering stability: SwiftUI body re-computation and `@State`/`@Observable` churn, Compose recomposition scope and `remember`/`derivedStateOf` misuse. Include those angles in the prompt when the platform is Apple/Android.
+`ui-perf-engineer` owns two adjacent dimensions in one agent: (1) load and delivery performance, meaning Core Web Vitals, bundle size, font/image loading, hydration; and (2) runtime and rendering stability, meaning jank, dropped frames, layout thrash, unnecessary re-renders. On web this is the full CWV + bundle + rendering picture. On native, it also covers rendering stability: SwiftUI body re-computation and `@State`/`@Observable` churn, Compose recomposition scope and `remember`/`derivedStateOf` misuse. Include those angles in the prompt when the platform is Apple/Android.
 
 Both halves report under one dimension, `Runtime smoothness`, whose verdict family is RESPONSIVE / ACCEPTABLE / SLUGGISH / UNSTABLE. The CI artifact key for it is `runtime`; the finding `dimension` value is `performance`.
 
 ## Execution mode
 
-The `ui-perf-engineer` is dispatched as a subagent by default. For a small scope, or where no Agent tool exists, the session may run its measurement-first process itself and say so in the report header. The dispatch in this skill sets no model or effort; the session may choose a model, and effort is never set.
+Use `agents/ui-perf-engineer.md` with the Step 3 brief, in a worker or directly in this session. Name the mode in the report.
 
 ## Finding vocabulary
 
-The finding template, the severity scale, and the confidence classes live in `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md`. An unmeasured runtime claim carries `[unverified: runtime measurement needed]` on its `Evidence:` line and is capped at MEDIUM until it is measured, which is why this skill measures first. On a diff, each finding says on its `Origin:` line whether the change introduced or worsened it or it was there before, and only the first two set the verdict (`${CLAUDE_PLUGIN_ROOT}/references/review/04-verdicts-and-verification.md` § Cause).
+The finding template, the severity scale, and the confidence classes live in `references/review/01-universal-rubric.md`. An unmeasured runtime claim carries `[unverified: runtime measurement needed]` on its `Evidence:` line and is capped at MEDIUM until it is measured, which is why this skill measures first. On a diff, each finding says on its `Origin:` line whether the change introduced or worsened it or it was there before, and only the first two set the verdict (`references/review/04-verdicts-and-verification.md` § Cause).
 
-Every finding carries `id` (`performance-<kebab-slug>`), `dimension` (`performance`), `file`, and `line`.
+For a source review every finding carries `id` (`performance-<kebab-slug>`), `dimension` (`performance`), `file`, and `line`.
 
 ## Step 1: Determine scope
 
-Resolve the argument with the scope table and file rules in `${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` § Run setup, minus the screenshot row, and also include the build and framework configs (next.config, vite.config, tailwind.config, package.json). A URL is the only scope on which LCP, INP, and CLS can be measured rather than estimated.
+Resolve the argument with the scope table and file rules in `references/review/02-evidence-pipeline.md` § Run setup, minus the screenshot row, and also include the build and framework configs (next.config, vite.config, tailwind.config, package.json). Use actual runtime or recorded measurements for LCP, INP and CLS. Source alone cannot establish their values.
 
 ### Check for a prior ledger
 
@@ -46,21 +46,23 @@ Determine the level by § Run setup. For a performance pass the levels permit:
 
 | Result | Evidence level | What it permits |
 |---|---|---|
-| Browser tool + URL + source | `code + browser` | Measured CWV, real traces, verified findings at natural severity |
+| Browser tool + URL + source | `code + browser` | Only the metrics actually captured, separating field and lab readings |
 | Source, plus a trace, profile or Lighthouse run made elsewhere | `code + captures` | What those readings cover, at natural severity; the rest as `code-only` |
 | Source only | `code-only` | Static analysis and cited reference impacts; every runtime claim carries the unverified modifier |
-| Neither | Refuse | Say so and ask for a URL or a build |
+| Running URL or trace only | `runtime-only` | Findings limited to observed behavior. Name the URL, recording and conditions in place of file and line. Leave code fixes and project files pending source. |
+| No usable source or readings | Insufficient evidence | Ask for a reachable URL, trace or build |
 
 Pass the level into the agent prompt and print it in the report header. Never claim measured numbers on a `code-only` run.
 
 ## Step 3: Construct the agent prompt
 
 ```
+UI CRAFT ROOT: <absolute kit path>
 SCOPE: review these files for performance (on a diff: what the change introduces or worsens):
 <absolute path list, plus the URL when one was supplied>
 
 PLATFORM: <web / iOS / Android>
-EVIDENCE LEVEL: <code + browser / code + captures / code-only>
+EVIDENCE LEVEL: <code + browser / code + captures / code-only / runtime-only>
 
 PROJECT CONTEXT:
 - Root: <absolute path>
@@ -77,21 +79,21 @@ PRIOR PERFORMANCE FINDINGS: <performance-dimension entries from the ledger, or "
 
 USER'S WORDS: <the request or complaint that started the work, quoted, or "none">
 
-PLUGIN REFERENCES: ${CLAUDE_PLUGIN_ROOT}/references/performance/: the ones this scope can use, and
-${CLAUDE_PLUGIN_ROOT}/references/design/05-tailwind-v4.md when the project uses Tailwind v4. Your system prompt names the
+KIT REFERENCES: references/performance/: the ones this scope can use, and
+references/design/05-tailwind-v4.md when the project uses Tailwind v4. The role file names the
 finding format.
 
 TASK:
 1. Read all files in scope.
 2. If available: run the TypeScript 7 gate (resolved as
-   ${CLAUDE_PLUGIN_ROOT}/references/typescript/01-ts6-essentials.md § The TypeScript 7 typecheck
+   references/typescript/01-ts6-essentials.md § The TypeScript 7 typecheck
    gate describes), the build command, and Lighthouse.
 3. Identify the likely LCP element per page (web) or the most re-render-prone view (native).
-4. Review all perf angles per your system prompt: load/delivery AND runtime/rendering stability.
-5. Quantify estimated impact for each finding ("+800ms LCP", "+0.15 CLS", "+120KB JS",
-   "dropped frames on scroll").
+4. Review all perf angles from the role file, load/delivery AND runtime/rendering stability.
+5. Give measured or reference-backed impact for each finding ("+800ms LCP", "+0.15 CLS", "+120KB JS",
+   "dropped frames on scroll"). Without a defensible number name the risk and the measurement owed.
 6. Output in the canonical finding format, with the impact line, plus `id`/`dimension`/`file`/`line`
-   and, on a diff, `Origin:`. Severity by your system prompt's scale.
+   and, on a diff, `Origin:`. Severity by the role file's scale.
 7. End with perf budget check table + raw tooling output.
 
 ACCEPTANCE CRITERIA (report is rejected if any fails):
@@ -100,25 +102,23 @@ ACCEPTANCE CRITERIA (report is rejected if any fails):
    RESPONSIVE / ACCEPTABLE / SLUGGISH / UNSTABLE. A canonical token, not prose.
 2. Every finding has an impact line: quantified ("+Xms LCP" / "+X KB JS" / "+0.0X CLS" /
    "N dropped frames"), measured or cited from a reference, or, on a loading-choreography
-   finding with no metric delta, the user-visible consequence.
-3. Every finding: current code + verbatim-applicable fix + machine fields.
+   finding with no metric delta, the user-visible consequence. With no measurement or source for a number, state the unverified risk and the check owed.
+3. With source, every finding has current code, a verbatim-applicable fix and machine fields. For runtime-only evidence, cite the observation and next diagnostic instead.
 4. Tooling section states what ran and what was unavailable. No silent skips.
 5. The `runtime_instability` blocker flag is proposed, or explicitly stated as not proposed.
 ```
 
-## Step 4: Dispatch
+## Step 4: Run the performance review
 
-- `subagent_type`: `"ui-craft:ui-perf-engineer"`
-- `prompt`: the prompt from Step 3
-- `description`: `"Perf review of N files"`
+Run `ui-perf-engineer` on the Step 3 brief and collect the full report before applying the acceptance criteria.
 
 ## Step 5: Present results
 
 1. Gate the report against the ACCEPTANCE CRITERIA from Step 3. Any failure means one re-dispatch naming the failed criterion; a second failure means present it flagged. A dispatch that returns nothing, an error or a refusal is re-dispatched once before the gate applies; if it fails again, run the measurement-first process in this session (Execution mode) and say in the header which path ran.
 2. Show it verbatim, under a header carrying the scope, evidence level, the `Runtime smoothness` verdict token, and the `runtime_instability` flag state.
-3. If a prior ledger was loaded, prepend the performance delta by `${CLAUDE_PLUGIN_ROOT}/skills/review-ui/SKILL.md` § Delta semantics.
-4. Refresh the ledger now (Step 6). It is written on every run, whether or not the user picks anything.
-5. Prompt:
+3. If a prior ledger was loaded, prepend the performance delta by `references/review/08-shared-review-steps.md` § Delta semantics.
+4. Refresh the ledger now (Step 6). It records the review independently of any fixes. Without a writable project or source identifiers report that it was not saved.
+5. For an audit-only or read-only request, stop with the report. Otherwise ask which optimizations to apply if the user has not specified them.
    ```
    Apply any of these optimizations? Tell me which:
    - "all CRITICAL" / "all CRITICAL and HIGH"
@@ -126,21 +126,21 @@ ACCEPTANCE CRITERIA (report is rejected if any fails):
    - "everything in <filename>"
    - "skip"
    ```
-6. If the user picks, apply with Edit/Write. After applying:
+6. If the user picks, apply with the available editing tools and source. After applying:
    - Run the TypeScript 7 gate (resolved as in Step 3) to verify fixes compile.
    - Run the project's build when it has a build command, and report the bundle size delta against the before number.
    - Re-measure if a URL is available. A perf fix with no after-number is an assertion.
 
 ## Step 6: Refresh the ledger
 
-Write (or overwrite) `.claude/ui-craft/last-review.json`:
+With source identifiers and a writable target, refresh `.claude/ui-craft/last-review.json` in the reviewed project.
 
-- Write `"schemaVersion": 3` (the shape `review-ui` Step 8 documents) and emit this run's `performance`-dimension findings in the canonical shape, each with `"status": "open"`. Carry forward the prior ledger's `measurements` block unchanged; this pass does not re-measure substance.
+- Write `"schemaVersion": 3` (the shape in `references/review/08-shared-review-steps.md` § Refresh the ledger) and emit this run's `performance`-dimension findings in the canonical shape, each with `"status": "open"`. Carry forward the prior ledger's `measurements` block unchanged; this pass does not re-measure substance.
 - Set `"dimensions": ["performance"]` for this run.
 - **Carry forward, unchanged, every prior entry this run did not re-check**: every other dimension, and performance entries on files outside this scope. The ledger is a union across runs, not a snapshot of the last one.
 
-Note in one line that the ledger was refreshed.
+Say whether the ledger was refreshed.
 
 ## Step 7: No CI verdict artifact here
 
-`improve-ui` is the only producer of the CI gate artifact, which needs a token for every required dimension. If the repo has `ci/ui-craft-gate.sh` or a `.claude/ui-craft-artifacts/` directory, point at `/ui-craft:improve-ui`.
+`improve-ui` is the only producer of the CI gate artifact, which needs a token for every required dimension. If the repo has `ci/ui-craft-gate.sh` or a `.claude/ui-craft-artifacts/` directory, point at `improve-ui`.

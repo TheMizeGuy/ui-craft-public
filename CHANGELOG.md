@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0 — 2026-12-30
+
+All four UI Craft skills now run from a checkout or a standalone skill folder. The Claude Code
+plugin still ships its native roles, slash commands and optional design hook.
+
+- **Install one workflow.** Download `ui-craft-skills.zip` and install the folder you want, or
+  run `node scripts/export_skills.mjs ../portable-skills` in a checkout. Keep each `kit/` with its
+  `SKILL.md`. No marketplace or package install is required for the standalone version.
+- **Keep the same review standards.** Registered agents, general workers and a single session
+  use the same role instructions, measurements and verdict rules. A self-check is identified as
+  such. A fresh session can complete a required independent check using the review packet.
+- **Preserve evidence and approval.** Missing tools and unmeasured claims stay visible. An
+  explicit read-only request leaves even the ledger untouched. A partial review cannot issue a
+  verdict for a wider pull request. Existing ledger and CI formats and paths still work.
+- **Check the result.** The portable installation test exercises all four skills in isolation.
+  The regression harness includes paired blind readings of the previous and portable auditor.
+
 ## 0.9.2 — 2026-12-29
 
 The chart guides and the palette checker are gone. They were adapted from a skill that ships with

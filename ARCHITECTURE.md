@@ -5,13 +5,14 @@ contracts at runtime, so it has to stay true; the rest is for people.
 
 ## Mission
 
-One team of specialists that designs, reviews, improves, and optimizes UI on any surface: TypeScript/React/Tailwind v4 in full depth, plus web/Apple/Android review overlays for cross-platform work. Distinctive aesthetic point-of-view, not a recycled template. Evidence-backed findings with severity tags and per-dimension verdicts. Read-only on the reviewed project's source: nothing is edited without explicit approval, except what the session's own change introduced or worsened when that change is what is reviewed. What is written there without asking all sits under `.claude/ui-craft/` (see **Data contracts**).
+Four UI workflows use the same role files on every host. Web work covers TypeScript, React and Tailwind v4 in depth. The review overlays also cover Apple and Android interfaces. Design starts from the product and its audience. Reviews identify defects with evidence, severity and per-dimension verdicts. The coordinator applies approved changes and fixes what its own reviewed change introduced or worsened, unless asked only for an audit.
 
 ## Layout
 
 ```
 ui-craft/
-├── .claude-plugin/{plugin.json, marketplace.json}
+├── RUNTIME.md                  kit paths, role execution, evidence and handoffs
+├── .claude-plugin/{plugin.json, marketplace.json}  Claude Code distribution
 ├── README.md / USAGE.md / ARCHITECTURE.md / CHANGELOG.md
 ├── hooks/hooks.json           opt-in design hook registration: PostToolUse on Edit|Write and Stop, both behind a shell guard on .claude/ui-craft/hook.json
 ├── skills/                    4 user-invoked entry points
@@ -32,7 +33,7 @@ ui-craft/
 │   └── ui-team-lead.md             the improve-ui process: size, evidence, dispatch, verify, report
 ├── references/                 self-contained knowledge files, 11 domains; README.md is their index
 │   ├── catalogue/{01-ai-tells, 02-empirical-evidence}.md
-│   ├── review/{01-universal-rubric, 02-evidence-pipeline, 03-viewport-matrix, 04-verdicts-and-verification, 05-density-and-economy, 06-measurement-traps, 07-surgical-visual-upgrade}.md
+│   ├── review/{01-universal-rubric, 02-evidence-pipeline, 03-viewport-matrix, 04-verdicts-and-verification, 05-density-and-economy, 06-measurement-traps, 07-surgical-visual-upgrade, 08-shared-review-steps}.md
 │   ├── platform/{01-web-overlay, 02-apple-overlay, 03-android-overlay}.md
 │   ├── accessibility/{01-wcag-2-2, 02-keyboard-focus, 03-motion-reduce, 04-screen-reader}.md
 │   ├── usability/{01-task-flows-and-journeys, 02-forms-and-error-recovery, 03-navigation-and-information-architecture, 04-states-feedback-and-affordances, 05-app-shells-and-content-layout}.md
@@ -43,6 +44,7 @@ ui-craft/
 │   ├── typescript/{01-ts6-essentials, 02-component-typing, 03-state-typing, 04-branded-primitives}.md
 │   └── architecture/{01-component-patterns, 02-state-architecture, 03-styling-architecture}.md
 ├── scripts/                    zero-dependency tools: Node programs, and the two measure_* scripts evaluated in the page
+│   ├── export_skills.mjs      exports one complete kit per skill to a new directory
 │   ├── measure_density.js      viewport utilisation / width distribution / page length / copy volume and placement
 │   ├── measure_substance.js    the substance floor: accent, surface levels, boundaries, focal visual, imagery, hierarchy
 │   ├── audit_doctrine.mjs      the reviewed repo's own docs, lints and tests that may enforce flatness or text volume, as candidates for the review to read
@@ -52,6 +54,7 @@ ui-craft/
 │   └── check_references.mjs    every plugin citation and section reference resolves; an unresolved pointer is a silent capability loss
 ├── tests/                      regression corpus + scoring harness
 │   ├── corpus/                 labeled fixtures (anti-slop MIT-corpus and authored, clean and near-miss controls included; counts in labels.json) + ground-truth findings
+│   ├── harness/portable.selftest.mjs  loads each skill in isolation and runs its scanner
 │   ├── harness/score-review.mjs    scores an auditor findings file against the corpus labels, gates recall and precision >= 0.8
 │   ├── harness/scan-tells.selftest.mjs  the scanner against the corpus: clean controls at zero, covered labels found, the escape hatch honoured, the vendored module's hash pinned, a probe and its twin for every narrowing
 │   ├── harness/measure-colour.selftest.mjs  the substance script's colour parser against every notation Chrome computes (rgb, oklch, oklab, lab, lch, color()), pinned to the values it must produce
@@ -63,14 +66,20 @@ ui-craft/
 └── ci/                          CI gate: artifact schema + ui-craft-gate.sh + selftest.sh + adoption guide
 ```
 
-Written in the *reviewed* repo, never in this tree: the review ledger (`.claude/ui-craft/last-review.json`, on every review run); the run directory `.claude/ui-craft/runs/<timestamp>/` (scanner output on every `review-ui` and `improve-ui` run, captures and measurement reports when there are any, `verified.json` and `merged-report.md` on `improve-ui`, and `design-ui`'s draft directory (code, `preview.html`, `design.txt`), captures and measurement reports, all before approval); and, in a repo with the gate, the CI gate artifact (default `.claude/ui-craft-artifacts/`).
+When writes are permitted, all hosts share the same paths in the reviewed repository: the review ledger (`.claude/ui-craft/last-review.json`, when there are stable source identifiers); the run directory `.claude/ui-craft/runs/<timestamp>/` (scanner output for supported sources on `review-ui` and `improve-ui` runs, captures and measurement reports when there are any, `verified.json` and `merged-report.md` on `improve-ui`, and `design-ui`'s draft directory (code, `preview.html`, `design.txt`), captures and measurement reports, all before approval); and, in a repo with the gate, the CI gate artifact (default `.claude/ui-craft-artifacts/`).
+
+## Loading the kit
+
+In a checkout or plugin, each skill follows `../../RUNTIME.md` from its own directory. In an exported skill the link is `kit/RUNTIME.md`. The containing directory anchors the roles, references, scripts and CI contract. The target project remains the working directory. The exporter strips native tool permissions and role metadata, includes the notices and any license, and takes the references from their index. It copies no project data or hook registrations.
+
+The coordinator can use registered roles, supply the same role bodies to general workers or follow them sequentially. It passes the resolved kit location and permitted outputs in each brief. Roles without write access return complete contents for the coordinator. A single session identifies self-checks and hands off outstanding independent checks to a fresh reader before claiming verification. Explicit read-only requests leave even the ledger alone.
 
 ## Skill to agent mapping
 
-| Skill | Agents dispatched | Mode |
+| Skill | Roles | Mode |
 |---|---|---|
 | `design-ui` | `ui-craft-architect`, then on its rendered output the reviewers the design calls for: visual, anti-slop, responsive and accessibility for a new or restructured screen, one or two for a component | Single, then a review |
-| `review-ui` | On a diff, the specialists whose dimension the change can move, often one. On a whole surface, up to five by rank: visual, accessibility, responsive, anti-slop, then motion, perf and TypeScript | Parallel, the skill merges by the verifier's rules |
+| `review-ui` | On a diff, the specialists whose dimension the change can move, often one. On a whole surface, up to five by rank: visual, accessibility, responsive, anti-slop, then motion, perf and TypeScript | The coordinator merges by the verifier’s rules |
 | `improve-ui` | Sized the same way: one reviewer for words or a tiny visual change, up to all seven for a new or restructured surface or an audit, and `ui-verifier` last | The session runs the `ui-team-lead` process, or dispatches it as that agent |
 | `optimize-ui` | `ui-perf-engineer` | Single |
 
@@ -80,7 +89,7 @@ What each agent reads is listed in its own file, by what the scope contains, and
 
 - An **orchestrator**, the session running a skill (or, for `improve-ui`, an agent it hands the `ui-team-lead` process to), sizes the pass to what the change can affect, gathers the evidence once and briefs the reviewers.
 - **Specialists** each own one review dimension and leave the others' verdicts alone. Usability and task flow ride with `ui-visual-reviewer`, which is why it is briefed with the flow map.
-- A **verifier** (`ui-verifier`, or the coordinator applying its rules on `review-ui` and on one-reviewer passes) reads last. Every finding is read by someone who did not write it.
+- A **verifier** (`ui-verifier`, or the coordinator applying its rules on `review-ui` and on one-reviewer passes) reads last. Independent verification requires a reader who did not write the finding or the change. A self-check stays provisional.
 
 Who is sent, which findings count, and which token an untouched dimension gets are `references/review/04-verdicts-and-verification.md` § Staff by effect and § Cause. The deterministic scanner runs at the orchestrator and merges after the specialists return (§ Scanner merge in the same file), and `ui-verifier` in a fresh context runs the finish pass after blocker fixes (§ Finish pass).
 
@@ -127,7 +136,7 @@ Substance findings (`references/aesthetic/06-substance-floor.md`) are `dimension
 
 Widening the enum is a schema change, not an edit. `ci/ui-craft-gate.sh` hardcodes nothing about the enum: it reads the schema file, so the schema's `id` pattern must be widened alongside its `dimension` enum or every finding with the new value fails on the `id` slug instead. Bump `schemaVersion` (the gate reads the `const` and hard-rejects any other value) and update the three surfaces that restate the shape (this file, `ci/verdict-artifact-schema.json`, `tests/harness/README.md`) in the same commit.
 
-**Review ledger, schema v3 (`.claude/ui-craft/last-review.json`, written in the reviewed repo by `review-ui`, `improve-ui` and `optimize-ui`, on every run, without asking; `design-ui` writes none):**
+**Review ledger, schema v3 (`.claude/ui-craft/last-review.json`, written in the reviewed repo by `review-ui`, `improve-ui` and `optimize-ui`, on writable runs with source identifiers; `design-ui` writes none):**
 
 ```json
 {
@@ -143,7 +152,7 @@ Widening the enum is a schema change, not an edit. `ci/ui-craft-gate.sh` hardcod
 
 `measurements` is keyed by width: `{"1920": {"utilisation", "accentChroma", "accentRoles", "surfaceLevels", "imagesPerSection", "wordsBeforePrimary", "orphanParagraphs", "textOnlySections"}}`, written by `review-ui` and `improve-ui` when something was measured and carried forward by `optimize-ui`. It exists for one delta bucket, **SUBSTANCE REGRESSED**.
 
-A ledger is the union of prior findings across runs, matched on `id` + `file`; the buckets are `skills/review-ui/SKILL.md` § Delta semantics. A prior finding this run did not re-check, because its dimension is not in `dimensions` or its file was not read, is carried forward unchanged rather than counted RESOLVED. A missing or unreadable ledger is treated as an empty prior run, never an error.
+A ledger is the union of prior findings across runs, matched on `id` + `file`; the buckets are `references/review/08-shared-review-steps.md` § Delta semantics. A prior finding this run did not re-check, because its dimension is not in `dimensions` or its file was not read, is carried forward unchanged rather than counted RESOLVED. A missing or unreadable ledger is treated as an empty prior run, never an error.
 
 Nothing outside the plugin parses this file, so its `schemaVersion` is informational rather than enforced. All three review skills write the same shape, because each reads what the others wrote.
 
@@ -186,7 +195,7 @@ An input the user writes in the reviewed repo, so it carries no `schemaVersion`:
 { "enabled": true, "surface": "content", "perEdit": true, "stop": true, "quiet": false, "ignore": [], "log": false }
 ```
 
-Every key but `enabled` is optional and takes the value shown when absent; unknown keys are ignored. A missing or unparseable file, or `enabled` other than `true`, keeps the hook silent, and the registration's shell guard means a project without the file never starts node. The hook finds the file through `CLAUDE_PROJECT_DIR`, else the payload's `cwd`. `surface` is one of `control`, `content`, `marketing`, `article`; `ignore` holds globs relative to the project root. USAGE.md § Design hook documents each key.
+Every key but `enabled` is optional and takes the value shown when absent; unknown keys are ignored. A missing or unparseable file, or `enabled` other than `true`, keeps the hook silent, and the registration's shell guard means a project without the file never starts node. The optional Claude Code adapter finds the file through `CLAUDE_PROJECT_DIR`, else the payload's `cwd`. `surface` is one of `control`, `content`, `marketing`, `article`; `ignore` holds globs relative to the project root. USAGE.md § Design hook documents each key.
 
 The hook's session state is internal and not a contract: one JSON file per session, `version: 1`, under the plugin data directory (`CLAUDE_PLUGIN_DATA`, else a folder in the system temp directory), discarded and started fresh on a version or project mismatch, and never written into the reviewed repo.
 
@@ -197,7 +206,7 @@ The hook's session state is internal and not a contract: one JSON file per sessi
 ## Design decisions
 
 - **Single canonical catalogue.** `catalogue/01-ai-tells.md` is the one place any AI-tell lookup resolves to; `catalogue/02-empirical-evidence.md` is the one place clearance-rate evidence resolves to.
-- **No filesystem path leaves the plugin root.** Every path an agent or reference is told to read is plugin-root-relative (`${CLAUDE_PLUGIN_ROOT}/references/catalogue/01-ai-tells.md#section`). No agent body, reference file, or skill cites a personal vault, a sibling plugin's cache, or an absolute user path, and a finding may only cite a path that ships in this repo or exists in the reviewed project. Optional tools (the goodmem and Playwright MCPs, the `ctx7` CLI) are named by capability, never by a stored identifier, so a machine without them degrades rather than breaking.
-- **No `model:` or effort field in any agent frontmatter or skill dispatch.** Model selection is a session decision made per dispatch, never baked into the agent files or the skills, so it can move without touching either. Dispatching to the specialists is the default; for a small scope the invoking session may run a specialist's process itself, and says so in the report header.
+- **Two roots.** `RUNTIME.md` separates the trusted kit from the project under review. The host supplies tool access. Optional integrations can supply evidence but have no bearing on how it is judged.
+- **Session choices.** Roles and skills leave model selection and effort to the host. Staffing follows the effect of the change. A role can run without a native agent registry.
 - **Two floors, not one.** A model clears a rule against excess fastest by removing the device, so rules against excess alone render a product flatter with each pass. `references/aesthetic/06-substance-floor.md` (what a surface must have, with measurements) and `references/design/12-copy-placement-and-volume.md` (where words may sit) are the counterweights, and they bind every path: the architect's contracts, the taste checklist's section 1b, the visual reviewer, the anti-slop auditor, the verifier and the rubric's `Recommended change:` rule.
 - **Sized by effect, not by platform.** What a user could perceive differently decides who reviews. The six verdicts the gate requires are six answers, and an untouched dimension is answered in one line.

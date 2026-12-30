@@ -10,7 +10,7 @@
  *
  * What counts as a citation:
  *
- *   1. `${CLAUDE_PLUGIN_ROOT}/<path>`            -- the runtime form agents use
+ *   1. `${CLAUDE_PLUGIN_ROOT}/<path>`            -- legacy form, or `<kit>/<path>`
  *   2. `references/<domain>/<NN>-<slug>.md`      -- the long form
  *   3. `<domain>/<NN>` and `<domain>/<NN>-<slug>` -- the short form the prose
  *      uses inline (`aesthetic/06`, `design/12`, `review/05`), plus the range
@@ -89,7 +89,7 @@ const sources = [
   ...walk(join(root, 'agents'), (n) => n.endsWith('.md')),
   ...walk(join(root, 'skills'), (n) => n.endsWith('.md')),
   ...walk(REFERENCE_ROOT, (n) => n.endsWith('.md')),
-  ...['README.md', 'ARCHITECTURE.md', 'USAGE.md', 'AGENTS.md', 'CLAUDE.md', join('ci', 'README.md')]
+  ...['README.md', 'RUNTIME.md', 'ARCHITECTURE.md', 'USAGE.md', 'AGENTS.md', 'CLAUDE.md', join('ci', 'README.md')]
     .map((p) => join(root, p))
     .filter((p) => existsSync(p)),
   ...walk(join(root, 'tests'), (n) => n === 'README.md'),
@@ -97,7 +97,7 @@ const sources = [
 
 // --- citation extraction -----------------------------------------------------------
 
-const PLUGIN_ROOT_CITATION = /\$\{CLAUDE_PLUGIN_ROOT\}\/([A-Za-z0-9_./-]*)/g;
+const PLUGIN_ROOT_CITATION = /(?:<kit>|\$\{CLAUDE_PLUGIN_ROOT\})\/([A-Za-z0-9_./-]*)/g;
 const DOMAIN_CITATION = new RegExp(
   String.raw`(?:references/)?(${DOMAINS.join('|')})/(\d{2})(?:-(\d{2}))?(?:-([a-z0-9][a-z0-9-]*))?(\.md)?`,
   'g',
@@ -106,7 +106,7 @@ const DOMAIN_CITATION = new RegExp(
 // `anti-slop/anti-slop/scripts/test/` are fleet and sibling-repo paths that a
 // ui-craft checkout cannot resolve and must not be asked to.
 const TOOLING_CITATION =
-  /(?<![\w/.~-])(?:scripts\/[A-Za-z0-9_.-]+|tests\/[A-Za-z0-9_./-]+[A-Za-z0-9_])/g;
+  /(?<![\w/.~-])(?:agents\/ui-[\w-]+\.md|ci\/(?:[\w-]+\.)+(?:json|md|sh)|scripts\/[A-Za-z0-9_.-]+|tests\/[A-Za-z0-9_./-]+[A-Za-z0-9_])/g;
 
 // A section marker sits immediately after the citation, separated at most by a
 // closing backtick, bracket or comma. Anything longer is a new sentence, and
@@ -135,8 +135,7 @@ function citationsInLine(line) {
   const found = [];
   let working = line;
 
-  // 1. ${CLAUDE_PLUGIN_ROOT}/<path>, first, so the domain extractor never
-  //    re-reports the reference path inside one.
+  // Resolve explicit kit paths before nested citations.
   for (const m of [...working.matchAll(PLUGIN_ROOT_CITATION)]) {
     const end = m.index + m[0].length;
     found.push({ kind: 'plugin-root', text: m[0], target: m[1], sections: sectionsAfter(line, end) });

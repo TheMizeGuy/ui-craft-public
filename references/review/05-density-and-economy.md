@@ -135,7 +135,7 @@ measured distance, always.
 Quote the numbers in the finding. A density claim without geometry reads as "the layout feels
 empty" and gets dismissed as taste.
 
-`${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` (evaluated through the browser tool) prints the utilisation, page-economy, copy, action-distance
+`scripts/measure_density.js` (evaluated through the browser tool) prints the utilisation, page-economy, copy, action-distance
 and slack-hoarding numbers for a live page. Pass `surface` -- `control` (the default),
 `content`, `marketing` or `article` -- so the copy numbers are graded against the right
 budget. The placement numbers it prints are `wordsBeforePrimary` alongside the

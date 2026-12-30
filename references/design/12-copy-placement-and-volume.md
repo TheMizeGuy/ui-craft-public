@@ -186,7 +186,7 @@ audit:
 | W12 Orphan paragraph | A `p` of running prose whose nearest sectioning ancestor has no heading, or whose siblings are components of another kind; two or more instances, or one over 60 words | MEDIUM, concentration |
 | L14 Text-only section run | Three or more consecutive sections with no non-text device, or a text-only first viewport on a non-article surface | MEDIUM |
 
-`${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` prints the numbers a finding
+`scripts/measure_density.js` prints the numbers a finding
 quotes: `wordsBeforePrimary`, `orphanParagraphs`, `textOnlySections`,
 `longestParagraph` on any surface type, and `proseShareOfFirstViewport`. Paste them
 into the `Measurement:` line; a placement finding without a number is TASTE.

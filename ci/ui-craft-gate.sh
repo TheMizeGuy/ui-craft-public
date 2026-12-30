@@ -10,12 +10,11 @@
 # The artifact is self-attested, not signed. The independent cross-checks are
 # the sha binding and the blocking-finding check below.
 #
-# ui-craft cannot run headlessly in CI, so the gate requires a committed JSON
-# artifact at:
+# Every harness writes the same committed JSON artifact at the configured path.
 #
 #   $ARTIFACT_DIR/<pr-or-reviewed-sha>.json   (default: .claude/ui-craft-artifacts/)
 #
-# produced by an agent-run /ui-craft:improve-ui pass. See ci/README.md.
+# The improve-ui skill produces the artifact. See ci/README.md.
 #
 # WHICH SHA THE ARTIFACT NAMES:
 #   The REVIEWED SHA, the last commit that touched a UI-adjacent path walked
@@ -641,7 +640,7 @@ def cmd_validate(argv):
             "",
             "The reviewed sha is the last commit that touched a UI-adjacent path.",
             "This artifact was written against a different one, so UI changed after",
-            "the review. Rerun /ui-craft:improve-ui against the current branch and",
+            "the review. Rerun improve-ui against the current branch and",
             "commit a fresh artifact naming {}.".format(reviewed_short or reviewed_full or "the reviewed sha"),
         ])
         return 1
@@ -689,7 +688,7 @@ def cmd_validate(argv):
             problems.append([
                 "RED verdict(s): {}.".format(", ".join(reds + (["overall"] if overall == "RED" else []))),
                 "RED means a CRITICAL or HIGH finding in that dimension: fix the",
-                "defect, rerun /ui-craft:improve-ui, and commit the artifact the",
+                "defect, rerun improve-ui, and commit the artifact the",
                 "fixed tree produces.",
             ])
         if overall == "GREEN" and non_green:
@@ -840,9 +839,9 @@ if [ -z "$FOUND_ARTIFACT" ]; then
   echo ""
   echo "To unblock:"
   echo ""
-  echo "  1. In a Claude Code session, run:"
+  echo "  1. Ask your coding agent to run the UI Craft skill:"
   echo ""
-  echo "       /ui-craft:improve-ui <scope-or-PR-preview-URL>"
+  echo "       improve-ui <scope-or-PR-preview-URL>"
   echo ""
   echo "     improve-ui sizes the review to the change and puts a verifier"
   echo "     behind it; six verdicts do not mean six reviewers. review-ui"

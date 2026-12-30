@@ -6,7 +6,7 @@
 // judgment. This test is that number.
 //
 // WHY THIS SHAPE. The architect and the design skill keep a ceiling each, and the
-// design skill's acceptance criteria keep theirs. The five review-side files share
+// design skill's acceptance criteria keep theirs. The six review-side files share
 // one budget, because a rule moved between them is not a rule added.
 //
 // What is counted, per file: lines carrying an absolute prohibition (`never`,
@@ -34,7 +34,7 @@ const CEILINGS = {
   'skills/design-ui/SKILL.md': { prohibitions: 3, criteria: 11 },
 };
 
-// Review-side pool: one budget across the five files.
+// Review-side pool: one budget across the six files.
 const POOL = {
   budget: 65,
   files: [
@@ -43,6 +43,7 @@ const POOL = {
     'skills/improve-ui/SKILL.md',
     'skills/review-ui/SKILL.md',
     'agents/ui-team-lead.md',
+    'references/review/08-shared-review-steps.md',
   ],
 };
 

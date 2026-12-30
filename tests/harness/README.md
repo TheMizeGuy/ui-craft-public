@@ -25,6 +25,22 @@ Fixture and label counts are deliberately not quoted here: the corpus grows, and
 a number written into prose goes stale the first time it does. Read the current
 shape out of `labels.json`.
 
+## Checking a portable installation
+
+Run `node tests/harness/portable.selftest.mjs` from the checkout. It exports into a fresh
+directory, moves each skill away from its siblings and runs the bundled scanner with a defect
+and a deliberate choice. It also checks the instructions, references, measurement scripts and
+CI contract against the source. This tests packaging. To test behavior, give the same brief to
+each host in a fresh session.
+
+For a small repeatable brief, take `icon-only-button.html` from the blind copy as the proposed
+revision. In a separate previous revision, give the delete button an `aria-label` naming the
+draft. Ask for a solo, read-only review of just the diff with no browser or scanner. Check
+that the report locates the introduced name loss, identifies a hard accessibility blocker,
+restores the name in its recommendation and states the evidence and independence limits.
+Verify that neither source file changed and no ledger or CI verdict appeared. A registration
+check alone cannot establish any of this.
+
 ## Do not tune the auditor to the corpus
 
 This is the harness's single most important operating constraint, so it goes
@@ -71,8 +87,8 @@ Two ways:
   node tests/harness/blind-copy.mjs "$(mktemp -d)/fixtures"
   ```
 
-  Then dispatch `ui-anti-slop-auditor` (a `general-purpose` agent with the auditor
-  body inlined) and point it at that directory. Instruct it, verbatim, with `<dir>`
+  Then give a fresh reader the complete `agents/ui-anti-slop-auditor.md` body, the kit location
+  and that directory. A registered role or a general worker can do this. Instruct it, verbatim, with `<dir>`
   replaced by the directory:
 
   > Audit every file in `<dir>` (HTML, CSS, TS and TSX) against the internal
@@ -93,8 +109,7 @@ Two ways:
   `unslop-ignore` marker, because a marker is a stated decision the auditor is meant
   to honour. Line numbers shift in the copy; the scorer never reads `line`.
 
-- **Run the skill** `/ui-craft:review-ui` against `tests/corpus/fixtures/` and have
-  the run write its merged findings array to a file in the same canonical shape.
+- **Run the `review-ui` skill** against the same blind copy. Include every fixture type and have the run save its merged catalogue findings array in the same canonical shape. Record unrelated observations separately so the score measures catalogue coverage.
 
 Save the array to e.g. `/tmp/run.json`. Keep `labels.json` out of the reviewer's
 context so the score reflects real detection, not the answer key.
@@ -201,6 +216,7 @@ them.
 |---|---|
 | `examples/sample-findings.json` | The **answer-key ceiling**: a hand-authored findings file written against `labels.json`, one row per label. It is the best score the labels permit, held at exactly 1.000 / 1.000. No agent produced it, so it is not evidence of detection. |
 | `../corpus/baseline-2026-10-26.json` (0.7.0) | The **current committed blind baseline**: the 0.7.0 `ui-anti-slop-auditor` body, which no longer runs the scanner, over the blind copy of every fixture. On its own it is the judgment half; the release gates the pipeline number, this file merged with the scanner (above). Its readings are in the dated section below. |
+| `../corpus/blind-2026-12-30-before.json`, `-after.json`, `-pilot.json` | The portable and previous roles, with a separate initial run. These measurements leave the pinned release baseline in place. |
 | `../corpus/blind-2026-12-22-run1.json`, `run2.json` | **Failed runs of two drafts that did not ship.** Their readings are in the dated section below. |
 | `../corpus/blind-2026-12-21-run1.json`, `run2.json` | **Measurements, not a baseline.** Two dispatches of the 0.8.0 auditor. Their readings are in the dated section below. |
 | `../corpus/blind-2026-11-09-run1.json` to `run4.json` | **Measurements, not a baseline.** Four dispatches of the auditor on 2026-11-09 across two model classes, three at 0.7.0 and one at 0.7.1. They gate nothing and the selftest does not read them; their readings are in the dated section below. |
@@ -281,6 +297,36 @@ misses are L14, M6 and legacy-theme's second L13; its four unmatched findings
 are that pair, the auditor's indigo-to-violet CTA gradient on marketing-defaults
 (the scanner's own C3 finding had taken the label) and the scanner's two known
 extras on gallery-unlabelled and hero-scroll-poster.
+
+#### Portability check, 2026-12-30
+
+The paired runs used two fresh readers of the same model and the same instructions. Each saw
+only one role body, its kit and a comment-stripped copy of the inputs. The earlier role had
+its native paths expanded. The portable role resolved its own files from the kit root.
+The same scanner output from that blind copy was merged with both. The pilot reader worked
+separately. No label, tolerance, threshold or scanner rule changed.
+
+| Auditor + scanner | Recall | Precision | Clean controls |
+|---|---|---|---|
+| Earlier role | 63/69 | 63/73 | within tolerance |
+| Portable role | 63/69 | 63/72 | within tolerance |
+| Portable pilot | 64/69 | 64/72 | within tolerance |
+
+These rows measure the direct auditor route. A full skill run can also include findings from
+other dimensions, and a single reader can consolidate several defects into one finding.
+Check its merge notes and unmatched rows separately.
+
+Two additional readings used the exported `review-ui` skill on all 71 static samples.
+The direct [solo review](../corpus/review-2026-12-30-solo.json) used five roles in one
+context. It matched 66 of 69 labels at 0.943 precision with clean controls within tolerance.
+A separate [merge replay](../corpus/review-2026-12-30-merge.json) started at Step 7 with
+an earlier reader’s proposed findings. It matched 60 of 69 at 0.870 precision and **failed**
+three zero-tolerance controls. The reader flagged an over-budget marketing introduction
+in `allowed-choice.html` and six-digit hex throughout `contrast-ground-clean.html` and
+`motion-spring-clean.html`. It correctly kept a motion issue separate from a concentration
+tell that required more than one element. The replay is a check on the merge step. It is
+neither an end-to-end run nor the auditor baseline. Score either file directly without
+merging the scanner a second time. The labels and limits are unchanged.
 
 #### Blind runs, 2026-12-22 (two drafts of the auditor, neither shipped)
 
@@ -761,7 +807,6 @@ Stated plainly so nobody reads a green run as broader assurance than it is:
 - **One page at a time.** Every fixture is a single static file, so nothing
   in the corpus can exert pressure on flow, task completion, or navigation. A
   usability regression is invisible here by construction.
-- **No unattended runner.** Producing a findings file requires a Claude agent
-  dispatch, so this gate is a convention a maintainer runs, not a check that
+- **No unattended runner.** Producing a findings file requires a reader working through the role, so this gate is a convention a maintainer runs, not a check that
   fires on its own. `selftest.mjs` is the part that *can* run headlessly, and it
   covers the scorer rather than the plugin's detection quality.

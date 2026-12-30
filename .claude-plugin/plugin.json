@@ -1,7 +1,7 @@
 {
   "name": "ui-craft",
-  "version": "0.9.2",
-  "description": "Designs, reviews and improves user interfaces: the web in depth (TypeScript, React, Tailwind v4), with review rules for Apple and Android screens. Four skills (design-ui, review-ui, improve-ui, optimize-ui) send out the specialist agents a change needs and return severity-tagged findings, each with its evidence and a fix. Nothing in your source is edited until you approve it, except that a review of the session's own change also fixes what that change introduced or worsened.",
+  "version": "0.10.0",
+  "description": "Four portable skills for UI design, review, improvement and performance. Use the same specialist instructions in one session or with independent workers. Reviews cover web, Apple and Android interfaces and include evidence, severity and concrete fixes.",
   "author": {
     "name": "TheMizeGuy",
     "email": "ben@meipath.com"
@@ -38,6 +38,7 @@
     "web",
     "ios",
     "android",
-    "multi-agent"
+    "multi-agent",
+    "agent-skills"
   ]
 }

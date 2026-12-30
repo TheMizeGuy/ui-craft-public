@@ -1,6 +1,6 @@
 # ui-craft
 
-A [Claude Code](https://code.claude.com/docs/en/overview) plugin that designs, reviews and improves user interfaces: ten agents behind four skills, which you type as commands. A review covers visual quality and usability, accessibility, responsive layout, motion, performance, TypeScript, and the patterns that give a page away as AI-generated. The web is covered in depth (TypeScript, React, Tailwind v4); Apple and Android screens have review rules of their own.
+Four skills for designing, reviewing, improving and optimizing interfaces in a coding agent. Use the same checks with a team of agents or in one session. The kit covers web interfaces in depth, including TypeScript, React and Tailwind v4, with review rules for Apple and Android screens.
 
 [Install](#installation) | [How it is tested](#how-it-is-tested) | [Which skill?](#which-skill) | [Walkthroughs](USAGE.md) | [Changelog](CHANGELOG.md)
 
@@ -23,29 +23,51 @@ plain sentence, and keep sync status for signed-in users with the real time and 
 
 In your project a review puts such findings under a table with one verdict per dimension. [USAGE.md](USAGE.md) shows an invented example of each skill's full report.
 
-## Is it for you?
-
-- **You build web interfaces with Claude Code** and want a second reader before they ship, or a first design that starts from your subject and not from a template.
-- **A review is advice.** Nothing in your source is edited until you approve it, with one exception: when the session reviews its own change, it goes on to fix what that change introduced or worsened. The plugin's own files go under `.claude/ui-craft/` in your project, and each run says so.
-- **It spends your Claude usage.** A wording fix gets one reviewer; a new surface or an audit gets up to seven and a verifier. Installed, it adds 1,000 to 1,500 tokens to every session, by Claude Code's own estimate.
-- **It sees more with a browser.** With a tool such as [Playwright MCP](https://github.com/microsoft/playwright-mcp) the reviewers look at the page and measure it. Without one they read the source, and a spatial claim nobody has measured is marked as unverified and held at MEDIUM.
-- **For iOS apps** there are [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public) (the interface) and [ios-code-review](https://github.com/TheMizeGuy/ios-code-review) (the code and App Review).
-
 ## Installation
 
-Type these in a Claude Code session:
+Choose one route. All four skills use the same ten [roles](agents) and [reference library](references).
 
+### Standalone skills
+
+[Download the skills archive](https://github.com/TheMizeGuy/ui-craft-public/releases/latest/download/ui-craft-skills.zip) and extract it. Copy the workflow folders you want into your host's skills directory. For example, [Codex](https://developers.openai.com/codex/skills) can read `.agents/skills/review-ui/SKILL.md` in a project. Keep the accompanying `kit/` folder beside each `SKILL.md`. These [Agent Skills](https://agentskills.io/specification) include their references and scripts and request no host-specific tool permissions.
+
+To make the same folders from a checkout, choose a directory that does not exist yet.
+
+```sh
+node scripts/export_skills.mjs ../portable-skills
 ```
+
+Point your host's skill loader at the result, or install individual folders. For example, Pi can load one with `pi --skill ../portable-skills/review-ui`. To update, replace each installed folder as a unit from the new archive. Keeping multiple versions in one search path can make selection ambiguous.
+
+### Any agent that reads files
+
+Keep this checkout intact and give the agent a request like this in the project you want reviewed.
+
+```text
+Read /path/to/ui-craft/skills/review-ui/SKILL.md and follow it for my staged changes.
+Return the findings here. Leave the project untouched.
+```
+
+Substitute the actual path. This also works when a host has no skill registry or slash commands. The four folders under `skills/` in a checkout share files at the top of the repository. Use the archive for tools that copy only one folder.
+
+### Claude Code plugin
+
+In Claude Code, enter these commands.
+
+```text
 /plugin marketplace add TheMizeGuy/ui-craft-public
 /plugin install ui-craft@ui-craft-public
 ```
 
-If the install summary asks for it, run `/reload-plugins`; you do not have to restart. Then try `/ui-craft:review-ui` in a project with uncommitted UI changes.
+Run `/reload-plugins` if requested. Try `/ui-craft:review-ui staged`. To try a clone for a single session, run `claude --plugin-dir ./ui-craft-public`.
 
-- **Update:** run `claude plugin update ui-craft@ui-craft-public` in a shell, then `/reload-plugins` in an open session. Claude Code updates a third-party marketplace by itself only after you turn that on for it under `/plugin`, Marketplaces.
-- **Look first:** clone this repository and load it for one session with `claude --plugin-dir ./ui-craft-public`.
-- **Permissions:** the skills list Bash, Edit and Write in `allowed-tools`, so Claude Code does not ask before each call while one runs. `claude plugin details ui-craft@ui-craft-public` prints what every part may do and what it costs.
-- **Remove:** `claude plugin uninstall ui-craft@ui-craft-public`.
+The native plugin includes role definitions, tool pre-approvals and an opt-in hook. Inspect them with `claude plugin details ui-craft@ui-craft-public`. Update with `claude plugin update ui-craft@ui-craft-public` or remove with `claude plugin uninstall ui-craft@ui-craft-public`.
+
+## What changes with the host
+
+- **Who reviews.** The coordinator can invoke registered roles, give the same role files to general workers or work through them in sequence. A solo review says which checks it did itself. A fresh session can take the [verification handoff](RUNTIME.md#run-the-roles-the-skill-selects) when a second reader is required. Until then the review is provisional and no CI verdict is written.
+- **What counts as evidence.** A browser, CI frames and measured traces support different claims. A source review can prove a missing accessible name. It cannot prove how long a click took. The report names untested states and marks unsupported measurements as unverified.
+- **What gets written.** A review leaves source alone until you pick fixes, except that a review of the session's own change fixes what it introduced or worsened unless you asked only for an audit. The shared run files and ledger live under `.claude/ui-craft/` in the reviewed project. An explicit read-only request leaves those alone too.
 
 ## How it is tested
 
@@ -53,20 +75,29 @@ If the install summary asks for it, run `/reload-plugins`; you do not have to re
 
 | Recorded run | Labeled defects found (recall) | Findings that match no label (precision) | Result |
 |---|---|---|---|
-| The agent as it ships, 21 December 2026 | 60 of 69 (0.870) | 1 (0.984) | passes |
+| [Previous auditor](tests/corpus/blind-2026-12-30-before.json) with scanner, paired run | 63 of 69 (0.913) | 10 (0.863) | passes |
+| [Portable auditor](tests/corpus/blind-2026-12-30-after.json) with scanner, paired run | 63 of 69 (0.913) | 9 (0.875) | passes |
+| [Portable auditor](tests/corpus/blind-2026-12-30-pilot.json) with scanner, initial run | 64 of 69 (0.928) | 8 (0.889) | passes |
+| Recorded auditor, 21 December 2026 | 60 of 69 (0.870) | 1 (0.984) | passes |
 | The same again | 59 of 69 (0.855) | 1 (0.983) | passes |
 | The scanner alone | 64 of 69 (0.928) | 2 (0.970) | passes |
-| Either agent run merged with the scanner | 64 of 69 (0.928) | 4 (0.941) | passes |
+| Either 21 December run merged with the scanner | 64 of 69 (0.928) | 4 (0.941) | passes |
 | A shorter text for the agent, 22 December 2026 | 63 of 69 (0.913) | 8 (0.887) | fails: over the limit on three clean pages |
 | Another shorter text | 59 of 69 (0.855) | 4 (0.937) | fails: over the limit on two clean pages |
 
 A run passes with recall and precision of at least 0.8 and no clean page over its limit. Both shorter texts were dropped.
 
-Merged, the count stays at 64. The agent adds three defects the scanner has no rule for: missing empty and error states, orphan paragraphs, and three text-only sections in a row. Three others drop out, although the agent names them: where both report the same pattern in a file, the merge keeps the agent's finding, and in two files that one finding covers two or three defects but counts once. Of the 76 findings in the first run, 60 match a defect, 1 matches none, and 15 show another place of a pattern already counted in that file.
+In the paired run two fresh readers used the same model, brief, comment-stripped files and scanner output. One got the earlier role with its plugin paths expanded. The other got the portable role. They found the same number of labeled defects. Both had more unmatched findings than the two 21 December runs. A single pair cannot establish equivalence across models or hosts.
 
-**What this does not show.** The scanner finds most of these defects without the agent. Only four labels need judgment, and both December runs found three of them. The runs measure one of the ten agents, on single static files. What the design skill makes has not been measured. 47 of the 69 labels are patterns that give a page away as AI-generated; the rest are responsive (9), accessibility (7), visual (5) and motion (1) defects, and performance, TypeScript and usability have no labels at all. [The harness guide](tests/harness/README.md#what-this-harness-still-cannot-see) lists the gaps and every recorded run.
+On 21 December, the merged count stayed at 64. The agent adds three defects the scanner has no rule for: missing empty and error states, orphan paragraphs, and three text-only sections in a row. Three others drop out, although the agent names them: where both report the same pattern in a file, the merge keeps the agent's finding, and in two files that one finding covers two or three defects but counts once. Of the 76 findings in the first run, 60 match a defect, 1 matches none, and 15 show another place of a pattern already counted in that file.
 
-The scripts have tests of their own, which need Node 18 or later, `bash`, `python3` and `git`, and no packages: 337 cases for the scanner, 59 for the design hook, 40 for the CI gate, 28 for the scorer and 18 for the color parser. They run before each release; there is no CI on this repository. In a clone:
+**What this does not show.** The scanner finds most of these defects without the agent. Only four labels need judgment, and both 21 December runs found three of them. This table measures one of the ten roles on single static files. What the design skill makes has not been measured. 47 of the 69 labels are patterns that give a page away as AI-generated; the rest are responsive (9), accessibility (7), visual (5) and motion (1) defects, and performance, TypeScript and usability have no labels at all. [The harness guide](tests/harness/README.md#what-this-harness-still-cannot-see) lists the gaps and every recorded run.
+
+The [standalone review and merge replay](tests/harness/README.md#portability-check-2026-12-30) also tested how a single session combines roles. The solo run passed. A separate replay of the merge step raised findings on three clean samples and failed that check.
+
+The [portable installation check](tests/harness/portable.selftest.mjs) isolates each skill and runs its bundled scanner on a defect and an approved exception. It also compares the role bodies, references and CI contract with the originals. This verifies packaging. Agent judgment still needs a live review.
+
+The scripts have tests of their own, which need Node 18 or later, `bash`, `python3` and `git`, and no packages: 337 cases for the scanner, 59 for the design hook, 40 for the CI gate, 28 for the scorer and 18 for the color parser. They run before each release; there is no CI on this repository. In a clone, run the checks with the following commands.
 
 ```bash
 for t in tests/harness/*selftest.mjs; do node "$t"; done
@@ -82,39 +113,39 @@ bash ci/selftest.sh
 | A full pass with a fix plan | `improve-ui` | one to seven reviewers | yes | yes |
 | Performance only | `optimize-ui` | the performance engineer | no | no |
 
-How many reviewers go out follows from what the change can affect. The gate file is written in a repository that has the [CI gate](#ci-gate). Every report has a line for each dimension: a verdict, a one-line reason the change cannot affect it, or `not assessed`. [USAGE.md](USAGE.md) walks through each skill step by step.
+The effect of the change determines which roles run. Invoke a skill by name in your host, or use the file path above. In Claude Code, `review-ui` becomes `/ui-craft:review-ui`. The gate file is written in a repository that has the [CI gate](#ci-gate). A UI review has a line for each dimension, with a verdict, a one-line reason the change cannot affect it, or `not assessed`. [USAGE.md](USAGE.md) walks through each skill step by step.
 
-### Design a new UI: `/ui-craft:design-ui`
-
-```
-/ui-craft:design-ui a settings page for a developer tool: dark theme, dense, keyboard-first
-```
-
-The architect grounds the design in the subject, weighs a different structure for each screen, writes the task flow and commits to a point of view. It returns a token system, components (TypeScript, React and Tailwind v4, or your project's stack) and a self-contained preview. The preview is rendered at 390, 1440, 1920 and the widest width in the display range (2560 unless you say otherwise), looked at, measured and reviewed before you see it. Your own files are written once you approve, and a request to build or apply the design counts as that approval.
-
-### Review existing UI: `/ui-craft:review-ui`
+### Design a new UI with `design-ui`
 
 ```
-/ui-craft:review-ui src/components/
+Use design-ui to draft a dense, keyboard-first settings page for a developer tool with a dark theme.
+```
+
+The architect grounds the design in the subject, weighs a different structure for each screen, writes the task flow and commits to a point of view. It returns a token system, components (TypeScript, React and Tailwind v4, or your project's stack) and a self-contained preview. When rendering is available, the preview is rendered at 390, 1440, 1920 and the widest width in the display range (2560 unless you say otherwise), looked at, measured and reviewed before you see it. Your own files are written once you approve, and a request to build or apply the design counts as that approval.
+
+### Review existing UI with `review-ui`
+
+```
+Use review-ui on src/components/.
 ```
 
 Says what a user could notice about the change, sends the reviewers it concerns, and merges what they return by the verifier's rules: duplicates removed, severities checked against the evidence, one verdict per dimension. Defects that were there before the change go in a short list of their own.
 
-### Full improvement pass: `/ui-craft:improve-ui`
+### Full improvement pass with `improve-ui`
 
 ```
-/ui-craft:improve-ui all
+Use improve-ui for an audit of the whole project.
 ```
 
 The same review with a verifier behind it, and a fix plan in order of priority. After the fixes a fresh verifier scores the blockers again, and the smaller findings are closed in one batch. It is the only skill that writes a file the CI gate accepts.
 
-### Optimize performance: `/ui-craft:optimize-ui`
+### Optimize performance with `optimize-ui`
 
 ```
-/ui-craft:optimize-ui src/app/page.tsx
+Use optimize-ui on src/app/page.tsx.
 ```
 
-Core Web Vitals, bundle, rendering and hydration on the web, with notes for SwiftUI and Compose. It measures before it claims: the type check, your build, and Lighthouse where the project has it configured. Every finding says what it costs, such as "+800ms LCP" or "+120KB JS".
+Core Web Vitals, bundle, rendering and hydration on the web, with notes for SwiftUI and Compose. It uses the type check, your build and Lighthouse where available. Each finding gives a measured or sourced impact, or describes the risk and what to measure next.
 
 ### What to pass
 
@@ -122,9 +153,11 @@ The three review skills take the same scope: nothing or `diff` (uncommitted and 
 
 On a TypeScript project the type check runs TypeScript 7 by path and finds the compiler by version, so both the `ts7` alias (`"ts7": "npm:typescript@~7.0.2"`) and Microsoft's `@typescript/native` layout work. Without a TypeScript 7 compiler the report says that the check fell back to TypeScript 6 or was skipped. The layouts are in [the TypeScript reference](references/typescript/01-ts6-essentials.md#the-typescript-7-typecheck-gate).
 
+For native iOS design see [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public). UI Craft itself reviews both Apple and Android screens.
+
 ## The agents
 
-No agent carries the `Edit` tool, and only the team lead carries `Write`, for its run directory. None edits the reviewed project; the session applies what is to be fixed. Neither the agents nor the skills name a model or an effort setting: the session chooses the model.
+The roles below are instructions. A coordinator assigns them to workers or follows them directly. The architect works in the draft, the lead and verifier produce review records, and only the coordinator applies approved source edits. The host chooses the model and controls tool access.
 
 | Agent | Purpose |
 |---|---|
@@ -141,7 +174,7 @@ No agent carries the `Edit` tool, and only the team lead carries `Write`, for it
 
 ## Reference library
 
-What the agents know is in [`references/`](references): 56 Markdown files in 11 domains, from the catalogue of more than 150 patterns that give an interface away as AI-generated to accessibility, usability, responsive layout, typography, color, motion, performance and TypeScript. Its [index](references/README.md) says what each file covers. An agent opens the files its part of the change needs. None of them depends on notes outside the plugin, so a fresh install knows as much as the author's.
+What the agents know is in [`references/`](references): 57 Markdown files in 11 domains, from the catalogue of more than 150 patterns that give an interface away as AI-generated to accessibility, usability, responsive layout, typography, color, motion, performance and TypeScript. Its [index](references/README.md) says what each file covers. An agent opens the files its part of the change needs. None of them depends on notes outside the plugin, so a fresh install knows as much as the author's.
 
 ## Toolkit
 
@@ -149,6 +182,7 @@ What the agents know is in [`references/`](references): 56 Markdown files in 11 
 
 `scripts/` holds small programs without dependencies, because a number cannot be dismissed as taste:
 
+- `export_skills.mjs` (Node) creates standalone skills in a new directory. No package installation is needed.
 - `scan_tells.mjs` (Node) needs no model. Its 65 rules find what source text can decide on its own: exact signatures, and what declared CSS settles, such as contrast, type floors, side stripes, focus forms and zoom lock. It reads HTML, Vue, Svelte, Astro, JSX, TSX and other script files, CSS, SCSS and Less. `anti-slop-allow: <rule or code> -- <reason>` on a line or the line above waives the rules it names. Try it in a clone: `node scripts/scan_tells.mjs <your file>`.
 - `measure_density.js` (evaluated in the page) reports how much of the viewport is used, page length, and how much text stands where.
 - `measure_substance.js` (evaluated in the page) reports accent color, surface levels, edges, the focal visual and imagery, and lists what it could not read.
@@ -157,7 +191,7 @@ What the agents know is in [`references/`](references): 56 Markdown files in 11 
 
 ### Design hook (opt-in)
 
-Off in every project until `.claude/ui-craft/hook.json` holds `{"enabled": true}`; without that file no node process starts. Then eleven mechanical rules run after each edit of an HTML, CSS, JSX, TSX, Vue or Svelte file, and the agent is told what this session introduced. When the agent stops, every rule runs over the files it edited. The hook never blocks, keeps its state out of your repository, and `UI_CRAFT_HOOK=off` in the environment silences it everywhere. [USAGE.md](USAGE.md#design-hook-opt-in) has the settings and sample messages.
+The Claude Code plugin includes an optional per-edit hook. Other hosts can use the scanner directly and every review uses the same rules where applicable. The hook is off until `.claude/ui-craft/hook.json` holds `{"enabled": true}`; without that file no node process starts. Then eleven mechanical rules run after each edit of an HTML, CSS, JSX, TSX, Vue or Svelte file, and the agent is told what this session introduced. When the agent stops, every rule runs over the files it edited. The hook never blocks, keeps its state out of your repository, and `UI_CRAFT_HOOK=off` in the environment silences it everywhere. [USAGE.md](USAGE.md#design-hook-opt-in) has the settings and sample messages.
 
 ### CI gate
 
@@ -171,26 +205,22 @@ If your repository runs a clean-tree check, add `.claude/ui-craft/` to `.gitigno
 
 ## Requirements
 
-- Claude Code with plugin support.
-- Node 18 or later. The design and review skills run the scanner with it, and so do the tests and the design hook, which also needs a POSIX shell. No npm packages.
-- The CI gate needs `bash`, `python3` and `git`.
-- Optional: a browser tool such as [Playwright MCP](https://github.com/microsoft/playwright-mcp) for captures and measurements.
-- Optional: the `ctx7` command of [Context7](https://github.com/upstash/context7) for current library documentation. Without it, or over its quota, agents use the reference files.
-- Optional: [GoodMem](https://goodmem.ai) MCP, to keep what one run learned for the next.
+- A coding agent that can read the supplied skill and its kit. Registered subagents, a plugin registry and hooks are optional.
+- Node 18 or later for the exporter, scanner, project-rule audit and design hook. No npm packages. Without a runner or saved scan, the report identifies the missing check and withholds any verdict that depends on it.
+- A browser or recorded evidence for visual and runtime claims. The measurement scripts run in a page.
+- The CI gate needs `bash`, `python3` and `git`. The optional Claude Code hook needs a POSIX shell.
 
 ## Troubleshooting
 
-**The skills do not appear.** `claude plugin list` in a shell prints the installed version and whether it is enabled. Then run `/reload-plugins` in the session.
+**A skill is missing or cannot find its files.** Check that the selected skill has a nonempty description and that the runtime link in `SKILL.md` resolves. Use the full checkout or reinstall from the standalone archive. In Claude Code, check `claude plugin list` and run `/reload-plugins`.
 
-**`ui-team-lead` reports that it has no `Agent` tool.** The nesting depth is used up. Let the session run the process itself, which is the default (`skills/improve-ui/SKILL.md` § Execution mode).
+**A lead cannot start more reviewers.** Keep coordination in the calling session. Use general workers or follow the files in sequence as [the runtime guide](RUNTIME.md) describes.
 
-**A pass is slow or hits rate limits.** A full pass sends up to seven reviewers at once. Pass a file or a directory instead of `all`; a diff is sized to the change by itself.
+**A report looks cut off.** Check `.claude/ui-craft/runs/<timestamp>/merged-report.md` for the full improvement report. On a read-only run, have the coordinator collect the full response inline.
 
-**A report looks cut off.** A subagent's last message is cut at around 60KB. The whole report is on disk at `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo.
+**A pass is slow.** A full audit can use seven specialist roles. Give a file, directory or diff to focus the work.
 
-**A finding cites a reference file that is not there.** The installed copy is older than the text that cites it. Update the plugin as described under [Installation](#installation).
-
-**The scope is empty.** No file in it is UI code (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.css`, `.html`, `.swift`, `.kt`). The skill says so and suggests another scope.
+**The scope is empty.** Supply a UI source path, a reachable URL or, for review or improvement, a screenshot.
 
 ## Questions and problems
 

@@ -208,4 +208,4 @@ The mechanical craft checks run beside this floor and neither replaces the other
 | The type gate that S7 leans on (a display face distinct from the sans, explicit weights) | `references/design/02-typography.md` § 2 |
 | Waste, the other floor with a measurement | `references/review/05-density-and-economy.md` |
 | Why computed styles cannot see a shadow | `references/review/06-measurement-traps.md` |
-| The measurement script | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_substance.js` |
+| The measurement script | `scripts/measure_substance.js` |

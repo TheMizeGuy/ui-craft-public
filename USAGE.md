@@ -6,22 +6,22 @@ show the format; the projects and findings in them are made up. Findings from re
 
 ## Quickstart
 
-1. **Install** from the `ui-craft-public` marketplace: see [Installation](README.md#installation) in
-   the README.
+1. **Install** a [standalone skill or the full kit](README.md#installation).
+   For the Claude Code plugin, select `ui-craft@ui-craft-public`.
 2. **Pick the skill**: `review-ui` for a quick targeted check, `improve-ui` when the question
    is "is this actually good" or the repo's CI gate needs a verdict (it is sized to the change
    and has a verifier behind it), `design-ui` to build something new, `optimize-ui` for
    performance alone. The comparison table is [Which skill?](README.md#which-skill) in the README.
-3. **First invocation**: from any project with UI code, run:
+3. **Try a review.** In a project with UI code, ask your agent for this.
    ```
-   /ui-craft:review-ui
+   Use review-ui on my uncommitted changes.
    ```
    With no argument, this reviews your uncommitted + staged changes filtered to UI-relevant
    files. Pass a path, a screenshot, `staged`, `pr`, or `all` to target something else.
 4. **What to expect**: reviewers never modify files; the invoking session applies findings or
    generated code only after you approve (asking `design-ui` to build, apply or ship the design is
    that approval, and a review of the session's own change goes on to fix what it introduced or
-   worsened). The plugin's own state is the exception, all of it under `.claude/ui-craft/` in
+   worsened unless you asked for an audit only). All hosts share the review data under `.claude/ui-craft/` in
    the reviewed repo and announced in one line: the ledger `last-review.json`, which makes the
    second run a delta, and a run directory `runs/<timestamp>/` with the evidence, the merged
    report or the design draft. Add `.claude/ui-craft/` to `.gitignore` if your repo runs a
@@ -33,11 +33,32 @@ show the format; the projects and findings in them are made up. Findings from re
    and capped at MEDIUM. On a TypeScript project, `"ts7": "npm:typescript@~7.0.2"` in
    devDependencies is what makes the typecheck gate run for real.
 
-## Walkthrough: `/ui-craft:design-ui`: design new UI
+## Running the examples
+
+The examples are ordinary prompts. A host with a skill picker can invoke the named skill
+directly. In Claude Code the equivalent of the first review is `/ui-craft:review-ui`.
+Without a picker, supply the full path of the chosen `SKILL.md`. The checkout and standalone
+installations have different directory layouts, so follow the runtime link in that file.
+
+On a solo run the agent reads the same role files and records its findings before looking at
+scanner results. When independent verification is needed, a separate session can take over.
+Give that reader the kit, original request, scope, base and current files, findings and evidence.
+For example, after a blocker fix you can use this prompt.
+
+```text
+Use the UI Craft verifier at <kit>/agents/ui-verifier.md in FINISH MODE.
+Check the supplied fix packet against the actual diff and before and after evidence.
+Return the scores, regressions and disposition. Leave the project untouched.
+```
+
+An incomplete check stays visible. A solo pass cannot certify its own fixes.
+Ask for a read-only run to keep even the report and ledger out of your working tree.
+
+## Design new UI with `design-ui`
 
 **You type:**
 ```
-/ui-craft:design-ui a settings page for a developer tool: dark theme, dense, keyboard-first
+Use design-ui to draft a dense, keyboard-first settings page for a developer tool with a dark theme.
 ```
 
 **What happens:**
@@ -47,8 +68,7 @@ show the format; the projects and findings in them are made up. Findings from re
    article), and the display range (default 320 / 390 / 900 / 1440 / 1920 / 2560).
 2. In an existing repo it reads the framework, the token system, the primitives to reuse, the
    owner's recorded vetoes and must-haves, and the imagery on hand.
-3. It dispatches `ui-craft:ui-craft-architect`, which has none of the conversation, with those
-   facts. The architect grounds the design in the subject's own world, weighs a different structure
+3. It gives `ui-craft-architect` a self-contained brief with those facts. The architect grounds the design in the subject's own world, weighs a different structure
    for each screen, commits to a point of view, and writes the tokens, the components, a
    self-contained `preview.html` and the design record `design.txt` into the run's `draft/` folder.
 4. The skill renders the preview, by a local browser or wherever the project allows one, and looks
@@ -101,11 +121,11 @@ for the design to be built, applied or shipped skips the prompt. After applying,
 typecheck gate, lint and a token check on the paths it touched and reports any breakage with the
 fix. Code that does not compile is not applied work.
 
-## Walkthrough: `/ui-craft:review-ui`: standard review
+## Review a change with `review-ui`
 
 **You type:**
 ```
-/ui-craft:review-ui src/components/CheckoutForm.tsx
+Use review-ui on src/components/CheckoutForm.tsx
 ```
 
 **What happens:**
@@ -116,17 +136,17 @@ fix. Code that does not compile is not applied work.
    task's ordered steps with the file that owns each one, because a defect like "input lost on the
    step-2 back button" lives between files.
 3. It gathers the project context, the evidence level (code + browser, code + captures, code-only,
-   or screenshot-only), your own words when a complaint started the work, the owner's recorded
+   runtime-only or screenshot-only), your own words when a complaint started the work, the owner's recorded
    vetoes, and any repo rule that would revert a fix.
 4. It chooses the specialists. On a diff, only those whose dimension the change can move, often one.
-   On a whole surface, up to five by rank: `ui-craft:ui-visual-reviewer`,
-   `ui-craft:ui-accessibility-reviewer`, `ui-craft:ui-responsive-reviewer`,
-   `ui-craft:ui-anti-slop-auditor`, then `ui-craft:ui-motion-reviewer`, `ui-craft:ui-perf-engineer`
-   and `ui-craft:ui-typescript-engineer` where they apply (five agents on this checkout form).
+   On a whole surface, up to five by rank: `ui-visual-reviewer`,
+   `ui-accessibility-reviewer`, `ui-responsive-reviewer`,
+   `ui-anti-slop-auditor`, then `ui-motion-reviewer`, `ui-perf-engineer`
+   and `ui-typescript-engineer` where they apply (five agents on this checkout form).
 5. It gathers the evidence once: existing renders, or the captures and measurements it takes itself,
    because specialists share one browser and a resize by one would invalidate another's geometry.
    The scanner runs too, and its output waits for the merge so that nobody starts from its list.
-6. The specialists run in parallel.
+6. The specialists use the same evidence in parallel or in sequence.
 7. The coordinator merges by `references/review/04-verdicts-and-verification.md`: scanner,
    duplicates, evidence, cause, severity, blocker flags, then the verdict tokens.
 
@@ -198,17 +218,17 @@ Carried forward: 2 -- motion findings, not re-checked this run
 
 RESOLVED means re-verified as actually fixed, not merely unreported. A prior finding this run did
 not re-check is carried forward untouched, so a narrow review can never erase a wider one. A missing
-or unreadable ledger is silent: the report just runs cold. The ledger is refreshed either way.
+or unreadable ledger leaves the review without a baseline. The ledger is refreshed on writable runs with source identifiers.
 
 `review-ui` writes no CI gate artifact, because it has no verifier behind it. When the repo uses the
-gate, the report points at `/ui-craft:improve-ui`. See **CI gate** and **Review ledger** in
+gate, the report points at `improve-ui`. See **CI gate** and **Review ledger** in
 [README.md](README.md#toolkit).
 
-## Walkthrough: `/ui-craft:improve-ui`: full team pass
+## Verify and improve with `improve-ui`
 
 **You type:**
 ```
-/ui-craft:improve-ui all
+Use improve-ui on the whole project.
 ```
 
 **What happens:**
@@ -221,12 +241,10 @@ gate, the report points at `/ui-craft:improve-ui`. See **CI gate** and **Review 
    A dimension the change cannot move gets its best token with a one-line reason.
 3. It gathers the context, your own words, the flows, the owner's vetoes and the repo rules that
    would revert a fix, then takes the captures and measurements once.
-4. The session runs the `ui-team-lead` process itself, or dispatches it as `ui-craft:ui-team-lead` when
-   it needs its own context for other work. The specialists run in parallel, then
-   `ui-craft:ui-verifier` reads last: it checks evidence, cause, duplicates and severity, files a
-   defect nobody else did, and tests each recommended change as if applying it.
-5. The report goes to `.claude/ui-craft/runs/<timestamp>/merged-report.md`, because a subagent's
-   reply truncates around 60KB.
+4. The coordinator follows `ui-team-lead` and runs the selected roles. The last reader follows
+   `ui-verifier` to check evidence, cause, duplicates and severity, file any missed defects
+   and test each proposed change against the task.
+5. On writable runs the whole report goes to `.claude/ui-craft/runs/<timestamp>/merged-report.md`.
 
 **You get:**
 
@@ -314,11 +332,11 @@ than a patch; and `ship` covers the scored fixes, not the whole surface. A fix w
 shows is scored `not shown`, with the check that would show it
 (`references/review/04-verdicts-and-verification.md` § Finish pass).
 
-## Walkthrough: `/ui-craft:optimize-ui`: performance audit
+## Audit performance with `optimize-ui`
 
 **You type:**
 ```
-/ui-craft:optimize-ui src/app/page.tsx
+Use optimize-ui on src/app/page.tsx
 ```
 
 **What happens:**
@@ -326,8 +344,7 @@ shows is scored `not shown`, with the check that would show it
 1. Same scope resolution as `review-ui`, performance-only.
 2. Pre-flight context: framework, bundler, `tsconfig` strictness, existing perf tooling
    (`lighthouserc.*`, `web-vitals`, `@next/bundle-analyzer`).
-3. The skill dispatches a single agent, `ui-craft:ui-perf-engineer`: no orchestrator, no
-   verifier. On web this agent owns both load/delivery performance (Core Web Vitals, bundle
+3. The single role is `ui-perf-engineer`. On web it covers both load/delivery performance (Core Web Vitals, bundle
    size, font/image loading, hydration) and runtime/rendering stability (jank, dropped frames,
    unnecessary re-renders); on native platforms it also covers SwiftUI body-recomputation and
    Compose recomposition-scope issues.
@@ -384,7 +401,15 @@ artifact.
 
 ## Design hook (opt-in)
 
-The hook ships with the plugin and does nothing until a project asks for it. To turn it on,
+The checks work without edit events. For a manual scan in any host, run this from your
+project after replacing `<kit>` with the directory containing `RUNTIME.md`. Give the report to
+the coordinator after the reviewers finish their own pass.
+
+```sh
+node "<kit>/scripts/scan_tells.mjs" src/components/CheckoutForm.tsx --surface control --format json --fail-on none
+```
+
+The Claude Code plugin registers the edit and stop events. To opt in,
 create `.claude/ui-craft/hook.json` in the project:
 
 ```json
@@ -445,11 +470,11 @@ it fires at most one stop continuation per finding per session.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `improve-ui` seems to hang or never dispatches its specialists | The process was handed to an agent that lacks Agent access or nesting depth | Let the session run it itself (`skills/improve-ui/SKILL.md` § Execution mode) |
+| `improve-ui` seems to hang or never dispatches its specialists | The lead cannot delegate at its current depth | Let the session run it itself (`skills/improve-ui/SKILL.md` § Execution mode) |
 | A finding carries `[unverified: geometry measurement needed]` and sits at MEDIUM when it looks worse than that | Nobody measured that spatial claim, so the geometry evidence rule in `references/review/02-evidence-pipeline.md` capped it | Provide a browser tool, a running app, or full-size captures from CI. Taking the measurement removes the modifier and restores the finding's natural severity |
 | Fewer specialists than expected on screenshots | Only screenshot files matched scope: no code, no running app | Point the skill at source files or a running app to unlock responsive, motion, and runtime review |
 | A dimension reads `unaffected` or `not assessed` | `unaffected`: the change cannot move it, and the reason is beside it. `not assessed`: it can, and nobody examined it | Ask for that dimension explicitly, or use `improve-ui` |
-| Findings cite a reference file that is missing or out of date | The installed copy is older than the text that cites it | Update the plugin ([Installation](README.md#installation)), then run `/reload-plugins` in an open session |
-| `improve-ui` returns a truncated report | A subagent final message truncates around 60KB | Read `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo |
-| The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `/ui-craft:improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
+| Findings cite a reference file that is missing or out of date | The installed copy is older than the text that cites it | Refresh the entire [installation](README.md#installation) and reopen the skill |
+| `improve-ui` returns a truncated report | The host truncated the reply | Read `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo |
+| The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
 | "Entire project" (`all`) scope times out or reviews too much | No path filter applied; large repos exceed the file-count warning threshold | Scope to a directory or `diff`/`staged`/`pr` instead of `all` on large repos |

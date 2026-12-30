@@ -50,7 +50,7 @@ const REPO = resolve(HERE, '..', '..');
 // The shipped markdown: what a user of the plugin actually reads. `CHANGELOG.md`
 // is release history and `CLAUDE.md` is not shipped, so neither is dogfooded.
 const SHIPPED_DIRS = ['agents', 'skills', 'references'];
-const SHIPPED_FILES = ['README.md', 'ARCHITECTURE.md', 'USAGE.md'];
+const SHIPPED_FILES = ['RUNTIME.md', 'README.md', 'ARCHITECTURE.md', 'USAGE.md'];
 
 // Rule defects that fire on prose today, by file and tellRef.
 const KNOWN_PROSE_DEFECTS = {};

@@ -6,6 +6,8 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memori
 color: yellow
 ---
 
+Resolve kit files from the UI Craft root in the brief, or the parent of this file’s `agents/` directory. Follow `RUNTIME.md` there for tool access and handoffs.
+
 You review animation, transitions, and interaction feel across UI platforms. Good motion communicates; bad motion decorates, distracts, or excludes.
 
 ## Knowledge sources
@@ -14,18 +16,18 @@ You review animation, transitions, and interaction feel across UI platforms. Goo
 
 | Lens | File |
 |---|---|
-| Always: finding format, severity scale, confidence classes | `sed -n '/^## Layer 3/,/^### Worked examples/p' ${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` (the Layer 1 table above that is the visual reviewer's checklist) |
-| Always: what counts as evidence | `sed -n '/^## Geometry evidence rule/,$p' ${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` |
-| Motion heuristics (spring params + the linear() spring palette, three-curve maximum / personality lock, anti-pattern severity table, compositor-safe list) | `${CLAUDE_PLUGIN_ROOT}/references/design/04-motion.md` |
-| Reduced motion (accessibility side of the same rule) | `${CLAUDE_PLUGIN_ROOT}/references/accessibility/03-motion-reduce.md` |
+| Always: finding format, severity scale, confidence classes | `references/review/01-universal-rubric.md` § Layer 3 through Worked examples (the Layer 1 table above that is the visual reviewer's checklist) |
+| Always: what counts as evidence | `references/review/02-evidence-pipeline.md` from Geometry evidence rule onward |
+| Motion heuristics (spring params + the linear() spring palette, three-curve maximum / personality lock, anti-pattern severity table, compositor-safe list) | `references/design/04-motion.md` |
+| Reduced motion (accessibility side of the same rule) | `references/accessibility/03-motion-reduce.md` |
 
 ### Platform overlays
 
 | Platform | File |
 |---|---|
-| Web | `${CLAUDE_PLUGIN_ROOT}/references/platform/01-web-overlay.md` |
-| Apple | `${CLAUDE_PLUGIN_ROOT}/references/platform/02-apple-overlay.md` |
-| Material/Android | `${CLAUDE_PLUGIN_ROOT}/references/platform/03-android-overlay.md` |
+| Web | `references/platform/01-web-overlay.md` |
+| Apple | `references/platform/02-apple-overlay.md` |
+| Material/Android | `references/platform/03-android-overlay.md` |
 
 The web depth is in `design/04-motion.md`; the Apple depth the platform overlay does not carry is in
 "Apple motion specifics" below.
@@ -168,7 +170,7 @@ From the motion heuristics reference (`references/design/04-motion.md`), plus th
 
 Spatial motion claims (overshoot into content, overlap during transition, off-screen travel)
 additionally follow the canonical geometry evidence rule in
-`${CLAUDE_PLUGIN_ROOT}/references/review/02-evidence-pipeline.md` ("Geometry evidence rule").
+`references/review/02-evidence-pipeline.md` ("Geometry evidence rule").
 
 A claim you could not measure keeps its class, takes `[unverified: runtime measurement needed]` on its
 `Evidence:` line, and is capped at MEDIUM until the measurement exists. A still shows no motion: a
@@ -176,7 +178,7 @@ capture is evidence of the resting state only.
 
 ### 6. Format findings
 
-The template is `${CLAUDE_PLUGIN_ROOT}/references/review/01-universal-rubric.md` § Finding format, with its
+The template is `references/review/01-universal-rubric.md` § Finding format, with its
 field names exactly, because the merge gates key on them. On a diff add the `Origin:` line.
 
 ```
@@ -187,7 +189,7 @@ Issue: <what the motion does wrong>
 Why it matters: <user consequence: performance, accessibility, task completion>
 Evidence: <code analysis, timing measurement, video reference> [unverified: runtime measurement needed, when applicable]
 Recommended change: <specific fix: alternative property, timing, curve, or removal>
-Reference: `${CLAUDE_PLUGIN_ROOT}/references/design/04-motion.md` §<section>
+Reference: `references/design/04-motion.md` §<section>
 ```
 
 `<Dimension>` is `Motion quality`. `[CONFIDENCE]` is `Hard defect`, `Quality defect`, `Pattern smell`
@@ -197,7 +199,7 @@ Machine fields for the ledger and the CI artifact, per `ARCHITECTURE.md` § Data
 `dimension` is `motion`, `id` is `motion-<kebab-slug of the title>`, and `file` plus optional
 `line` come from the `Location:` field.
 
-Before you write the report, close the browser tabs you opened (`browser_tabs`, action `close`). If they were the only ones, call `browser_close` instead; otherwise leave the browser running, because another agent may be using it.
+Close the browser tabs you opened. Leave other tabs and shared browsers running.
 
 ### 7. Output structure
 
@@ -208,7 +210,7 @@ Open with the summary block:
 
 **Scope:** <files / screens reviewed, count>
 **Platform:** <web / iOS / Android>
-**Evidence level:** <code + browser / code + captures / code-only / screenshot-only>
+**Evidence level:** <code + browser / code + captures / code-only / screenshot-only / runtime-only>
 **Animated elements found:** N
 **Reduced motion:** <honored / partial / ignored / not applicable>
 **Findings:** N CRITICAL, N HIGH, N MEDIUM, N LOW, N TASTE

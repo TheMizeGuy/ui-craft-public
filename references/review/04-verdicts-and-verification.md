@@ -34,7 +34,8 @@ and no finding. One it can move and nobody examined is reported as not assessed 
 
 Every finding is read by someone who did not write it: `ui-verifier` on the last two rows, and on
 the first two the session applying the rules below, or `ui-verifier` when the session did the
-reading itself. On `review-ui` it is the coordinator. A session that wrote the change never
+reading itself. If a second context is unavailable, perform the same checks and hand off the
+provisional findings for independent verification as `RUNTIME.md` describes. On `review-ui` it is the coordinator. A session that wrote the change never
 removes, downgrades or re-labels as already there an open finding against it: `ui-verifier` does.
 
 ## Cause
@@ -45,7 +46,7 @@ as introduced. With no diff, every finding counts.
 
 Only introduced and worsened findings set a token or a flag, block a merge or start a fix round.
 The others keep their natural severity in one short `Already there` list, worst first, and the user
-hears them in plain words. Before listing one, search the ledger and `.claude/ui-craft-artifacts/`
+hears them in plain words. Before listing one, search the ledger and the configured artifact directory (default `.claude/ui-craft-artifacts/`)
 for the same file and element: one already recorded is raised to the user as a repeat, not filed
 again. On an element the change edits anyway, the fix is offered, not required.
 
@@ -139,9 +140,9 @@ coordinates in a 1:1 capture is a measurement (`references/review/02-evidence-pi
 | Contrast failure | Computed colour values and the calculated ratio | Remove when colour was read off a screenshot |
 | Responsive failure | Code analysis or a capture at that width | Cap |
 | Performance | Metric, code analysis or trace | Cap (`runtime`) |
-| Density or waste, including a claim that space is well used | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js`, a layout reading CI took, or pixel coordinates in a 1:1 capture, at the width the finding names; for a utilisation claim, 1920 and the widest width opened | Cap; an unmeasured "uses its width well" is not assessed, never clean |
+| Density or waste, including a claim that space is well used | `scripts/measure_density.js`, a layout reading CI took, or pixel coordinates in a 1:1 capture, at the width the finding names; for a utilisation claim, 1920 and the widest width opened | Cap; an unmeasured "uses its width well" is not assessed, never clean |
 | Elevation, depth or boundary, including a claim that shadows carry hierarchy | Computed colours of the two adjacent levels and their contrast ratio (an OKLCH delta-L is not a ratio). A shadow or rim needs a pixel read-back across the edge (`references/review/06-measurement-traps.md`) | Cap |
-| Substance (flat, grey, no accent, no imagery) | `${CLAUDE_PLUGIN_ROOT}/scripts/measure_substance.js` output, or the token reading with its numbers quoted | TASTE. With numbers, the severity `references/aesthetic/06-substance-floor.md` section 2 assigns |
+| Substance (flat, grey, no accent, no imagery) | `scripts/measure_substance.js` output, or the token reading with its numbers quoted | TASTE. With numbers, the severity `references/aesthetic/06-substance-floor.md` section 2 assigns |
 | Copy placement | The `measure_density.js` placement numbers (`references/design/12-copy-placement-and-volume.md` section 7) | Cap |
 | A word, label, figure or control is unclear or not needed | The quoted element, with what a visitor would take it to mean or where they already have the fact | TASTE |
 
@@ -155,6 +156,19 @@ it keeps its severity until the check runs.
 
 ### False-positive filters
 
+Check the diagnosis and the catalogue code separately. The visual reviewer and the auditor
+walk the catalogue. The scanner also supplies codes. Other specialists can identify a defect
+without a code. Preserve that separation even when one session plays every role.
+
+For a disputed code, one missing its source or one the verifier would add, open
+`references/catalogue/01-ai-tells.md` § How to apply and the exact row before merging.
+Record the source, the trigger and the evidence in the merge notes. For presence, cite the
+qualifying instance and the rule allowing one. For concentration, identify separate uses
+on this surface or show the share that establishes dominance. A repeated observation of one
+element counts once. Rows in neither list default to concentration unless the row says otherwise.
+Where that proof is missing, omit the code and keep any independently supported diagnosis,
+severity and fix in its own dimension. A hard defect needs no style code to block release.
+
 Remove or downgrade findings that:
 
 - Judge a pixel distance by eye
@@ -164,7 +178,7 @@ Remove or downgrade findings that:
 - Flag intentional asymmetry as misalignment
 - Flag a device that encodes selection, severity, rarity or category as ornament (`references/aesthetic/06-substance-floor.md` section 4)
 - Flag one framed card, one uppercase label or one framed icon under a uniformity fingerprint: Strongest-10 rows 1, 4 and 6 need their repeated signature (`references/catalogue/01-ai-tells.md`, How to apply)
-- Flag a device the owner has stated a decision about: an `anti-slop-allow: <reason>` on the line; a `## Must be present` or `## Banned (concrete)` entry in the reviewed repo's `design/POV.md`, the UI section of its `CLAUDE.md` or `AGENTS.md`, or `.claude/ui-craft/vetoes.md`; or a device the dispatch's `OWNER VETOES` block requires. Record it on a `Stated decisions honoured:` line with the source quoted. The decision clears only the device it names, never a hard defect, an accessibility row or a set flag, and the model never supplies one: with no source to quote, the finding stands
+- Flag a device the owner has stated a decision about: an `anti-slop-allow: <reason>` on the line; a `## Must be present` or `## Banned (concrete)` entry in the reviewed repo's `design/POV.md`, the project's applicable UI instructions, or `.claude/ui-craft/vetoes.md`; or a device the dispatch's `OWNER VETOES` block requires. Record it on a `Stated decisions honoured:` line with the source quoted. The decision clears only the device it names, never a hard defect, an accessibility row or a set flag, and the model never supplies one: with no source to quote, the finding stands
 
 ### Cross-dimension deduplication
 
@@ -177,7 +191,7 @@ Remove or downgrade findings that:
 ### Scanner merge (judgment first, detector second)
 
 1. **The scanner runs at the orchestrator, and its output waits.** The orchestrator runs
-   `${CLAUDE_PLUGIN_ROOT}/scripts/scan_tells.mjs --format json --fail-on none --surface <surface type>`
+   `node "<kit>/scripts/scan_tells.mjs" <files> --format json --fail-on none --surface <surface type>`
    over the files in scope, writes the output to `<run dir>/evidence/scan_tells.json`, and keeps
    it out of every reviewer's prompt until they return, because a reviewer handed a detector's
    list confirms the list. The `findings` arrays and `verdict` lines of `measure_substance.js` and
@@ -201,7 +215,7 @@ Remove or downgrade findings that:
    - (e) The two disagree on one span: settled by reading the source, never by counting votes.
    - (f) Lines skipped for an `anti-slop-allow` marker (`summary.suppressed`) go on the
      `Stated decisions honoured:` line.
-4. **What the merge records.** Four Verification Notes lines, each `none` when empty:
+4. **What the merge records.** Report scanner errors, skipped paths and missing coverage explicitly. If the scan was unavailable or inapplicable, say why in place of counts. For completed scans, give four Verification Notes lines, each `none` when empty:
    `Scanner-confirmed: N`, `Scanner-only kept: <rule> at <file:line>`,
    `Scanner false positive: <rule> at <file:line> -- <reason>` and
    `Scanner candidate not confirmed: <rule> at <file:line>`.
@@ -236,7 +250,7 @@ Step 6, `review-ui` Step 11). The closing batch of smaller fixes gets no re-revi
 own checks, the re-run scanner and a read of its diff close it. The four words below are also the
 outcome vocabulary of `design-ui`'s Step 6 gate.
 
-**Who.** `ui-verifier` in FINISH MODE with a fresh context. The session that applied the fixes
+**Who.** `ui-verifier` in FINISH MODE with a fresh context, either a worker or a separate session given the packet below. The session that applied the fixes
 never scores its own work, so everything the pass needs travels in its packet: the applied findings
 (id, recommended change, files touched), the before evidence (prior findings, `measurements`,
 captures), the after evidence (the same widths and states under the same file names in

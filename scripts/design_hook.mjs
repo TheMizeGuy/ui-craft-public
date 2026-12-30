@@ -390,7 +390,7 @@ function postToolUse(payload, ctx) {
     if (preExisting) return { ...result, skipped: 'pre-existing only' };
     if (state.ackShown || config.quiet) return { ...result, skipped: 'clean' };
     state.ackShown = true;
-    const text = `${PREFIX} ${target.rel}: none of the per-edit rules matched. That is not a design review: the stop pass runs more rules, and /ui-craft:review-ui is the review.`;
+    const text = `${PREFIX} ${target.rel}: none of the per-edit rules matched. That is not a design review: the stop pass runs more rules. Use review-ui for a review.`;
     return { ...result, chars: emit('PostToolUse', text) };
   }
   if (!fresh.length) return { ...result, skipped: 'seen' };
@@ -462,7 +462,7 @@ function stop(payload, ctx) {
     const extra = stillOpen.length - names.length;
     tail.push(`Still open from the per-edit pass: ${names.join(', ')}${extra ? `, +${extra} more` : ''}.`);
   }
-  const { text, shown } = fit(state, head, items, (k) => `+${k} more: run /ui-craft:review-ui on these files`, tail, STOP_MAX_CHARS);
+  const { text, shown } = fit(state, head, items, (k) => `+${k} more: run review-ui on these files`, tail, STOP_MAX_CHARS);
 
   for (const l of listed) stopShown.add(l.key);
   for (const s of stillOpen) stopShown.add(s.key);

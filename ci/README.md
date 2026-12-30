@@ -1,8 +1,7 @@
 # ui-craft CI gate
 
-A required-status-check gate for UI-adjacent pull requests. ui-craft's reviewers cannot run
-headlessly on a hosted CI runner, so this kit instead requires a JSON verdict artifact, committed on
-the branch, before a UI-adjacent change may merge.
+The gate checks the same JSON verdict from any review harness. It requires the verdict to be
+committed on the branch before a UI-adjacent change may merge.
 
 The artifact is **self-attested, not signed**. The gate has two independent cross-checks:
 
@@ -52,8 +51,10 @@ a new review: the skill rewrites it for the new sha and names the source sha in 
 
 ## How the artifact gets produced
 
-Run `/ui-craft:improve-ui` against the PR's branch, preview deployment, or local dev server. It
-sizes the review to the change, so six required verdicts do not mean six reviewers. Each verdict is
+Run `improve-ui` on the full UI diff that this gate reports, using the PR branch and any matching
+preview as evidence. A partial review leaves the artifact pending, even if the last commit it
+checked happens to match the gate's reviewed SHA. The gate checks the SHA, while the reviewer is
+responsible for coverage. Six required verdicts can come from fewer than six reviewers. Each verdict is
 one of:
 
 - the verifier's token for a dimension someone examined;
@@ -61,7 +62,7 @@ one of:
 - nothing, when the diff can move the dimension and nobody examined it. There is no artifact to
   write until someone has.
 
-`/ui-craft:review-ui` does not write one: it runs no verifier.
+Only `improve-ui` writes the artifact. A solo reviewer can hand the packet to a fresh session for verification. While an independent check is pending, the report stays provisional.
 
 Write the verdicts, any CRITICAL or HIGH findings, and the open findings the change introduced or
 worsened (in `evidence.open_findings`, see **Verdict policy** below) into a JSON file matching

@@ -314,11 +314,11 @@ const dup = top && rail ? links(top).filter((h) => links(rail).includes(h)) : []
   .reduce((acc, el) => { const k = el.matches('p') ? 'prose' : el.matches('img, svg, canvas, video') ? 'visual' : el.matches('button, a, input, select') ? 'control' : el.matches('td, th') ? 'data' : 'other'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
 ```
 
-`${CLAUDE_PLUGIN_ROOT}/scripts/measure_density.js` prints the first three of
+`scripts/measure_density.js` prints the first three of
 these as `shell.proseBetweenControls`, `shell.tabStrips` and
 `shell.duplicateDestinations` and grades each HIGH, alongside its copy numbers
 (words before the primary content, orphan paragraphs, text-only sections); run it and
-`${CLAUDE_PLUGIN_ROOT}/scripts/measure_substance.js` (the focal visual, imagery
+`scripts/measure_substance.js` (the focal visual, imagery
 per section) at 1920 and the widest width.
 
 ## 16. Severity anchors

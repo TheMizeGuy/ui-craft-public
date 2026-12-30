@@ -9,7 +9,7 @@ What the agents know, in 11 domains. Nothing an agent is told to read lies outsi
 | [`01-ai-tells.md`](catalogue/01-ai-tells.md) | The one catalogue every lookup goes to: coded patterns for color, typography, layout, components, copy, motion, images, small details and the three platforms, each with its severity and its remedy; then the component fingerprints, the ten strongest, missing states, dark mode, design-system drift and demo-ware |
 | [`02-empirical-evidence.md`](catalogue/02-empirical-evidence.md) | Which of these patterns people really name: the rankings of a study of 3.2 million posts, a check of July 2026 whether they still held, and the contract that keeps this file in step with anti-slop |
 
-## review/ (7 files): rubric, evidence, verdicts
+## review/ (8 files): rubric, evidence, verdicts
 
 | File | Covers |
 |---|---|
@@ -20,6 +20,7 @@ What the agents know, in 11 domains. Nothing an agent is told to read lies outsi
 | [`05-density-and-economy.md`](review/05-density-and-economy.md) | The waste dimension: viewport utilisation, width distribution, page length, copy length in front of controls, action-to-target distance, with measurement recipes. Paired with `scripts/measure_density.js`, a browser-side measurement that returns percentages and pixel counts, because "this feels empty" gets dismissed as taste and a number does not |
 | [`06-measurement-traps.md`](review/06-measurement-traps.md) | Evidence that looks collected and is wrong: the traps that produce confident, plausible, false measurements, and the verification each one needs before a finding leans on it |
 | [`07-surgical-visual-upgrade.md`](review/07-surgical-visual-upgrade.md) | The non-destructive application method: Sacred-vs-Slop classification, audit before prescription, tokens-first surgery in layers, the override-stylesheet strategy with a one-import rollback, framework variants, functionality-before-visuals post-op checks, defect-to-cure table |
+| [`08-shared-review-steps.md`](review/08-shared-review-steps.md) | Flow map, project constraints, recorded decisions, delta buckets and ledger refresh shared across skills |
 
 ## platform/ (3 files): cross-platform overlays
 
