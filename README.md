@@ -71,36 +71,25 @@ The native plugin includes role definitions, tool pre-approvals and an opt-in ho
 
 ## How it is tested
 
-[`tests/corpus/`](tests/corpus) holds 71 small pages and stylesheets. 43 of them carry 69 labeled defects. The other 28 are clean, most of them one step away from a rule, and must stay quiet: 24 allow no finding at all, four allow one. For a blind run one agent, `ui-anti-slop-auditor`, gets a copy without the comments and without the labels, and a [script](tests/harness/score-review.mjs) scores what it files. A review merges those findings with the ones of a [scanner](scripts/scan_tells.mjs) that needs no model.
+The [corpus](tests/corpus) contains 75 pages, components and stylesheets. Of those, 45 carry 73 labeled defects, including 50 in the anti-AI category. The other 30 are controls. A finding on any of 26 controls fails the run. The other four allow one incidental finding each. The release needs both recall and precision of at least 0.8, with every control within its limit.
 
-| Recorded run | Labeled defects found (recall) | Findings that match no label (precision) | Result |
+| Source-only check | Defects found | Precision | Clean controls |
 |---|---|---|---|
-| [Previous auditor](tests/corpus/blind-2026-12-30-before.json) with scanner, paired run | 63 of 69 (0.913) | 10 (0.863) | passes |
-| [Portable auditor](tests/corpus/blind-2026-12-30-after.json) with scanner, paired run | 63 of 69 (0.913) | 9 (0.875) | passes |
-| [Portable auditor](tests/corpus/blind-2026-12-30-pilot.json) with scanner, initial run | 64 of 69 (0.928) | 8 (0.889) | passes |
-| Recorded auditor, 21 December 2026 | 60 of 69 (0.870) | 1 (0.984) | passes |
-| The same again | 59 of 69 (0.855) | 1 (0.983) | passes |
-| The scanner alone | 64 of 69 (0.928) | 2 (0.970) | passes |
-| Either 21 December run merged with the scanner | 64 of 69 (0.928) | 4 (0.941) | passes |
-| A shorter text for the agent, 22 December 2026 | 63 of 69 (0.913) | 8 (0.887) | fails: over the limit on three clean pages |
-| Another shorter text | 59 of 69 (0.855) | 4 (0.937) | fails: over the limit on two clean pages |
+| [Blind reviewer](tests/corpus/baseline-2026-12-30.json) plus scanner, the release check | 71 of 73 (97.3%) | 71 of 81 (87.7%) | Pass |
+| Reviewer alone | 62 of 73 (84.9%) | 62 of 71 (87.3%) | Pass |
+| Scanner alone | 68 of 73 (93.2%) | 68 of 70 (97.1%) | Pass |
+| [Standalone `review-ui`](tests/corpus/review-2026-12-30-release.json), solo | 68 of 73 (93.2%) | 68 of 69 (98.6%) | Pass |
 
-A run passes with recall and precision of at least 0.8 and no clean page over its limit. Both shorter texts were dropped.
+A fresh auditor read the source without the answer key or scanner output. The scorer missed a separate color-drift match inside a broader token finding. The auditor missed unguarded motion. Of the five labels that require judgment beyond the scanner, three matched. A separate reader ran the exported skill and kept observations outside the catalogue in the report only. These are source-only checks. Their scores cannot establish visual quality, live behavior or equal results from every host. The [runbook](tests/harness/README.md) includes the scoring rules and earlier runs.
 
-In the paired run two fresh readers used the same model, brief, comment-stripped files and scanner output. One got the earlier role with its plugin paths expanded. The other got the portable role. They found the same number of labeled defects. Both had more unmatched findings than the two 21 December runs. A single pair cannot establish equivalence across models or hosts.
+The [portable installation check](tests/harness/portable.selftest.mjs) isolates each skill, checks every role, reference, measurement script and CI file and runs the scanner on a defect and an approved exception. The [browser checks](tests/harness/browser.selftest.html) exercise real layout and color in Chromium.
 
-On 21 December, the merged count stayed at 64. The agent adds three defects the scanner has no rule for: missing empty and error states, orphan paragraphs, and three text-only sections in a row. Three others drop out, although the agent names them: where both report the same pattern in a file, the merge keeps the agent's finding, and in two files that one finding covers two or three defects but counts once. Of the 76 findings in the first run, 60 match a defect, 1 matches none, and 15 show another place of a pattern already counted in that file.
-
-**What this does not show.** The scanner finds most of these defects without the agent. Only four labels need judgment, and both 21 December runs found three of them. This table measures one of the ten roles on single static files. What the design skill makes has not been measured. 47 of the 69 labels are patterns that give a page away as AI-generated; the rest are responsive (9), accessibility (7), visual (5) and motion (1) defects, and performance, TypeScript and usability have no labels at all. [The harness guide](tests/harness/README.md#what-this-harness-still-cannot-see) lists the gaps and every recorded run.
-
-The [standalone review and merge replay](tests/harness/README.md#portability-check-2026-12-30) also tested how a single session combines roles. The solo run passed. A separate replay of the merge step raised findings on three clean samples and failed that check.
-
-The [portable installation check](tests/harness/portable.selftest.mjs) isolates each skill and runs its bundled scanner on a defect and an approved exception. It also compares the role bodies, references and CI contract with the originals. This verifies packaging. Agent judgment still needs a live review.
-
-The scripts have tests of their own, which need Node 18 or later, `bash`, `python3` and `git`, and no packages: 337 cases for the scanner, 59 for the design hook, 40 for the CI gate, 28 for the scorer and 18 for the color parser. They run before each release; there is no CI on this repository. In a clone, run the checks with the following commands.
+The release checks include 401 scanner cases, 77 design hook cases, 74 CI gate cases, 36 scorer cases, 26 color cases, 14 merge cases, 10 blind-copy cases and 36 browser checks. The command-line checks need Node 18 or later, Bash, Python 3 and Git. They run before publication. This repository has no hosted CI workflow.
 
 ```bash
-for t in tests/harness/*selftest.mjs; do node "$t"; done
+for t in tests/harness/*selftest.mjs; do node "$t" || exit 1; done
+node tests/harness/blind-copy.mjs --selftest
+node tests/harness/merge-findings.mjs --selftest
 bash ci/selftest.sh
 ```
 
@@ -121,7 +110,7 @@ The effect of the change determines which roles run. Invoke a skill by name in y
 Use design-ui to draft a dense, keyboard-first settings page for a developer tool with a dark theme.
 ```
 
-The architect grounds the design in the subject, weighs a different structure for each screen, writes the task flow and commits to a point of view. It returns a token system, components (TypeScript, React and Tailwind v4, or your project's stack) and a self-contained preview. When rendering is available, the preview is rendered at 390, 1440, 1920 and the widest width in the display range (2560 unless you say otherwise), looked at, measured and reviewed before you see it. Your own files are written once you approve, and a request to build or apply the design counts as that approval.
+The architect grounds the design in the subject, weighs a different structure for each screen, writes the task flow and commits to a point of view. It returns a token system, components (TypeScript, React and Tailwind v4, or your project's stack) and a self-contained preview. When rendering is available, the team inspects the preview at the requested widths and its layout breakpoints. Default widths are 320, 390, 768, 900, 1440, 1920 and 2560 CSS pixels. Your own files are written once you approve, and a request to build or apply the design counts as that approval.
 
 ### Review existing UI with `review-ui`
 
@@ -149,7 +138,7 @@ Core Web Vitals, bundle, rendering and hydration on the web, with notes for Swif
 
 ### What to pass
 
-The three review skills take the same scope: nothing or `diff` (uncommitted and staged changes), `staged`, `pr` (against main), a file, a directory, a URL or `all`. `review-ui` and `improve-ui` also take a screenshot. `design-ui` takes a brief: say what to build, not where to look.
+All three review skills accept `diff` (default, including relevant untracked files), `staged` (the index only), `pr` (the pull request against its actual target), a file, a directory, a URL or `all`. `review-ui` and `improve-ui` also accept screenshots. `optimize-ui` can work from a performance trace. Give `design-ui` a brief describing what to build.
 
 On a TypeScript project the type check runs TypeScript 7 by path and finds the compiler by version, so both a `ts7` alias of the current `typescript@7` release and Microsoft's `@typescript/native` layout work. Without a TypeScript 7 compiler the report says that the check fell back to TypeScript 6 or was skipped. The layouts are in [the TypeScript reference](references/typescript/01-ts6-essentials.md#the-typescript-7-typecheck-gate).
 
@@ -184,7 +173,7 @@ What the agents know is in [`references/`](references): 57 Markdown files in 11 
 
 - `export_skills.mjs` (Node) creates standalone skills in a new directory. No package installation is needed.
 - `scan_tells.mjs` (Node) needs no model. Its 65 rules find what source text can decide on its own: exact signatures, and what declared CSS settles, such as contrast, type floors, side stripes, focus forms and zoom lock. It reads HTML, Vue, Svelte, Astro, JSX, TSX and other script files, CSS, SCSS and Less. `anti-slop-allow: <rule or code> -- <reason>` on a line or the line above waives the rules it names. Try it in a clone: `node scripts/scan_tells.mjs <your file>`.
-- `measure_accessibility.js` runs axe-core on the test page. It prefers a local copy and supports a pinned download when permitted.
+- `measure_accessibility.js` runs axe-core on the test page. It prefers a local copy and supports a pinned download when permitted. The result lists every reported target. An unavailable engine or timed-out scan leaves the check open.
 - `measure_density.js` (evaluated in the page) reports how much of the viewport is used, page length, and how much text stands where.
 - `measure_substance.js` (evaluated in the page) reports accent color, surface levels, edges, the focal visual and imagery, and lists what it could not read.
 - `audit_doctrine.mjs` (Node) lists lines in a reviewed repository's docs, lint rules and tests that enforce flatness or a minimum of text. Its hits are candidates for a review to read.
@@ -192,15 +181,15 @@ What the agents know is in [`references/`](references): 57 Markdown files in 11 
 
 ### Design hook (opt-in)
 
-The Claude Code plugin includes an optional per-edit hook. Other hosts can use the scanner directly and every review uses the same rules where applicable. The hook is off until `.claude/ui-craft/hook.json` holds `{"enabled": true}`; without that file no node process starts. Then eleven mechanical rules run after each edit of an HTML, CSS, JSX, TSX, Vue or Svelte file, and the agent is told what this session introduced. When the agent stops, every rule runs over the files it edited. The hook never blocks, keeps its state out of your repository, and `UI_CRAFT_HOOK=off` in the environment silences it everywhere. [USAGE.md](USAGE.md#design-hook-opt-in) has the settings and sample messages.
+Hosts with compatible edit and stop events can load the optional [hook](hooks/hooks.json). It runs only in projects with `{"enabled": true}` in `.claude/ui-craft/hook.json`. Eleven mechanical rules check a UI edit. The stop pass scans up to 20 files, queues overflow and names the relevant occurrence. `UI_CRAFT_HOOK=off` silences it. Any host can run the scanner directly. See [settings and example messages](USAGE.md#design-hook-opt-in).
 
 ### CI gate
 
-[`ci/`](ci) holds a gate for your own repository: a UI change merges only with a committed JSON verdict that is valid and bound to the last commit that touched a UI path, has no RED verdict and no open CRITICAL or HIGH finding. `improve-ui` writes that file, by default to `.claude/ui-craft-artifacts/`. It is self-attested, not signed. A YELLOW verdict with its findings recorded is a normal way to ship, and `UI_CRAFT_GATE_POLICY=strict` asks for GREEN throughout. [ci/README.md](ci/README.md) has the policy and the setup.
+[`ci/`](ci) holds a gate for your own repository: a UI change merges only with a committed JSON verdict that is valid and bound to the last commit that touched a UI path, has no RED verdict and no open CRITICAL or HIGH finding. `improve-ui` writes that file, by default to `.claude/ui-craft-artifacts/`. It is self-attested, not signed. A YELLOW verdict with its findings recorded is a normal way to ship, and `UI_CRAFT_GATE_POLICY=strict` requires GREEN throughout with no open MEDIUM or LOW findings either. [ci/README.md](ci/README.md) has the policy and the setup.
 
 ### Review ledger
 
-`.claude/ui-craft/last-review.json` in your project keeps the findings of the last run. The next run on the same scope opens with what is new, resolved (checked again, not merely unreported), still open, worse and better. A finding that was not checked again is carried forward, so a narrow review cannot erase a wider one.
+`.claude/ui-craft/last-review.json` in your project keeps open findings across runs. The next run on the same scope opens with what is new, resolved (checked again, not merely unreported), still open, worse and better. A finding that was not checked again is carried forward, so a narrow review cannot erase a wider one.
 
 If your repository runs a clean-tree check, add `.claude/ui-craft/` to `.gitignore`. Do not ignore `.claude/` as a whole: the gate reads its files from `.claude/ui-craft-artifacts/`.
 

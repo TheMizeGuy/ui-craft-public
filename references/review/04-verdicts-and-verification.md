@@ -77,7 +77,7 @@ set flag holds its dimension at the 3rd token or worse, which fails the CI gate.
 | `accessibility_blocker` | Users are excluded: no keyboard path to a control, focus not visible or obscured, unlabeled core control, body-text contrast failure, motion with no reduce-motion path | Accessibility at GAPS |
 | `responsive_blocker` | Primary content scrolls horizontally at 320px, or a control is clipped, overlapped or unreachable at any width in the default matrix | Responsive quality at FRAGILE |
 | `core_task_blocker` | A task named in FLOWS IN SCOPE cannot be completed: dead end, lost input across a step, no recovery from an error state, a non-functional control on the path | Visual quality at WEAK |
-| `runtime_instability` | Verified jank, dropped frames, layout thrash, or a Core Web Vitals threshold breach | Runtime smoothness at SLUGGISH |
+| `runtime_instability` | Verified jank, dropped frames, layout thrash, or an attributable p75 field Core Web Vitals breach | Runtime smoothness at SLUGGISH |
 
 ### Verdict derivation
 
@@ -109,7 +109,7 @@ finding for the whole artifact. It does not check per dimension, so a 2nd token 
 needs no finding of its own and is no reason to review again or to look for something to file. If a
 verdict is YELLOW and the whole pass left nothing open, the session records one LOW `Taste note`
 for the pass, `<dimension>-not-exercised`, naming the gap. While a required dimension is not
-assessed, there is no artifact to write.
+assessed, there is no artifact to write. Under `strict` every verdict and `overall` must be GREEN, and open MEDIUM or LOW findings fail even beside all GREEN. A TASTE finding alone can pass. Preserve real findings under either policy.
 
 `open_findings` holds the introduced and worsened findings left open. Each is a note on that sha,
 not a work queue: re-read the cited line before anyone builds it.
@@ -190,18 +190,24 @@ Remove or downgrade findings that:
 
 ### Scanner merge (judgment first, detector second)
 
-1. **The scanner runs at the orchestrator, and its output waits.** The orchestrator runs
-   `node "<kit>/scripts/scan_tells.mjs" <files> --format json --fail-on none --surface <surface type>`
-   over the files in scope, writes the output to `<run dir>/evidence/scan_tells.json`, and keeps
-   it out of every reviewer's prompt until they return, because a reviewer handed a detector's
-   list confirms the list. The `findings` arrays and `verdict` lines of `measure_substance.js` and
-   `measure_density.js` wait the same way; reviewers get those reports' metric fields as evidence.
+1. **The coordinator scans the pinned source.** Run
+   `node "<kit>/scripts/scan_tells.mjs" <files> --format json --fail-on none --surface <class>`
+   once per class. Use supported files for that class only, including shared files once per class.
+   Save `evidence/scan_tells.json` for a single class or `evidence/scan_tells-<class>.json` for each
+   class on a mixed pass. For a large scope merge disjoint batches per class and retain their
+   coverage and errors. Keep this output and the measurement scripts' `findings` and `verdict` from
+   reviewers until they return. Pass the metric fields only. With no permitted storage hold the
+   results in memory. After edits repeat on touched files under `evidence/after/` with the same classes.
 2. **The merge point** is the verifier on `improve-ui`, before deduplication; the coordinator's
    Step 7 on `review-ui`; the Step 6 criterion-6 gate on `design-ui`, which applies the same cases
    and writes no notes lines.
-3. **The cases, keyed per (file, tellRef).** A scanner or measurement hit gets its `Origin:` from
-   the cited line at the base revision, and a verified introduced one overrides an `unaffected`
-   label.
+3. **Match causes at their source.** Map the scanner's `path` through the snapshot to a
+   project-relative `file` for the ledger and CI. Raw `file` is only a basename. Compare the rule,
+   cited spans in `occurrences` and the diagnosed cause. Two files named `index.tsx` or two
+   independent defects under L13 stay distinct. Deduplicate the same occurrence across classes.
+   Check mixed-page copy against the actual region. Whole-file counts alone cannot prove it.
+   Assess origin against the base for each site, separating new, worsened and existing instances.
+   A verified introduced or worsened defect overrides an `unaffected` label.
    - (a) Both found it: one finding in the specialist's words, with `Scanner: <rule> at line N`
      on its Evidence line.
    - (b) Scanner only, `heuristic: false`: kept in the scanner's shape after the merge point
@@ -213,9 +219,10 @@ Remove or downgrade findings that:
      source or a specialist filed the same tell, otherwise listed as not confirmed.
    - (d) Specialist only: it stays.
    - (e) The two disagree on one span: settled by reading the source, never by counting votes.
-   - (f) Lines skipped for an `anti-slop-allow` marker (`summary.suppressed`) go on the
-     `Stated decisions honoured:` line.
-4. **What the merge records.** Report scanner errors, skipped paths and missing coverage explicitly. If the scan was unavailable or inapplicable, say why in place of counts. For completed scans, give four Verification Notes lines, each `none` when empty:
+   - (f) Check suppressed sites (`summary.suppressed`) and cite the actual reason under
+     `Stated decisions honoured:`. A marker covers its stated choice only. Verify accessibility
+     and hard defects independently.
+4. **What the merge records.** Check exit status, JSON completeness and the scanned path count. Report scanner errors, skipped paths and missing coverage explicitly. If the scan was unavailable or inapplicable, say why in place of counts. For completed scans, give four Verification Notes lines, each `none` when empty:
    `Scanner-confirmed: N`, `Scanner-only kept: <rule> at <file:line>`,
    `Scanner false positive: <rule> at <file:line> -- <reason>` and
    `Scanner candidate not confirmed: <rule> at <file:line>`.
@@ -268,19 +275,18 @@ after a resize) was in no frame or run; name the check that would show it.
 **Regressions** are what the fixes broke, worst first. For each fix, read the code it added through
 its failing, empty and shrunken cases as well as the happy path; code no fix touched is out of
 scope. A visual device removed without its named successor is a regression, and so is a substance or
-placement number that fell, when both sides were read the same way (width, state, settle point,
-harness). A pair read differently is a recapture request, not a finding.
+placement change that demonstrably breaks a floor or task under matched conditions (`references/review/08-shared-review-steps.md` § Delta semantics). A mismatched pair calls for recapture.
 
 **The first line is `disposition:` and one of four words**, derived and never softened:
 
 | Disposition | When | What the orchestrator does |
 |---|---|---|
-| `recapture` | The after evidence as a whole is invalid (`references/review/02-evidence-pipeline.md` § Capture validity) | Recapture the files listed, then run the pass again; nothing it reviewed binds |
+| `recapture` | A CRITICAL or HIGH fix is `not shown`, or the after evidence as a whole is invalid (`references/review/02-evidence-pipeline.md` § Capture validity) | Get the missing proof and rescore the affected fixes. If unavailable, hold the change and name the check owed. |
 | `rebuild` | The concept is wrong, not the patch | On `design-ui`, one architect re-dispatch naming the failure; otherwise an open question to the owner |
 | `fix` | A CRITICAL or HIGH is still partial or unresolved, or the fixes caused a regression at MEDIUM or worse | One more batch and one more pass |
-| `ship` | Neither. A CRITICAL or HIGH that is `not shown` still holds the change until its check runs | Present the scored list; what is left goes into the closing batch or `evidence.open_findings` |
+| `ship` | All required CRITICAL and HIGH fixes are confirmed, with no other condition above | Present the scored list; what is left goes into the closing batch or `evidence.open_findings` |
 
-`ship` covers the scored fixes, not the surface. The loop stops when a round resolves nothing.
+`ship` covers only the scored fixes. List every partial, unresolved or `not shown` item under `remaining`. A stalled round ends with the unresolved work and its blocker stated. A finish pass cannot authorize an unselected fix.
 
 ```
 disposition: ship
@@ -290,7 +296,7 @@ disposition: ship
 | #5 [MEDIUM] one surface level across the page | partial | measure_substance: surfaceLevels 2 (was 1), the floor asks for 3 |
 | #7 [LOW] focus returns to the trigger on close | not shown | the call is in the diff; a keyboard run would show it |
 regressions: none
-remaining: #5
+remaining: #5, #7
 ```
 
 (after impeccable's finish reviewer and its verdict pass, Apache-2.0; README § Third-party material)

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.3 — 2026-12-30
+
+- **Review the selected revision.** Staged reviews use the index, even when the same files have
+  newer edits. Reviews distinguish same-named files and separate mixed-page scans by surface.
+  Open findings survive narrower reviews. After approved edits the ledger reflects the checks
+  that actually ran.
+- **Measure the visible page.** Browser checks handle hidden screens, overlapping columns,
+  right-to-left rows, opacity, clipped areas, unpainted shadows, nested images and reading widths.
+  The accessibility helper reports every affected target and leaves failed scans open.
+- **Locate the edit.** The scanner checks focus replacements, multiline image and viewport tags,
+  Vue templates and scoped waivers. Long JSON reports reach the end of the pipe. The optional
+  hook tracks individual occurrences and queues work that exceeds its message or file limit.
+- **Keep the evidence with the result.** Design revisions refresh affected previews and preserve
+  existing files. Performance reviews separate lab evidence from field results and can use a
+  trace alone. The CI gate checks deleted and renamed UI paths and enforces the selected policy.
+- **Install one workflow independently.** Each standalone skill contains the CI scripts alongside
+  the schema, roles, references and runtime tools. The release checks include browser probes,
+  isolated installations and blind reviews with separate scoring for repeated defects.
+
 ## 0.10.2 — 2026-12-30
 
 Reviews follow your rules on running checks, and a second design round is sized to what changed.

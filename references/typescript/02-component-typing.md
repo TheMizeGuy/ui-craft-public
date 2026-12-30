@@ -21,9 +21,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function Button({ variant = "primary", loading, children, ...rest }: ButtonProps) {
+export function Button({ variant = "primary", loading, disabled, children, ...rest }: ButtonProps) {
   return (
-    <button data-variant={variant} disabled={loading || rest.disabled} {...rest}>
+    <button {...rest} data-variant={variant} disabled={loading || disabled}>
       {loading ? "..." : children}
     </button>
   );
@@ -36,10 +36,8 @@ Why not `React.FC`:
 |---|---|
 | `@types/react` before 18 silently added `children?: ReactNode` | Components that should reject children accepted them; removed in the React 18 types, but the muscle memory remains harmful |
 | Cannot express call-signature generics: `const Select: React.FC<Props<T>>` is not legal | Forces wrapper-cast hacks for any list/select/combobox |
-| Hardcoded return type `ReactElement \| null` | Cannot return `string`, `number`, `Iterable<ReactNode>` directly even though React permits them |
-| Loses inference on default-prop destructuring | Default values widen instead of narrowing |
 
-The React 18 types removed the implicit `children` from `React.FC`, but none of the other three problems went away, so the recommendation is unchanged: declare a plain function.
+For a generic component, declare the type parameter on a plain function.
 
 ### `interface` vs `type` for props
 
@@ -67,10 +65,10 @@ The React 18 types removed `{}` from `ReactNode`; if a `@types/react` upgrade su
 
 ## Compound components
 
-Tabs example with shared discriminated-union state via context. The `kind`-tagged state means the `assertNever` in `useTabsContext` enforces every variant is handled if you switch on it.
+Tabs example with shared discriminated-union state via context. The switch in `setTabValue` checks every variant.
 
 ```tsx
-import { createContext, useContext, useMemo, useState, useId } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 
 type TabsState =
   | { kind: "uncontrolled"; value: string; setValue: (v: string) => void }
@@ -120,12 +118,15 @@ function List({ children }: { children: React.ReactNode }) {
 interface TriggerProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "value"> {
   value: string;
 }
-function Trigger({ value, ...rest }: TriggerProps) {
+function Trigger({ value, onClick, ...rest }: TriggerProps) {
   const state = useTabsContext();
   const active = state.value === value;
   return (
-    <button role="tab" aria-selected={active} data-state={active ? "active" : "inactive"}
-            onClick={() => setTabValue(state, value)} {...rest} />
+    <button type="button" {...rest} role="tab" aria-selected={active} data-state={active ? "active" : "inactive"}
+            onClick={(event) => {
+              onClick?.(event);
+              if (!event.defaultPrevented) setTabValue(state, value);
+            }} />
   );
 }
 
@@ -168,25 +169,26 @@ type PolymorphicProps<C extends React.ElementType, P = Record<never, never>> =
 interface BoxOwnProps {
   padding?: number;
   color?: string;
+  style?: React.CSSProperties;
   children?: React.ReactNode;
 }
 
 export function Box<C extends React.ElementType = "div">(
   props: PolymorphicProps<C, BoxOwnProps>,
 ) {
-  const { as, padding = 0, color, children, ...rest } = props as BoxOwnProps & { as?: C };
+  const { as, padding = 0, color, style, children, ...rest } = props as BoxOwnProps & { as?: C };
   const Comp: React.ElementType = as ?? "div";
   return (
-    <Comp style={{ padding, color }} {...rest}>
+    <Comp {...rest} style={{ padding, color, ...style }}>
       {children}
     </Comp>
   );
 }
 
 // Use sites
-<Box padding={8}>div</Box>
-<Box as="a" href="https://example.com">anchor: href required by HTMLAnchorElement</Box>
-<Box as="button" type="submit" onClick={(e) => e.currentTarget.blur()}>button</Box>
+<Box padding={8}>div</Box>;
+<Box as="a" href="https://example.com">anchor</Box>;
+<Box as="button" type="submit" onClick={(e) => e.currentTarget.blur()}>button</Box>;
 ```
 
 | Constraint | Encoding |
@@ -196,7 +198,7 @@ export function Box<C extends React.ElementType = "div">(
 | Own-prop names override forwarded props of the same name | `P & ... & Omit<..., keyof P>` |
 | Ref forwarding (when needed) | Use `React.ComponentPropsWithRef<C>["ref"]` |
 
-React 19 simplification: `ref` is now a regular prop. The legacy `forwardRef` wrapper around polymorphic components (with its module-augmentation hack to preserve generics) is no longer needed. Declare `ref?: React.ComponentPropsWithRef<C>["ref"]` on `BoxOwnProps` if you want explicit typing, or just let `ComponentPropsWithoutRef<C>` flow through.
+The example excludes refs. To forward a ref as a regular prop in React 19, use `ComponentPropsWithRef<C>` in `PolymorphicProps` where `C` is in scope and forward the resulting props to `Comp`.
 
 Source: https://react.dev/blog/2024/12/05/react-19 (ref as a prop).
 

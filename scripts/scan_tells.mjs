@@ -187,11 +187,12 @@ function matchHits(lines, re) {
 // script (JSON-LD included), style, an inert template, and the no-script fallback.
 const NON_RENDERED = ['script', 'style', 'template', 'noscript'];
 
-function blankNonRendered(text) {
+function blankNonRendered(text, ext) {
   const chars = text.split('');
   const lower = text.toLowerCase();
   const open = new RegExp(`<(${NON_RENDERED.join('|')})\\b[^>]*>`, 'gi');
   for (const m of text.matchAll(open)) {
+    if (ext === '.vue' && m[1].toLowerCase() === 'template') continue;
     const close = lower.indexOf(`</${m[1].toLowerCase()}`, m.index + m[0].length);
     const end = close === -1 ? text.length : text.indexOf('>', close) + 1 || text.length;
     blankRange(chars, m.index, end);
@@ -203,12 +204,13 @@ function blankNonRendered(text) {
 // positions kept. W11 and T15 read this, so a paragraph in a template or a
 // middot run in a script string is not on the page.
 function pageText(ctx) {
-  return memoOf(ctx, 'pageText', () => (MARKUP_EXT.has(ctx.ext) ? blankNonRendered(ctx.text).join('') : ctx.text));
+  return memoOf(ctx, 'pageText', () => (MARKUP_EXT.has(ctx.ext) ? blankNonRendered(ctx.text, ctx.ext).join('') : ctx.text));
 }
 
-function renderedMarkupText(text, ext) {
-  const chars = blankNonRendered(text);
-  if (ext === '.astro') {
+function renderedMarkupText(ctx) {
+  const text = pageText(ctx);
+  const chars = text.split('');
+  if (ctx.ext === '.astro') {
     const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---/.exec(text);
     if (fm) blankRange(chars, 0, fm[0].length);
   }
@@ -278,7 +280,7 @@ function proseText(text) {
 function copyLines(ctx) {
   return memoOf(ctx, 'copyLines', () => {
     let out = ctx.text;
-    if (MARKUP_EXT.has(ctx.ext)) out = renderedMarkupText(ctx.text, ctx.ext);
+    if (MARKUP_EXT.has(ctx.ext)) out = renderedMarkupText(ctx);
     else if (SCRIPT_EXT.has(ctx.ext)) out = scriptCopyText(ctx.text);
     else if (STYLE_EXT.has(ctx.ext)) out = quotedText(ctx.text);
     else if (DOC_EXT.has(ctx.ext)) out = proseText(ctx.text);
@@ -302,13 +304,36 @@ function restingBases(tokens) {
 
 function classSetHits(ctx, test) {
   return matchingClassSets(ctx.shared.classSets, test).map((set) => ({
-    line: set.line, offset: set.start, evidence: snippet(set.tokens.join(' ')),
+    line: set.line, offset: set.start, end: set.end, tokens: set.tokens, evidence: snippet(set.tokens.join(' ')),
   }));
 }
 
 function classAllHits(ctx, required, suppress) {
   return classSetHits(ctx, (tokens) => required.every((req) => tokenSetHas(tokens, req)))
     .filter((h) => !(suppress && suppress.test(ctx.lines[h.line - 1] || '')));
+}
+
+const ICON_WRAPPER_MIN = 3;
+const ICON_WRAPPER = [
+  /^rounded-(?:full|lg|xl|md)$/,
+  /^bg-(?:[a-z]+-(?:50|100|200)|primary\/\d+|accent\/\d+|muted|secondary\/\d+)$/,
+  /^(?:p-[1-4](?:\.5)?|[wh]-(?:10|12|14))$/,
+];
+
+function repeatedIconWrappers(hits) {
+  const treatments = new Map();
+  for (const h of hits) {
+    const key = h.tokens.filter((t) => ICON_WRAPPER.some((re) => re.test(t))).sort().join(' ');
+    if (!treatments.has(key)) treatments.set(key, new Map());
+    // Alternative class sets at one source offset still describe one icon.
+    treatments.get(key).set(h.offset, h);
+  }
+  const repeated = new Map();
+  for (const group of treatments.values()) {
+    if (group.size < ICON_WRAPPER_MIN) continue;
+    for (const [offset, h] of group) repeated.set(offset, h);
+  }
+  return [...repeated.values()].sort((a, b) => a.offset - b.offset);
 }
 
 // --- colour helpers (the V13 candidate) --------------------------------------
@@ -473,8 +498,59 @@ function primaryFaceHits(ctx, faces, constructor) {
 
 const contrastHits = (ctx) => lowContrastHits(ctx.shared);
 
-const OUTLINE_KILL_CSS = /\boutline\s*:\s*(?:none|0)\b/gi;
-const FOCUS_REPLACEMENT = /^(?:ring(?:-\d+|-\[[^\]]+\])?|outline(?:-\d+|-solid|-dashed|-double|-\[[^\]]+\])|shadow-\[.+\]|(?:border|outline)-[a-z]+-\d{2,3})$/;
+// Associate a literal with its CSS block while retaining its original column and spelling.
+function declarationHits(ctx, pattern, exempt) {
+  const hits = [...ctx.text.matchAll(globalize(pattern))].map((m) => spanHit(ctx, m.index, m[0]));
+  if (!hits.length) return hits;
+  const key = (line, literal) => line + ':' + literal.toLowerCase().replace(/\s/g, '');
+  const guards = new Map();
+  for (const block of ctx.shared.css.blocks) {
+    for (const d of block.decls) {
+      const m = pattern.exec(d.prop + ':' + d.value);
+      if (!m || m.index) continue;
+      const id = key(d.line, m[0]);
+      if (!guards.has(id)) guards.set(id, []);
+      guards.get(id).push(exempt(block, d));
+    }
+  }
+  return hits.filter((h) => !guards.get(key(h.line, h.match))?.shift());
+}
+
+const OUTLINE_KILL_CSS = /(?<![\w-])outline\s*:\s*(?:none\b|0(?:px)?(?![\w.]))/i;
+const FOCUS_REPLACEMENT = /^(?:ring(?:-[1-9]\d*|-\[[^\]]+\])?|outline(?:-[1-9]\d*|-solid|-dashed|-double|-\[[^\]]+\])|shadow-\[.+\]|(?:border|outline)-[a-z]+-\d{2,3})$/;
+const FOCUS_STATE = /:focus(?:-visible)?(?![\w-])/i;
+const focusTarget = (selector) => selector.replace(FOCUS_STATE, '').trim() || '*';
+
+function canPaintIndicator(value, shadow = false) {
+  if (!value) return false;
+  return value.split(/,(?![^()]*\))/).some(layer => {
+    const parts = layer.match(/[\w-]+\([^()]*\)|[^\s]+/g) || [];
+    if (!parts.length || parts.some(t => /^(none|hidden)$/i.test(t) || parseColor(t)?.a === 0)) return false;
+    const lengths = parts.filter(t => /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)?$/i.test(t));
+    if (!lengths.length) return !shadow || /\b(?:calc|var)\(/.test(layer);
+    return lengths.some(t => parseFloat(t) !== 0);
+  });
+}
+
+function focusUtility({ base }) {
+  if (!FOCUS_REPLACEMENT.test(base)) return false;
+  const value = base.match(/-\[(.+)\]$/)?.[1];
+  return !value || canPaintIndicator(value.replaceAll('_', ' '), base.startsWith('shadow-'));
+}
+
+function focusIndicators(ctx) {
+  const targets = new Set();
+  for (const block of ctx.shared.css.blocks) {
+    if (!FOCUS_STATE.test(block.selector)) continue;
+    const value = (prop) => resolveVars(decl(block, prop), ctx.shared.props);
+    if (!canPaintIndicator(value('outline')) && !canPaintIndicator(value('border') || value('border-color')) &&
+        !canPaintIndicator(value('box-shadow'), true)) continue;
+    for (const s of block.selector.split(',')) {
+      if (FOCUS_STATE.test(s) && !/:not\(\s*:focus-visible\s*\)/i.test(s)) targets.add(focusTarget(s));
+    }
+  }
+  return targets;
+}
 
 // A class set that removes the outline: { set, kill, focusRing, visibleVariant }.
 function outlineKills(ctx) {
@@ -482,13 +558,13 @@ function outlineKills(ctx) {
     const out = [];
     for (const set of ctx.shared.effectiveSets) {
       const toks = set.tokens.map(tailwindToken);
-      const kill = toks.find((t) => /^outline-(?:none|hidden)$/.test(t.base) && !t.variants.includes('focus-visible'));
+      const kill = toks.find((t) => /^outline-(?:none|hidden)$/.test(t.base));
       if (!kill) continue;
       out.push({
         set,
         kill: [...kill.variants, kill.base].join(':'),
-        focusRing: toks.some((t) => t.variants.includes('focus') && FOCUS_REPLACEMENT.test(t.base)),
-        visibleRing: toks.some((t) => t.variants.includes('focus-visible') && FOCUS_REPLACEMENT.test(t.base)),
+        focusRing: toks.some((t) => t.variants.includes('focus') && focusUtility(t)),
+        visibleRing: toks.some((t) => t.variants.includes('focus-visible') && focusUtility(t)),
         visibleVariant: toks.some((t) => t.variants.includes('focus-visible')),
       });
     }
@@ -497,9 +573,13 @@ function outlineKills(ctx) {
 }
 
 function outlineNoneHits(ctx) {
-  const hits = matchHits(ctx.lines, OUTLINE_KILL_CSS);
+  const rings = focusIndicators(ctx);
+  const hits = declarationHits(ctx, OUTLINE_KILL_CSS, (block) => block.selector.split(',').every((s) =>
+    /:not\(\s*:focus-visible\s*\)/i.test(s) || rings.has('*') || rings.has(focusTarget(s))));
   for (const k of outlineKills(ctx)) {
-    if (!k.focusRing && !k.visibleRing) hits.push({ line: k.set.line, offset: k.set.start, evidence: k.kill });
+    if (k.focusRing || k.visibleRing || rings.has('*') || rings.has(k.set.tag)) continue;
+    if (k.set.tokens.some((t) => rings.has('.' + t) || rings.has(k.set.tag + '.' + t))) continue;
+    hits.push({ line: k.set.line, offset: k.set.start, end: k.set.end, evidence: k.kill });
   }
   return hits;
 }
@@ -508,10 +588,22 @@ function outlineNoneHits(ctx) {
 function focusRingNotVisibleHits(ctx) {
   return outlineKills(ctx)
     .filter((k) => k.focusRing && !k.visibleVariant)
-    .map((k) => ({ line: k.set.line, offset: k.set.start, evidence: `${k.kill} with a focus: ring and no focus-visible: variant` }));
+    .map((k) => ({ line: k.set.line, offset: k.set.start, end: k.set.end, evidence: `${k.kill} with a focus: ring and no focus-visible: variant` }));
 }
 
 const VH_SHELL_CSS = /\b(?:height|min-height)\s*:\s*100vh\b/gi;
+
+function fixedPageShellHits(ctx) {
+  const width = /(?<![\w(`-])(?:min-)?width(?<!\(\s*(?:min-)?width)\s*:\s*(?:[6-9]\d{2}|\d{4,})px\b/i;
+  return declarationHits(ctx, width, (block, d) => block.atRules.some((rule) => {
+    if (!/^@(?:media|container)\b/i.test(rule) || /\b(?:not|or)\b/i.test(rule)) return false;
+    // Every alternative must guarantee enough room for this width.
+    return rule.split(',').every((query) => {
+      const floor = /\(\s*(?:min-width\s*:|width\s*>=?)\s*(\d+(?:\.\d+)?)px\s*\)/i.exec(query);
+      return floor && Number(floor[1]) >= parseFloat(d.value);
+    });
+  }));
+}
 
 function vhShellHits(ctx) {
   const hits = matchHits(ctx.lines, VH_SHELL_CSS);
@@ -544,7 +636,7 @@ function utilityRadiusHits(ctx) {
   for (const set of matchingClassSets(ctx.shared.classSets, (tokens) => restingBases(tokens).some((b) => RADIUS_UTILITY.test(b)))) {
     if (!set.tag || !CONTROL_TAG.test(set.tag)) continue;
     const radius = restingBases(set.tokens).find((b) => RADIUS_UTILITY.test(b));
-    hits.push({ line: set.line, offset: set.start, evidence: `<${set.tag}> ${radius}`, px: radius });
+    hits.push({ line: set.line, offset: set.start, end: set.end, evidence: `<${set.tag}> ${radius}`, px: radius });
   }
   return hits;
 }
@@ -813,7 +905,7 @@ export const RULES = [
     // Both init generations: the current Tailwind v4 scaffold writes OKLCH
     // neutrals at --radius: 0.625rem, pre-v4 wrote the HSL values at 0.5rem.
     // OKLCH notation is not evidence of a tuned theme; these are the values.
-    pattern: /--radius\s*:\s*0\.(?:625|5)rem\b|--(?:background|card|popover)\s*:\s*oklch\(\s*1\s+0\s+0\s*\)|--(?:foreground|card-foreground|popover-foreground)\s*:\s*oklch\(\s*0\.145\s+0\s+0\s*\)|--primary\s*:\s*oklch\(\s*0\.205\s+0\s+0\s*\)|--(?:border|input)\s*:\s*oklch\(\s*0\.922\s+0\s+0\s*\)|--ring\s*:\s*oklch\(\s*0\.708\s+0\s+0\s*\)|--muted-foreground\s*:\s*oklch\(\s*0\.556\s+0\s+0\s*\)|--(?:background|foreground|primary)\s*:\s*(?:0 0% 100%|222\.2 84% 4\.9%|222\.2 47\.4% 11\.2%)\b|"baseColor"\s*:\s*"(?:slate|zinc|gray|neutral|stone)"/i,
+    pattern: /--radius\s*:\s*0\.(?:625|5)rem\b|--(?:background|card|popover)\s*:\s*oklch\(\s*1\s+0\s+0\s*\)|--(?:foreground|card-foreground|popover-foreground)\s*:\s*oklch\(\s*0\.145\s+0\s+0\s*\)|--primary\s*:\s*oklch\(\s*0\.205\s+0\s+0\s*\)|--(?:border|input)\s*:\s*oklch\(\s*0\.922\s+0\s+0\s*\)|--ring\s*:\s*oklch\(\s*0\.708\s+0\s+0\s*\)|--muted-foreground\s*:\s*oklch\(\s*0\.556\s+0\s+0\s*\)|--(?:background|foreground|primary)\s*:\s*(?:0 0% 100%|222\.2 84% 4\.9%|222\.2 47\.4% 11\.2%)(?=\s*(?:[;}]|!important\b|$))|"baseColor"\s*:\s*"(?:slate|zinc|gray|neutral|stone)"/i,
     title: 'Untouched shadcn init token block',
     why: 'S1: override --background, --foreground, --primary, --border/--input and --radius to the brand (catalogue "shadcn defaults that MUST be overridden"). Borders are 30% of the visual texture; tune them.',
   },
@@ -842,15 +934,12 @@ export const RULES = [
   },
   {
     name: 'icon-in-tinted-container', tellRef: 'V1', dimension: 'anti-ai',
-    severity: 'HIGH', confidence: CONFIDENCE.SMELL, mode: CONCENTRATION, minCount: 3,
+    severity: 'HIGH', confidence: CONFIDENCE.SMELL, mode: CONCENTRATION, minCount: ICON_WRAPPER_MIN,
     // 0.6.0 threshold (Strongest-10 row 6): three or more identical tinted
     // wrappers. One framed icon is a choice, and a frame that encodes rarity,
     // class or state is substance (aesthetic/06 section 4).
-    classAll: [
-      /^rounded-(?:full|lg|xl|md)$/,
-      /^bg-(?:[a-z]+-(?:50|100|200)|primary\/\d+|accent\/\d+|muted|secondary\/\d+)$/,
-      /^(?:p-[1-4](?:\.5)?|[wh]-(?:10|12|14))$/,
-    ],
+    classAll: ICON_WRAPPER,
+    gate: repeatedIconWrappers,
     title: 'Identical tinted container behind every icon',
     why: 'V1: unwrapped icons at a consistent optical size aligned to the type baseline; if an icon needs emphasis put it in the stroke weight or the accent colour. The domain\'s own framed icons, where the frame encodes state, stay.',
   },
@@ -880,14 +969,7 @@ export const RULES = [
   {
     name: 'fixed-page-shell', tellRef: 'L13', dimension: 'responsive',
     severity: 'HIGH', confidence: CONFIDENCE.QUALITY, mode: PRESENCE,
-    // The lookbehind is the whole precision story: `max-width: 1200px` is the
-    // CORRECT idiom (a cap, not a floor) and must never match, and an opening
-    // paren means the value is a QUERY, not a declaration -- `@media (min-width:
-    // 1024px)` and an `<img sizes="(min-width: 1024px) 50vw">` descriptor are
-    // both correct responsive code. >= 600px means a content shell rather than a
-    // control. A backtick means the declaration is being QUOTED, not written.
-    pattern: /(?<![\w(`-])(?:width|min-width)\s*:\s*(?:[6-9]\d{2}|\d{4,})px/i,
-    suppress: /@media|@container/i,
+    fileHits: fixedPageShellHits,
     title: 'Fixed-pixel page shell that cannot resize',
     why: 'L13: size from the content and the container -- `width: min(100% - 2rem, 72rem)`. The shell survives exactly the window it was authored against otherwise.',
   },
@@ -974,8 +1056,7 @@ export const RULES = [
     // set carries no focus ring to replace it. A ring on focus: without a
     // focus-visible: variant is U4 (focus-ring-not-visible), not this.
     fileHits: outlineNoneHits,
-    unless: /:focus-visible|focus-visible:/,
-    title: 'outline: none in a file that defines no :focus-visible ring',
+    title: 'Outline removed without a replacement keyboard focus indicator',
     why: 'U3: replace the ring, never remove it (WCAG 2.4.7) -- a 2px `:focus-visible` ring in a brand colour at 2px offset, distinct from `:focus` and `:hover`.',
   },
   {
@@ -991,7 +1072,7 @@ export const RULES = [
     name: 'missing-alt', tellRef: 'WCAG 1.1.1', dimension: 'accessibility',
     severity: 'CRITICAL', confidence: CONFIDENCE.HARD, mode: PRESENCE,
     // `alt=""` on a decorative image is correct and deliberately unmatched.
-    pattern: /<img\s(?![^>]*\balt\s*=)[^>]*>|\balt\s*=\s*["'](?:image|photo|picture|icon|graphic|img)["']/i,
+    fileHits: (ctx) => imageAndViewportTags(ctx).missingAlt,
     title: '<img> with no alt, or a placeholder alt value',
     why: 'WCAG 1.1.1 (accessibility/01-wcag-2-2.md): write what the image conveys; `alt=""` only when it is decorative. The catalogue platform rows do not carry this one -- the a11y reference does.',
   },
@@ -1022,7 +1103,7 @@ export const RULES = [
     // Inside the viewport <meta> tag, in any attribute order: the word viewport
     // in prose before a quoted token is not the tag. Either blocking leg counts
     // once; maximum-scale=5 leaves zoom usable.
-    pattern: /<meta\b(?=[^>]*\bname\s*=\s*["']?viewport\b)[^>]*?\bcontent\s*=\s*["'][^"'>]*?(?:user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.]))/i,
+    fileHits: (ctx) => imageAndViewportTags(ctx).zoomLock,
     title: 'Viewport meta blocks pinch zoom',
     why: 'P4: delete user-scalable and maximum-scale; `width=device-width, initial-scale=1` is the whole viewport meta (WCAG 1.4.4).',
   },
@@ -1274,13 +1355,13 @@ const TAGLINE = /(?:<h[1-3]\b[^>]*>|^\s*#{1,3}\s+)\s*(?:["'\u201C]?)[Tt]he futur
 function loremHits(ctx) {
   return [
     ...matchHits(copyLines(ctx), /\blorem ipsum\b/gi),
-    ...matchHits(ctx.lines, TAGLINE),
+    ...matchHits(MARKUP_EXT.has(ctx.ext) ? pageText(ctx).split('\n') : ctx.lines, TAGLINE),
   ].sort((a, b) => a.line - b.line);
 }
 
 function missingViewportMetaHits(ctx) {
   if (!/<head[\s>]/i.test(ctx.text)) return [];
-  if (/<meta\s[^>]*name\s*=\s*["']viewport["']/i.test(ctx.text)) return [];
+  if (imageAndViewportTags(ctx).hasViewport) return [];
   const idx = ctx.text.search(/<head[\s>]/i);
   return [{ line: ctx.lineOf(idx), evidence: '<head> with no <meta name="viewport">' }];
 }
@@ -1297,7 +1378,7 @@ function fixedBottomBarHits(ctx) {
     const block = m[1];
     if (!/position\s*:\s*fixed/i.test(block)) continue;
     if (!/\bbottom\s*:\s*0\b/i.test(block)) continue;
-    hits.push({ line: ctx.lineOf(m.index), evidence: snippet(block) });
+    hits.push({ ...spanHit(ctx, m.index, m[0]), evidence: snippet(block) });
   }
   // The utility form: `fixed` and `bottom-0` in one class set at rest.
   hits.push(...classSetHits(ctx, (tokens) => {
@@ -1305,7 +1386,7 @@ function fixedBottomBarHits(ctx) {
     return bases.includes('fixed') && bases.includes('bottom-0');
   }));
   if (ctx.shared.classSets.some((s) => s.tokens.some((t) => SAFE_AREA_TOKEN.test(tailwindToken(t).base)))) return [];
-  return hits.sort((a, b) => a.line - b.line).slice(0, 1);
+  return hits.sort((a, b) => a.line - b.line);
 }
 
 function viewportQueryForComponentHits(ctx) {
@@ -1329,11 +1410,11 @@ function viewportQueryForComponentHits(ctx) {
     if (!componentSelectors.length) continue;
     if (!/(?:display|grid-template-columns|grid-template-areas|flex-direction)\s*:/i.test(block)) continue;
     hits.push({
-      line: ctx.lineOf(m.index),
+      ...spanHit(ctx, m.index, m[0]),
       evidence: `@media (${m[1].trim()}) restyles ${componentSelectors.slice(0, 3).join(', ')}`,
     });
   }
-  return hits.slice(0, 1);
+  return hits;
 }
 
 /** The text of the balanced `{...}` block starting at `openIndex`. */
@@ -1366,6 +1447,43 @@ function tagEnd(text, start) {
     else if (c === '>' && depth === 0) return i;
   }
   return -1;
+}
+
+function spanHit(ctx, offset, match) {
+  const line = ctx.lineOf(offset);
+  return { line, column: offset - lineStarts(ctx)[line - 1] + 1, match, evidence: snippet(match) };
+}
+
+const ZOOM_LOCK = /(?:^|[\s,;])(?:user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.]))/i;
+
+function imageAndViewportTags(ctx) {
+  return memoOf(ctx, 'imageAndViewportTags', () => {
+    const result = { missingAlt: [], zoomLock: [], hasViewport: false };
+    const open = /<(img|meta)(?=\s)/gi;
+    let m;
+    while ((m = open.exec(ctx.text)) !== null) {
+      const end = tagEnd(ctx.text, m.index);
+      if (end < 0) continue;
+      open.lastIndex = end + 1;
+      const tag = ctx.text.slice(m.index, end + 1);
+      const attrs = new Map();
+      for (const a of tag.matchAll(/\s([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^\s>]+)/g)) {
+        const name = a[1].toLowerCase();
+        if (!attrs.has(name)) attrs.set(name, { value: a[2].replace(/^["']|["']$/g, ''), offset: a.index + 1, match: a[0].slice(1) });
+      }
+      if (m[1].toLowerCase() === 'img') {
+        const alt = attrs.get('alt') || attrs.get(':alt') || attrs.get('v-bind:alt');
+        if (!alt) result.missingAlt.push(spanHit(ctx, m.index, tag));
+        else if (attrs.has('alt') && /^(?:image|photo|picture|icon|graphic|img)$/i.test(alt.value)) {
+          result.missingAlt.push(spanHit(ctx, m.index + alt.offset, alt.match));
+        }
+      } else if (attrs.get('name')?.value.toLowerCase() === 'viewport') {
+        result.hasViewport = true;
+        if (ZOOM_LOCK.test(attrs.get('content')?.value || '')) result.zoomLock.push(spanHit(ctx, m.index, tag));
+      }
+    }
+    return result;
+  });
 }
 
 const ACCESSIBLE_NAME_ATTR = /\b(?:aria-label|aria-labelledby|title)\s*=\s*(?:"[^"]+"|'[^']+'|\{[^}]+\})/i;
@@ -1687,7 +1805,8 @@ function occurrenceOf(ctx, h) {
   if (Number.isInteger(h.offset)) {
     const start = lineStarts(ctx)[h.line - 1] ?? 0;
     const column = h.offset - start + 1;
-    return { line: h.line, column, match: raw.slice(column - 1).trimEnd() || null };
+    const match = Number.isInteger(h.end) ? ctx.content.slice(h.offset, h.end) : raw.slice(column - 1).trimEnd();
+    return { line: h.line, column, match: match || null };
   }
   const literal = typeof h.match === 'string' ? h.match : (typeof h.evidence === 'string' ? h.evidence : '');
   const at = literal ? raw.indexOf(literal) : -1;
@@ -1725,7 +1844,7 @@ function runsOn(rule, ctx) {
 }
 
 // Coverage notes: what a clean result on this file type did not look at.
-const COMPONENT_EXT = new Set([...SCRIPT_EXT, '.vue', '.svelte', '.astro']);
+const COMPONENT_EXT = new Set([...SCRIPT_EXT, '.vue', '.svelte', '.astro', '.mdx']);
 const DECLARED_CSS_RULES = new Set([
   'low-contrast', 'low-contrast-near-bar', 'text-size-floor', 'tight-leading',
   'wide-tracking', 'justified-narrow-column', 'crushed-tracking',
@@ -1740,7 +1859,7 @@ const COVERAGE_NOTES = {
 
 function coverageOf(ctx, active, notRun) {
   const out = [];
-  if (!(MARKUP_EXT.has(ctx.ext) || SCRIPT_EXT.has(ctx.ext) || STYLE_EXT.has(ctx.ext))) return out;
+  if (!(MARKUP_EXT.has(ctx.ext) || COMPONENT_EXT.has(ctx.ext) || STYLE_EXT.has(ctx.ext))) return out;
   if (STYLE_EXT.has(ctx.ext)) {
     if (notRun.length) out.push({ note: COVERAGE_NOTES.stylesheet, rules: notRun.map((r) => r.name) });
   } else {
@@ -1890,6 +2009,7 @@ export function scanFile(path, opts = {}) {
   } catch {
     throw usageError(`unreadable: ${path}`, 'unreadable');
   }
+  if (content.includes('\u0000')) throw usageError(`binary file: ${path}`, 'binary file');
   return scanContent(path, content, opts);
 }
 
@@ -1976,10 +2096,10 @@ export function parseArgs(argv) {
         if (value !== 'text' && value !== 'json') throw usageError(`--format must be text or json`);
         opts.format = value;
       } else if (a === '--fail-on') {
-        if (!(value in FAIL_LEVELS)) throw usageError(`--fail-on must be one of ${Object.keys(FAIL_LEVELS).join(', ')}`);
+        if (!Object.hasOwn(FAIL_LEVELS, value)) throw usageError(`--fail-on must be one of ${Object.keys(FAIL_LEVELS).join(', ')}`);
         opts.failOn = value;
       } else {
-        if (!(value in LEDE_BUDGET)) throw usageError(`--surface must be one of ${Object.keys(LEDE_BUDGET).join(', ')}`);
+        if (!Object.hasOwn(LEDE_BUDGET, value)) throw usageError(`--surface must be one of ${Object.keys(LEDE_BUDGET).join(', ')}`);
         opts.surface = value;
       }
       continue;
@@ -2038,4 +2158,4 @@ function main(argv) {
 }
 
 const invokedDirectly = process.argv[1] && /scan_tells\.mjs$/.test(process.argv[1]);
-if (invokedDirectly) process.exit(main(process.argv.slice(2)));
+if (invokedDirectly) process.exitCode = main(process.argv.slice(2));

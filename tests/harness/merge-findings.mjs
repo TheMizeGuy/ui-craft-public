@@ -12,8 +12,8 @@
 //       Prints the merged canonical findings array on stdout. Keyed per
 //       (basename(file), tellRef), with tellRef compared after the scorer's own
 //       normalisation (lowercase, every non-alphanumeric run collapsed), so
-//       `WCAG 1.1.1` and `wcag-1.1.1` are one key. A specialist finding wins its
-//       key and gains `Scanner: <id> at line <n>` on its evidence; a scanner
+//       `WCAG 1.1.1` and `wcag-1.1.1` are one key. Each specialist pairs with at
+//       most one scanner rule and gains `Scanner: <id> at line <n>` on its evidence; a scanner
 //       finding with heuristic false and no specialist twin is added as is; a
 //       heuristic candidate is dropped unless --keep-heuristic. A specialist
 //       finding with no tellRef field is matched when its id, title or evidence
@@ -25,7 +25,7 @@
 //
 //   node tests/harness/merge-findings.mjs judgment <findings.json> <out-dir> [--labels <path>]
 //       Writes <out-dir>/labels.json (the corpus labels without every label whose
-//       tellRef the scanner covers; a former positive left with no label gets
+//       tellRef the scanner covers, except scannerRule: null; a former positive left with no label gets
 //       maxIncidentalFindings 99, so only real clean controls keep a tolerance)
 //       and <out-dir>/findings.json (the findings whose tellRef the scanner does
 //       not cover). Score them with
@@ -44,6 +44,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { basename, matchingLabels, mentionsTell, overlapCoeff, tellCanon as canon } from './score-review.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
@@ -54,34 +55,6 @@ const USAGE =
   '       node tests/harness/merge-findings.mjs --selftest\n';
 
 class UsageError extends Error {}
-
-function basename(p) {
-  if (typeof p !== 'string') return '';
-  const parts = p.split(/[\\/]/);
-  return parts[parts.length - 1];
-}
-
-// Kept identical to score-review.mjs canonTokens.
-function canonTokens(s) {
-  if (typeof s !== 'string') return [];
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-}
-
-function canon(s) {
-  return canonTokens(s).join(' ');
-}
-
-function containsSeq(hay, needle) {
-  if (!needle.length) return false;
-  for (let i = 0; i + needle.length <= hay.length; i++) {
-    let ok = true;
-    for (let j = 0; j < needle.length; j++) {
-      if (hay[i + j] !== needle[j]) { ok = false; break; }
-    }
-    if (ok) return true;
-  }
-  return false;
-}
 
 function findingsOf(doc, label) {
   const arr = Array.isArray(doc) ? doc : doc && Array.isArray(doc.findings) ? doc.findings : null;
@@ -107,13 +80,44 @@ function loadJson(path, label) {
 }
 
 function sameTell(specialist, scanTell) {
-  const want = canonTokens(scanTell);
-  if (!want.length) return false;
+  if (!canon(scanTell)) return false;
   if (typeof specialist.tellRef === 'string' && specialist.tellRef.trim()) {
-    return canon(specialist.tellRef) === want.join(' ');
+    return canon(specialist.tellRef) === canon(scanTell);
   }
-  const text = [specialist.id, specialist.title, specialist.evidence].filter((v) => typeof v === 'string').join(' ');
-  return containsSeq(canonTokens(text), want);
+  return Boolean(mentionsTell(specialist, scanTell));
+}
+
+function pairFindings(specialist, scanner) {
+  const groups = new Map();
+  for (const s of scanner) {
+    const key = `${basename(s.file || s.path)}::${canon(s.tellRef)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(s);
+  }
+  const pairs = [];
+  for (const group of groups.values()) {
+    const file = basename(group[0].file || group[0].path);
+    for (const m of specialist) {
+      if (basename(m.fixture || m.file) !== file || !sameTell(m, group[0].tellRef)) continue;
+      for (const s of matchingLabels(group, m)) {
+        const exact = s.id === m.id;
+        const overlap = overlapCoeff(s.title, m.title);
+        const located = Number.isInteger(m.line) && Number.isInteger(s.line);
+        const sameLine = located && (s.line === m.line || (Array.isArray(s.occurrences) && s.occurrences.some(o => o.line === m.line)));
+        if (located && !sameLine && !exact && !overlap && !overlapCoeff(s.evidence, m.evidence)) continue;
+        pairs.push({ s, m, exact, overlap, sameLine });
+      }
+    }
+  }
+  pairs.sort((a, b) => b.exact - a.exact || b.overlap - a.overlap || Number(b.sameLine) - Number(a.sameLine));
+  const twins = new Map();
+  const used = new Set();
+  for (const { s, m } of pairs) {
+    if (twins.has(s) || used.has(m)) continue;
+    twins.set(s, m);
+    used.add(m);
+  }
+  return twins;
 }
 
 /**
@@ -125,15 +129,16 @@ export function mergeFindings(specialist, scanner, { keepHeuristic = false } = {
   const stats = { specialist: specialist.length, scanner: scanner.length, confirmed: 0, scannerOnlyKept: 0, heuristicDropped: 0 };
   const idsByFile = new Map();
   const noteId = (f) => {
-    const key = basename(f.file || f.fixture || '');
+    const key = basename(f.fixture || f.file || '');
     if (!idsByFile.has(key)) idsByFile.set(key, new Set());
     idsByFile.get(key).add(f.id);
   };
   merged.forEach(noteId);
+  const twins = pairFindings(merged, scanner);
 
   for (const s of scanner) {
     const file = basename(s.file || s.path || '');
-    const twin = merged.find((m) => !m.fromScanner && basename(m.file || m.fixture || '') === file && sameTell(m, s.tellRef));
+    const twin = twins.get(s);
     if (twin) {
       const note = `Scanner: ${s.id} at line ${s.line}`;
       twin.evidence = typeof twin.evidence === 'string' && twin.evidence ? `${twin.evidence}; ${note}` : note;
@@ -145,7 +150,7 @@ export function mergeFindings(specialist, scanner, { keepHeuristic = false } = {
       continue;
     }
     const { path: _absolute, ...rest } = s;
-    const added = { ...rest, file, fromScanner: true };
+    const added = { ...rest, file };
     const taken = idsByFile.get(file) || new Set();
     if (taken.has(added.id)) {
       let candidate = `${added.id}-scan`;
@@ -156,23 +161,32 @@ export function mergeFindings(specialist, scanner, { keepHeuristic = false } = {
     merged.push(added);
     stats.scannerOnlyKept += 1;
   }
-  return { findings: merged.map(({ fromScanner, ...f }) => f), stats };
+  return { findings: merged, stats };
 }
 
-/** The judgment-only view: labels and findings with every scanner-covered tell removed. */
+// A single tell may cover both mechanically detectable defects and judgment calls.
 export function judgmentView(labelsDoc, findings, coveredTells) {
   const covered = new Set(coveredTells.map(canon));
-  const isCovered = (tellRef) => typeof tellRef === 'string' && covered.has(canon(tellRef));
+  const byFile = new Map();
   const fixtures = labelsDoc.fixtures.map((fx) => {
     const expected = Array.isArray(fx.expected) ? fx.expected : [];
-    const kept = expected.filter((l) => !isCovered(l.tellRef));
+    byFile.set(basename(fx.file), expected);
+    const kept = expected.filter((l) => l.scannerRule === null || !covered.has(canon(l.tellRef)));
     const out = { ...fx, expected: kept };
     if (expected.length && !kept.length) out.maxIncidentalFindings = 99;
     return out;
   });
   return {
-    labels: { ...labelsDoc, meta: { ...(labelsDoc.meta || {}), view: 'judgment-only: labels whose tellRef scan_tells covers are removed' }, fixtures },
-    findings: findings.filter((f) => !isCovered(f.tellRef)),
+    labels: { ...labelsDoc, meta: { ...(labelsDoc.meta || {}), view: 'judgment-only: scanner-covered diagnoses removed' }, fixtures },
+    findings: findings.filter((f) => {
+      const tell = canon(f.tellRef);
+      if (!covered.has(tell)) return true;
+      const labels = byFile.get(basename(f.fixture || f.file)) || [];
+      const group = labels.filter(l => canon(l.tellRef) === tell);
+      if (!group.some(l => l.scannerRule === null)) return false;
+      const matches = matchingLabels(group, f);
+      return matches.length > 0 && matches.every(l => l.scannerRule === null);
+    }),
   };
 }
 
@@ -183,12 +197,12 @@ async function runJudgment(args) {
   const pos = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--labels') {
-      if (!args[i + 1]) throw new UsageError('--labels needs a path');
+      if (!args[i + 1]?.trim() || args[i + 1].startsWith('--')) throw new UsageError('--labels needs a path');
       labelsPath = args[++i];
     } else if (args[i].startsWith('--')) throw new UsageError(`unknown option ${args[i]}`);
     else pos.push(args[i]);
   }
-  if (pos.length !== 2) throw new UsageError('judgment needs <findings.json> <out-dir>');
+  if (pos.length !== 2 || pos.some(p => !p.trim())) throw new UsageError('judgment needs <findings.json> <out-dir>');
   const findings = findingsOf(loadJson(pos[0], 'findings file'), 'findings file');
   const labelsDoc = loadJson(labelsPath, 'labels file');
   if (!labelsDoc || !Array.isArray(labelsDoc.fixtures)) throw new UsageError(`labels file '${labelsPath}' has no "fixtures" array`);
@@ -280,6 +294,37 @@ function selftest() {
       [scan({ id: 'anti-ai-inter-as-primary', file: 'f.html', tellRef: 'T1' })]);
     return findings.length === 1 ? null : `${findings.length} findings, want 1`;
   });
+  check('one specialist confirms one of two independent rules', () => {
+    const source = { file: 'layout.html', tellRef: 'X8' };
+    const summary = spec({ ...source, id: 'anti-ai-overflow', title: 'Fixed width table overflows phones' });
+    const grid = scan({ ...source, id: 'anti-ai-grid', title: 'Columns cannot shrink independently' });
+    const table = scan({ ...source, id: 'anti-ai-table', title: 'Fixed width table overflows the viewport' });
+    const { findings, stats } = mergeFindings([summary], [grid, table]);
+    if (stats.confirmed !== 1 || stats.scannerOnlyKept !== 1) return 'a rule disappeared';
+    return findings[0].evidence.includes(table.id) && findings[1].id === grid.id ? null : 'wrong rule confirmed';
+  });
+  check('a scanner class without a specialist survives', () => {
+    const source = { file: 'reading.html', tellRef: 'X7' };
+    const { findings } = mergeFindings([spec({ ...source, id: 'anti-ai-caption' })], [
+      scan({ ...source, id: 'anti-ai-marginal', severity: 'LOW' }),
+      scan({ ...source, id: 'anti-ai-severe' })
+    ]);
+    return findings.length === 2 && findings[1].severity === 'LOW' ? null : 'wrong class absorbed';
+  });
+  check('different sites and evidence can share one tell', () => {
+    const source = { file: 'panel.html', tellRef: 'X5' };
+    const { findings, stats } = mergeFindings(
+      [spec({ ...source, id: 'anti-ai-tab', line: 8, title: 'Tab clips the long heading' })],
+      [scan({ ...source, id: 'anti-ai-track', line: 24, title: 'Grid tracks overflow narrow screens' })]);
+    return findings.length === 2 && !stats.confirmed ? null : 'unrelated diagnoses collapsed';
+  });
+  check('specialist and scanner pair once each with repeated tells', () => {
+    const source = { file: 'rows.html', tellRef: 'X6' };
+    const a = { ...source, id: 'anti-ai-first' }, b = { ...source, id: 'anti-ai-second' };
+    const { findings, stats } = mergeFindings([spec(a), spec(b)], [scan(b), scan(a)]);
+    return stats.confirmed === 2 && findings.length === 2 && findings.every(f => f.evidence === 'Scanner: ' + f.id + ' at line 3')
+      ? null : 'independent rules attached to the first specialist';
+  });
   check('judgment view drops covered labels and findings', () => {
     const labels = { meta: {}, fixtures: [
       { file: 'p.html', expected: [{ id: 'x', tellRef: 'T1' }, { id: 'y', tellRef: 'ZZ9' }] },
@@ -293,6 +338,20 @@ function selftest() {
     if (r.maxIncidentalFindings !== 1) return 'real clean control lost its tolerance';
     if (labels.fixtures[0].expected.length !== 2) return 'labels input was mutated';
     return view.findings.map((f) => f.id).join(',') === 'b,c' ? null : 'covered finding kept';
+  });
+  check('judgment keeps the uncovered part of a shared tell', () => {
+    const source = { file: 'links.html', tellRef: 'X2' };
+    const labels = { fixtures: [{ file: source.file, expected: [
+      { id: 'anti-ai-ambiguous', title: 'Ambiguous link destination', tellRef: 'X2', scannerRule: null },
+      { id: 'anti-ai-empty', title: 'Empty link label', tellRef: 'X2', scannerRule: 'no-label' }
+    ] }] };
+    const copy = spec({ ...source, id: 'anti-ai-link-copy', title: 'The link destination is ambiguous' });
+    const empty = spec({ ...source, id: 'anti-ai-blank', title: 'Link has an empty label' });
+    const detected = scan({ ...source, id: 'anti-ai-no-label' });
+    const view = judgmentView(labels, [empty, detected, copy], ['X2']);
+    const [fixture] = view.labels.fixtures;
+    return fixture.expected.length === 1 && fixture.expected[0].id === 'anti-ai-ambiguous'
+      && view.findings.length === 1 && view.findings[0].id === copy.id ? null : 'mixed coverage lost or over-counted';
   });
   check('malformed input exits 2', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ui-craft-merge-'));
@@ -311,7 +370,7 @@ function selftest() {
   });
 
   console.log(`${pass} passed, ${fail} failed`);
-  process.exit(fail ? 1 : 0);
+  process.exitCode = fail ? 1 : 0;
 }
 
 async function main() {
@@ -325,8 +384,9 @@ async function main() {
 main().catch((e) => {
   if (e instanceof UsageError) {
     process.stderr.write(`merge-findings: ${e.message}\n${USAGE}`);
-    process.exit(2);
+    process.exitCode = 2;
+    return;
   }
   process.stderr.write(`merge-findings: ${e.stack || e}\n`);
-  process.exit(2);
+  process.exitCode = 2;
 });

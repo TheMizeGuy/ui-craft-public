@@ -18,7 +18,7 @@ function kitFiles() {
   const files = new Map();
   for (const file of [
     'RUNTIME.md', 'ARCHITECTURE.md', 'references/README.md',
-    'ci/README.md', 'ci/verdict-artifact-schema.json',
+    'ci/README.md', 'ci/verdict-artifact-schema.json', 'ci/ui-craft-gate.sh', 'ci/selftest.sh',
     'scripts/audit_doctrine.mjs', 'scripts/scan_tells.mjs', 'scripts/lib/design-detect.mjs',
     'scripts/measure_accessibility.js', 'scripts/measure_density.js', 'scripts/measure_substance.js',
   ]) files.set(file, read(file));
@@ -58,7 +58,7 @@ function exportSkills(destination) {
     for (const [file, content] of kit) {
       const output = join(target, 'kit', file);
       mkdirSync(dirname(output), { recursive: true });
-      writeFileSync(output, content, { flag: 'wx' });
+      writeFileSync(output, content, { flag: 'wx', mode: file.endsWith('.sh') ? 0o755 : 0o644 });
     }
     writeFileSync(join(target, 'SKILL.md'), markdown, { flag: 'wx' });
     console.log(`Ready: ${target}`);

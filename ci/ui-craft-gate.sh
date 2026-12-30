@@ -34,6 +34,7 @@
 #     - overall GREEN over a YELLOW dimension -> exit 1 (self-contradictory).
 #   strict (opt-in):
 #     - Any present verdict or overall that is not GREEN -> exit 1.
+#     - Any MEDIUM or LOW in evidence.open_findings -> exit 1.
 #   Both policies:
 #     - A non-empty blocker_findings, or a CRITICAL or HIGH finding in
 #       blocker_findings, high_findings or evidence.open_findings -> exit 1.
@@ -43,14 +44,14 @@
 #       match the schema's finding definition.
 #
 # UI-adjacent detection:
-#   Every changed path (BASE_REF...HEAD_REF, or all tracked files on a fresh
-#   clone) is matched against a set of glob patterns supporting '**' (any
+#   Every changed path (BASE_REF...HEAD_REF, or HEAD_REF's tree without a
+#   base) is matched against a set of glob patterns supporting '**' (any
 #   depth, including zero directories) and '*' (any run of non-'/' chars).
 #   Patterns come from $UI_PATHS_FILE (one per line, '#' comments and blank
 #   lines ignored) when set, else the default set printed by --help.
 #
 #   No match anywhere in the diff -> exit 0 (no artifact required). A git
-#   failure, an unresolvable ref, or a pattern file that yields zero usable
+#   failure, an unresolvable head, or a pattern file that yields zero usable
 #   patterns is NOT "no match": each exits 2 with a message. This gate has
 #   no silent no-op path.
 #
@@ -70,13 +71,11 @@
 #   SCHEMA_FILE     JSON schema path          (default: verdict-artifact-schema.json next to this script)
 #   UI_PATHS_FILE   optional glob-pattern file (default: unset -> built-in defaults)
 #   PR_NUMBER       GitHub (or equivalent) PR number (optional; falls back to the reviewed short sha)
-#   UI_CRAFT_GATE_POLICY  verdict policy (default: blocking; "strict" requires
-#                   every verdict GREEN). No flag twin: a repo sets it once in
-#                   its CI job, not per run.
+#   UI_CRAFT_GATE_POLICY  blocking by default, strict for all GREEN with no open MEDIUM or LOW
 #
 #   GITHUB_SHA is deliberately NOT read. On pull_request events it names the
 #   ephemeral merge commit of the check run, which no artifact can have been
-#   written against; the pathspec walk above finds the real commit without it.
+#   written against. Check out the PR head as shown in ci/README.md.
 #
 # Exit codes:
 #   0 -- no UI-adjacent change, OR UI change + a valid artifact that passes
@@ -104,8 +103,8 @@ PR_NUMBER="${PR_NUMBER:-}"
 
 DEFAULT_UI_PATTERNS=(
   "**/*.css" "**/*.scss" "**/*.less" "**/*.styl"
-  "**/*.tsx" "**/*.jsx" "**/*.ts" "**/*.svelte" "**/*.vue" "**/*.astro"
-  "**/*.html" "**/*.mdx" "**/*.svg"
+  "**/*.tsx" "**/*.jsx" "**/*.ts" "**/*.js" "**/*.mts" "**/*.cts" "**/*.mjs" "**/*.cjs"
+  "**/*.svelte" "**/*.vue" "**/*.astro" "**/*.html" "**/*.htm" "**/*.mdx" "**/*.svg"
   "**/tailwind.config.*" "**/theme*" "**/theme*/**"
   "static/**" "public/**"
 )
@@ -130,7 +129,8 @@ blocking):
             evidence.open_findings holds at least one MEDIUM, LOW or TASTE
             finding for the whole artifact. overall GREEN over a YELLOW
             dimension fails.
-  strict    every verdict and overall must be GREEN.
+  strict    every verdict and overall must be GREEN, with no MEDIUM or LOW
+            in evidence.open_findings.
   Both fail a non-empty blocker_findings and any CRITICAL or HIGH finding in
   blocker_findings, high_findings or evidence.open_findings.
 
@@ -181,7 +181,7 @@ if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null; then
   echo "[ui-craft-gate] BASE_REF=$BASE_REF not resolvable; falling back to ${HEAD_REF}^" >&2
   BASE_REF="${HEAD_REF}^"
   if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null; then
-    echo "[ui-craft-gate] ${HEAD_REF}^ not resolvable (initial commit); scanning all tracked files." >&2
+    echo "[ui-craft-gate] ${HEAD_REF}^ not resolvable. Scanning the tree at $HEAD_REF." >&2
     BASE_REF=""
   fi
 fi
@@ -194,13 +194,12 @@ CHANGED_LIST="$WORK_DIR/changed.z"
 # so non-ASCII and space-bearing paths reach the matcher intact instead of
 # arriving as "src/caf\303\251.css" and matching nothing.
 if [ -n "$BASE_REF" ]; then
-  if ! git diff --name-only --diff-filter=ACMRT -z "${BASE_REF}...${HEAD_REF}" > "$CHANGED_LIST"; then
-    fatal "git diff ${BASE_REF}...${HEAD_REF} failed (exit $?); refusing to report PASS on an unknown diff"
-  fi
+  # A move can cross the UI boundary in either direction.
+  git diff --no-renames --name-only -z "${BASE_REF}...${HEAD_REF}" > "$CHANGED_LIST" \
+    || fatal "git diff ${BASE_REF}...${HEAD_REF} failed (exit $?)"
 else
-  if ! git ls-files -z > "$CHANGED_LIST"; then
-    fatal "git ls-files failed (exit $?); refusing to report PASS on an unknown file list"
-  fi
+  git ls-tree -r --name-only -z "$HEAD_REF" > "$CHANGED_LIST" \
+    || fatal "git ls-tree $HEAD_REF failed (exit $?)"
 fi
 
 # ---------------------------------------------------------------------------
@@ -234,12 +233,12 @@ HELPER="$WORK_DIR/helper.py"
 cat > "$HELPER" <<'PYEOF'
 """ui-craft-gate helper: glob-path matching + verdict-artifact validation.
 
-Stdlib only (json, re, argparse, sys). Two subcommands:
+Stdlib only. Two subcommands:
 
-  match --exclude-prefix P <pattern...>
+  match --artifact-dir P <pattern...>
       Reads NUL-separated repo-relative paths on stdin, writes the subset
       matching any pattern (NUL-separated) to stdout.
-      Exit 0 if at least one path matched, 1 if none, 2 on a usage error.
+      Exit 0 on success (including no matches), 2 on a usage error.
 
   validate <artifact> --schema S [--reviewed-full SHA] [--reviewed-short SHA] [--pr N]
       Validates the artifact against the schema file (parsed, not
@@ -249,6 +248,7 @@ Stdlib only (json, re, argparse, sys). Two subcommands:
       Exit 0 on pass, 1 on any failure, 2 on a usage error.
 """
 import argparse
+from datetime import datetime
 import json
 import os
 import re
@@ -265,7 +265,8 @@ BLOCKING_SEVERITIES = ("CRITICAL", "HIGH")
 POLICY_ENV = "UI_CRAFT_GATE_POLICY"
 OPEN_FINDINGS = "evidence.open_findings"
 DATE_TIME_RE = re.compile(
-    r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:?\d{2})$"
+    r"(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?"
+    r"(?:[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)", re.ASCII
 )
 
 
@@ -325,7 +326,7 @@ def translate_glob(pattern):
 
 def cmd_match(argv):
     parser = argparse.ArgumentParser(prog="helper.py match", add_help=False)
-    parser.add_argument("--exclude-prefix", action="append", default=[])
+    parser.add_argument("--artifact-dir", required=True)
     parser.add_argument("patterns", nargs="*")
     args = parser.parse_args(argv)
     if not args.patterns:
@@ -333,19 +334,26 @@ def cmd_match(argv):
         # not tell apart from "this diff has no UI files".
         err("match: no patterns given (a UI_PATHS_FILE with only comments does this)")
         return 2
-    regexes = [re.compile(translate_glob(p)) for p in args.patterns]
+    excluded = os.path.relpath(os.path.realpath(args.artifact_dir)).replace(os.sep, "/") + "/"
+    regexes = []
+    for pattern in args.patterns:
+        try:
+            regexes.append(re.compile(translate_glob(pattern), re.DOTALL))
+        except re.error as exc:
+            err("invalid UI glob {!r}: {}".format(pattern, exc))
+            return 2
     raw = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
     matched = []
     for path in raw.split("\0"):
         if not path:
             continue
-        if any(path.startswith(p) for p in args.exclude_prefix):
+        if path.startswith(excluded):
             continue
-        if any(rx.match(path) for rx in regexes):
+        if any(rx.fullmatch(path) for rx in regexes):
             matched.append(path)
     out = "".join(p + "\0" for p in matched)
     sys.stdout.buffer.write(out.encode("utf-8", "surrogateescape"))
-    return 0 if matched else 1
+    return 0
 
 
 # --------------------------------------------------------------------------
@@ -360,13 +368,15 @@ def resolve(node, root, seen=0):
         if seen > 16:
             raise SchemaError("$ref chain too deep")
         ref = node["$ref"]
-        if not ref.startswith("#/"):
+        if not isinstance(ref, str) or not ref.startswith("#/"):
             raise SchemaError("unsupported $ref {!r} (only local #/ refs)".format(ref))
         target = root
         for part in ref[2:].split("/"):
             if not isinstance(target, dict) or part not in target:
                 raise SchemaError("unresolvable $ref {!r}".format(ref))
             target = target[part]
+        if not isinstance(target, dict):
+            raise SchemaError("$ref {!r} must resolve to a schema object".format(ref))
         node = target
         seen += 1
     return node
@@ -432,7 +442,9 @@ def assert_supported(node, path):
             "schema at {} uses unsupported keyword(s): {}".format(path or "<root>", ", ".join(unknown))
         )
     for key in ("properties", "definitions"):
-        for name, sub in (node.get(key) or {}).items():
+        if key in node and not isinstance(node[key], dict):
+            raise SchemaError("{}/{} must be an object".format(path, key))
+        for name, sub in node.get(key, {}).items():
             assert_supported(sub, "{}/{}/{}".format(path, key, name))
     if isinstance(node.get("items"), dict):
         assert_supported(node["items"], path + "/items")
@@ -440,6 +452,17 @@ def assert_supported(node, path):
 
 def join(path, key):
     return "{}.{}".format(path, key) if path else str(key)
+
+
+def valid_timestamp(value):
+    match = DATE_TIME_RE.fullmatch(value)
+    if not match:
+        return False
+    try:
+        datetime(*map(int, match.groups()))
+    except ValueError:
+        return False
+    return True
 
 
 def validate_node(value, schema, root, path, errors):
@@ -469,7 +492,7 @@ def validate_node(value, schema, root, path, errors):
         # Draft-07 leaves `format` as an annotation. This gate treats
         # date-time as an assertion: a timestamp nobody can parse is not
         # evidence of when the review ran.
-        if schema.get("format") == "date-time" and not DATE_TIME_RE.match(value):
+        if schema.get("format") == "date-time" and not valid_timestamp(value):
             errors.append("{}: {} is not an ISO-8601 date-time".format(path or "<root>", json.dumps(value)))
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -512,15 +535,12 @@ def load_json(path, kind):
 
 
 def expected_schema_version(schema):
-    node = ((schema.get("properties") or {}).get("schemaVersion") or {})
-    return node.get("const")
-
-
-def verdict_keys(schema):
-    node = ((schema.get("properties") or {}).get("verdicts") or {})
-    required = list(node.get("required") or [])
-    optional = [k for k in (node.get("properties") or {}) if k not in required]
-    return required, optional
+    root = resolve(schema, schema)
+    props = root.get("properties") if isinstance(root, dict) else None
+    node = resolve(props.get("schemaVersion"), schema) if isinstance(props, dict) else None
+    if not isinstance(node, dict) or type(node.get("const")) is not int:
+        raise SchemaError("schemaVersion must have an integer const")
+    return node["const"]
 
 
 def gate_policy():
@@ -585,6 +605,7 @@ def cmd_validate(argv):
         return 2
     try:
         assert_supported(schema, "")
+        want_version = expected_schema_version(schema)
     except SchemaError as exc:
         err("schema {} is not usable: {}".format(args.schema, exc))
         return 2
@@ -594,7 +615,6 @@ def cmd_validate(argv):
         err(problem)
         return 1
 
-    want_version = expected_schema_version(schema)
     if isinstance(data, dict) and data.get("schemaVersion") != want_version:
         banner("UNSUPPORTED schemaVersion", [
             "Artifact schemaVersion: {}".format(json.dumps(data.get("schemaVersion"))),
@@ -621,7 +641,6 @@ def cmd_validate(argv):
         return 1
 
     verdicts = data["verdicts"]
-    required_dims, optional_dims = verdict_keys(schema)
     overall = data["overall"]
 
     # --- policy the schema cannot express ---------------------------------
@@ -653,10 +672,9 @@ def cmd_validate(argv):
 
     # --- verdict policy ----------------------------------------------------
     policy = gate_policy()
-    present = required_dims + [d for d in optional_dims if d in verdicts]
-    reds = [d for d in present if verdicts[d] == "RED"]
-    yellows = [d for d in present if verdicts[d] == "YELLOW"]
-    non_green = [d for d in present if verdicts[d] != "GREEN"]
+    reds = [d for d in verdicts if verdicts[d] == "RED"]
+    yellows = [d for d in verdicts if verdicts[d] == "YELLOW"]
+    non_green = [d for d in verdicts if verdicts[d] != "GREEN"]
     open_findings = open_findings_of(data)
     if open_findings is ABSENT:
         open_findings = []
@@ -675,6 +693,10 @@ def cmd_validate(argv):
 
     problems = []
     if policy == "strict":
+        open_defects = [describe(OPEN_FINDINGS, f) for f in open_findings
+                        if f["severity"] in ("MEDIUM", "LOW")]
+        if open_defects:
+            problems.append(["Open MEDIUM or LOW findings under the strict policy:"] + open_defects)
         if non_green or overall != "GREEN":
             problems.append([
                 "Non-GREEN under the strict policy ({}=strict): {}.".format(
@@ -720,7 +742,7 @@ def cmd_validate(argv):
 
     if problems:
         lines = ["Policy: {}".format(policy), ""]
-        for dim in present:
+        for dim in verdicts:
             lines.append("  - {:18s} {}".format(dim + ":", verdicts[dim]))
         lines.append("  - {:18s} {}".format("overall:", overall))
         for problem in problems:
@@ -767,17 +789,10 @@ PYEOF
 # an adopter whose UI_PATHS_FILE happens to match *.json would see the
 # artifact commit move the reviewed sha, reopening the unsatisfiable loop.
 MATCHED_LIST="$WORK_DIR/matched.z"
-set +e
-python3 "$HELPER" match --exclude-prefix "${ARTIFACT_DIR%/}/" "${UI_PATTERNS[@]}" \
-  < "$CHANGED_LIST" > "$MATCHED_LIST"
-MATCH_STATUS=$?
-set -e
+python3 "$HELPER" match --artifact-dir="$ARTIFACT_DIR" -- "${UI_PATTERNS[@]}" \
+  < "$CHANGED_LIST" > "$MATCHED_LIST" || fatal "UI-adjacent path matching failed"
 
-if [ "$MATCH_STATUS" -ge 2 ]; then
-  fatal "UI-adjacent path matching failed; refusing to report PASS"
-fi
-
-if [ "$MATCH_STATUS" -eq 1 ]; then
+if [ ! -s "$MATCHED_LIST" ]; then
   echo "[ui-craft-gate] No UI-adjacent files changed. PASS."
   exit 0
 fi
@@ -802,7 +817,7 @@ REVIEWED_SHA="$(git rev-list -1 "$HEAD_REF" -- "${UI_FILE_LIST[@]}" || true)"
 if [ -z "$REVIEWED_SHA" ]; then
   fatal "no commit reachable from $HEAD_REF touches the detected UI paths (are they committed?)"
 fi
-REVIEWED_SHORT="$(git rev-parse --short "$REVIEWED_SHA")"
+REVIEWED_SHORT="$(git rev-parse --short=7 "$REVIEWED_SHA")" || fatal "cannot abbreviate $REVIEWED_SHA"
 
 echo "[ui-craft-gate] Reviewed sha: $REVIEWED_SHORT ($(git log -1 --format=%s "$REVIEWED_SHA"))"
 
@@ -822,6 +837,17 @@ for candidate in "${CANDIDATE_ARTIFACTS[@]}"; do
     break
   fi
 done
+
+# Preserve longer filenames from checkouts with a different core.abbrev.
+if [ -z "$FOUND_ARTIFACT" ]; then
+  for ((n = ${#REVIEWED_SHORT} + 1; n <= ${#REVIEWED_SHA}; n++)); do
+    candidate="$ARTIFACT_DIR/${REVIEWED_SHA:0:n}.json"
+    if [ -f "$candidate" ]; then
+      FOUND_ARTIFACT="$candidate"
+      break
+    fi
+  done
+fi
 
 if [ -z "$FOUND_ARTIFACT" ]; then
   echo ""
@@ -880,6 +906,7 @@ if [ -z "$FOUND_ARTIFACT" ]; then
   echo "     Write the verifier's real tokens. With any YELLOW,"
   echo "     evidence.open_findings holds at least one MEDIUM, LOW or TASTE"
   echo "     finding; RED and any CRITICAL or HIGH finding fail."
+  echo "     Strict requires all GREEN and no open MEDIUM or LOW."
   echo ""
   echo "  3. Commit + push the artifact on the branch:"
   echo ""

@@ -565,7 +565,7 @@
     "line": 11,
     "title": "Text below WCAG AA contrast on its declared surface",
     "tellRef": "P16",
-    "evidence": ".note #8a8a8a on the white page ground at 3.5:1"
+    "evidence": "The note uses rgb(138 138 138) against oklch(0.99 0 0) at 3.35:1"
   },
   {
     "id": "anti-ai-side-stripe-accent",
@@ -753,5 +753,49 @@
     "title": "Face set outside the typography DESIGN.md declares",
     "tellRef": "section 14",
     "evidence": ".hero sets Lobster; DESIGN.md declares Söhne"
+  },
+  {
+    "id": "accessibility-dispatch-zoom",
+    "dimension": "accessibility",
+    "severity": "CRITICAL",
+    "confidence": "Hard defect",
+    "file": "tests/corpus/fixtures/dispatch.html",
+    "line": 5,
+    "title": "Viewport disables user scaling on touch devices",
+    "tellRef": "P4",
+    "evidence": "The viewport content includes user-scalable=no."
+  },
+  {
+    "id": "anti-ai-dispatch-outline",
+    "dimension": "anti-ai",
+    "severity": "CRITICAL",
+    "confidence": "Quality defect",
+    "file": "tests/corpus/fixtures/dispatch.html",
+    "line": 12,
+    "title": "Button loses keyboard focus indicator",
+    "tellRef": "U3",
+    "evidence": "The button removes its outline and sets a transparent shadow. Only the link retains a visible indicator."
+  },
+  {
+    "id": "anti-ai-packing-placeholder",
+    "dimension": "anti-ai",
+    "severity": "CRITICAL",
+    "confidence": "Hard defect",
+    "file": "tests/corpus/fixtures/packing.vue",
+    "line": 7,
+    "title": "Placeholder copy in rendered packing instructions",
+    "tellRef": "W1",
+    "evidence": "Lorem ipsum appears in the visible Vue template."
+  },
+  {
+    "id": "anti-ai-packing-icons",
+    "dimension": "anti-ai",
+    "severity": "HIGH",
+    "confidence": "Pattern smell",
+    "file": "tests/corpus/fixtures/packing.vue",
+    "line": 9,
+    "title": "Three identical tinted icon containers in one grid",
+    "tellRef": "V1",
+    "evidence": "Each of the three icons uses rounded-full, bg-muted and p-3."
   }
 ]

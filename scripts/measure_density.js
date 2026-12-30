@@ -93,11 +93,49 @@ function measureDensity(options = {}) {
 
   const px = (n) => Math.round(n);
   const box = (el) => el.getBoundingClientRect();
-  const visible = (el) => el.offsetParent !== null || el === document.body;
-  const words = (el) =>
-    ((el && el.textContent) || '').trim().split(/\s+/).filter(Boolean).length;
-  const prefix = (el) =>
-    ((el && el.textContent) || '').trim().replace(/\s+/g, ' ').slice(0, 64);
+  const visible = (el) => {
+    const r = box(el);
+    if (!r.width || !r.height) return false;
+    if (el.checkVisibility) {
+      return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, opacityProperty: true, visibilityProperty: true });
+    }
+    if (getComputedStyle(el).visibility !== 'visible') return false;
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.opacity === '0' || cs.contentVisibility === 'hidden') return false;
+    }
+    return true;
+  };
+  const disclosureBody = (el) => !!el.closest('details') && !el.closest('details > summary');
+  // innerText includes transparent descendants and open disclosure bodies.
+  const textCache = new WeakMap();
+  const renderedText = (el, until = null) => {
+    if (!until && textCache.has(el)) return textCache.get(el);
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.opacity === '0' || cs.contentVisibility === 'hidden') return '';
+    if (el.matches('br')) return ' ';
+    if (el.matches('details')) {
+      const summary = el.querySelector(':scope > summary');
+      return summary ? renderedText(summary) : '';
+    }
+    let value = '';
+    for (const child of el.childNodes) {
+      if (child === until) break;
+      if (child.nodeType === Node.TEXT_NODE && cs.visibility === 'visible') value += child.data;
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      if (until && child.contains(until)) {
+        value += renderedText(child, until);
+        break;
+      }
+      value += renderedText(child);
+    }
+    if (cs.display !== 'inline' && cs.display !== 'contents') value = ` ${value} `;
+    if (!until) textCache.set(el, value);
+    return value;
+  };
+  const words = (el, until) => renderedText(el, until).trim().split(/\s+/).filter(Boolean).length;
+  const prefix = (el) => renderedText(el).trim().replace(/\s+/g, ' ').slice(0, 64);
+  const longest = (rows) => rows.reduce((max, p) => Math.max(max, p.words), 0);
   const describe = (el) => {
     if (!el) return null;
     const tag = el.tagName.toLowerCase();
@@ -114,77 +152,69 @@ function measureDensity(options = {}) {
       .filter(Boolean)
       .reduce((best, el) => (!best || precedes(el, best) ? el : best), null);
 
+  const roots = [...document.querySelectorAll(root)];
   const content =
-    document.querySelector(root) ||
+    roots.find(visible) || roots[0] ||
     document.querySelector('main') ||
     document.body;
-  const contentWidth = px(box(content).width);
   const viewport = window.innerWidth;
-  const utilisation = Math.round((contentWidth / viewport) * 100);
   const pageHeight = document.documentElement.scrollHeight;
   const screens = +(pageHeight / window.innerHeight).toFixed(1);
 
-  // Chrome is never the primary content and never the first control: nav links,
-  // breadcrumbs, skip links and theme toggles sit above the task on every page,
-  // and counting them reports a clean 0 on exactly the worst offenders. A
-  // third-party slot is chrome too: on a real site the first `a[href]` inside
-  // main was the ad unit's "Report Ad" link, so the primary resolved to it and
-  // the 53 words of prose above the class grid were reported as 0 on the loads
-  // where the unit filled. Advert wrappers are matched by class, id or
-  // aria-label (AD_RE) and by the iframe they contain.
+  // Navigation and advert controls can precede all of the page's own content.
   const CHROME_SEL =
     'nav, [role="navigation"], [role="search"], [aria-label*="breadcrumb" i], [data-nav]';
-  // Two vocabularies on purpose. AD_RE is the strict one (an advert unit and
-  // nothing else) and decides what is chrome and what counts as a slot above
-  // the primary; SLOT_RE is the broad one (any embed or widget wrapper) and
-  // only feeds the reflow-risk row, where a false match costs a MEDIUM note
-  // rather than hiding the page's real primary behind a "widget" class.
+  // Generic widget names inform the reflow check only.
   const AD_RE = /(^|[^a-z])(ads?|advert(isement)?s?|adsbygoogle|sponsor(ed)?|promo)([^a-z]|$)/i;
-  const SLOT_RE = /(^|[^a-z])(ads?|advert|promo|embed|widget|sponsor|slot)([^a-z]|$)/i;
+  const SLOT_RE = /(^|[^a-z])(embed|widget|slot)([^a-z]|$)/i;
   const matchesRe = (el, re) => {
     const cls = typeof el.className === 'string' ? el.className : '';
     return re.test(cls) || re.test(el.id || '') || re.test(el.getAttribute('aria-label') || '');
   };
   const isAdEl = (el) => el.tagName.toLowerCase() === 'iframe' || matchesRe(el, AD_RE);
-  const isSlotEl = (el) => el.tagName.toLowerCase() === 'iframe' || matchesRe(el, SLOT_RE);
+  const isSlotEl = (el) => isAdEl(el) || matchesRe(el, SLOT_RE);
   const inSlot = (el) => {
     for (let n = el; n && n !== content; n = n.parentElement) if (isAdEl(n)) return true;
     return false;
   };
   const isChrome = (el) => {
     if (el.closest(CHROME_SEL) || inSlot(el)) return true;
-    const label = `${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.trim();
+    const label = `${el.getAttribute('aria-label') || ''} ${prefix(el)}`.trim();
     if (label.length > 40) return false;
     return (
+      (AD_RE.test(label) && !!el.parentElement?.querySelector(':scope > iframe')) ||
       /^(skip|jump)\s+to\b/i.test(label) ||
       /\b(theme|dark mode|light mode|appearance|language|locale)\b/i.test(label)
     );
   };
-  const inContent = (sel) =>
-    [...content.querySelectorAll(sel)].filter(
-      (el) => visible(el) && !el.closest(CHROME_SEL) && !inSlot(el),
-    );
+  const inContent = (sel) => {
+    const matches = [...content.querySelectorAll(sel)];
+    if (content.matches(sel)) matches.unshift(content);
+    return matches.filter((el) => visible(el) && !disclosureBody(el) && !el.closest(CHROME_SEL) && !inSlot(el));
+  };
 
   // --- sections, by share of the document -----------------------------------
   const sectionEls = [...content.querySelectorAll('section, article')].filter(
-    (s) => box(s).height > 8,
+    (s) => visible(s) && !disclosureBody(s),
   );
   const sections = sectionEls
     .map((s) => ({
+      el: s,
       label: s.id || s.className || s.tagName.toLowerCase(),
       height: px(box(s).height),
       pctOfPage: Math.round((box(s).height / pageHeight) * 100),
     }))
     .sort((a, b) => b.height - a.height);
 
-  const disclosures = document.querySelectorAll('details').length;
-  const disclosuresOpen = document.querySelectorAll('details[open]').length;
+  const details = [...content.querySelectorAll('details')].filter(visible);
+  const disclosures = details.length;
+  const disclosuresOpen = details.filter((el) => el.open).length;
 
   // --- copy: visible paragraphs, disclosure bodies excluded -----------------
   // Excluded on purpose: the bar is not "this page may never explain itself at
   // length", it is "the explanation must not be in the way by default".
-  const proseEls = [...content.querySelectorAll('p, li > span, dd')].filter(
-    (p) => !p.closest('details') && visible(p),
+  const proseEls = inContent('p, li > span, dd').filter(
+    (p) => p.matches('p') || ![...p.querySelectorAll('p')].some(visible),
   );
   const proseCounts = proseEls.map((p) => ({
     el: p,
@@ -192,18 +222,12 @@ function measureDensity(options = {}) {
     cls: p.className || p.tagName.toLowerCase(),
     text: prefix(p),
   }));
-  const longestParagraph = proseCounts.reduce(
-    (max, p) => (p.words > max ? p.words : max),
-    0,
-  );
+  const longestParagraph = longest(proseCounts);
   const prose = proseCounts
     .filter((p) => p.words > paragraphLimit)
     .map(({ el, ...rest }) => rest)
     .sort((a, b) => b.words - a.words);
-  const totalVisibleWords = ((content.innerText || content.textContent || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)).length;
+  const totalVisibleWords = words(content);
 
   // --- placement: what sits above the primary content ------------------------
   // Primary = the thing the page is for. First of: a table, a form, an explicit
@@ -211,26 +235,13 @@ function measureDensity(options = {}) {
   // interactive control. `article` is taken as primary only on an article surface
   // or when nothing else qualifies, since an <article> wrapper around a dashboard
   // would otherwise report a clean 0 for every page.
-  const strongPrimary = earliest(
-    [
-      'table',
-      'form',
-      '[data-primary]',
-      '[role="grid"]',
-      '[role="table"]',
-      'canvas',
-      '[data-chart]',
-      '.recharts-wrapper',
-    ].map((sel) => inContent(sel)[0]),
-  );
+  const DATA_SEL = 'table, [role="grid"], [role="table"], [data-chart], .recharts-wrapper';
+  const strongPrimary = inContent(`${DATA_SEL}, [data-primary], form, canvas`)[0];
   const entityList = inContent('ul, ol, [role="list"]').find((list) => {
     const items = [...list.children].filter(
-      (c) => c.matches && c.matches('li, [role="listitem"]'),
+      (c) => c.matches('li, [role="listitem"]') && visible(c),
     );
-    return (
-      items.length >= 3 &&
-      items.filter((i) => i.querySelector('a[href], h1, h2, h3, h4, img')).length >= 3
-    );
+    return items.filter((i) => [...i.querySelectorAll('a[href], h1, h2, h3, h4, img')].some(visible)).length >= 3;
   });
   const firstControl = inContent(
     'button, input, select, textarea, a[href], [role="button"], [role="tab"]',
@@ -242,6 +253,31 @@ function measureDensity(options = {}) {
     articleBody ||
     null;
   const primarySelector = primary ? describe(primary) : 'no primary element found';
+
+  // Follow a single data column through full-width wrappers, stopping at a peer panel.
+  let column = content;
+  const data = inContent(DATA_SEL)[0];
+  if (data && (surface === 'control' || surface === 'content')) {
+    while (column !== data) {
+      const panels = [...column.children].filter(
+        (el) => el.matches(`div, section, article, aside, form, ${DATA_SEL}`) &&
+          visible(el) && !el.matches(CHROME_SEL) && !inSlot(el) &&
+          !['absolute', 'fixed'].includes(getComputedStyle(el).position),
+      );
+      if (panels.length !== 1 || !panels[0].contains(data)) break;
+      column = panels[0];
+    }
+  }
+  const bounds = box(column);
+  const contentWidth = px(Math.min(viewport, bounds.width));
+  const utilisation = Math.round((contentWidth / viewport) * 100);
+  const readingMeasure = surface === 'article' && (!data || proseCounts.length > 0);
+  const hasSidebar = [...document.querySelectorAll('aside, [role="complementary"], [data-region="rail"]')].some((el) => {
+    if (!visible(el) || column.contains(el) || inSlot(el)) return false;
+    const r = box(el);
+    return r.right > 0 && r.left < viewport && r.bottom > bounds.top && r.top < bounds.bottom &&
+      (r.right <= bounds.left || r.left >= bounds.right);
+  });
 
   // Running prose only: a label, a helper line or a card description is not a
   // paragraph in design/12's sense (section 1).
@@ -257,7 +293,9 @@ function measureDensity(options = {}) {
   const proseAbove = primary
     ? runningProse.filter((p) => precedes(p.el, primary) && !primary.contains(p.el))
     : [];
-  const wordsBeforePrimary = proseAbove.reduce((sum, p) => sum + p.words, 0);
+  const wordsBeforePrimary = proseAbove.reduce(
+    (sum, p) => sum + (p.el.contains(primary) ? words(p.el, primary) : p.words), 0,
+  );
 
   const HERO_SEL = '[data-hero], [class*="hero" i], [id*="hero" i]';
   const heroParagraphs = runningProse
@@ -281,7 +319,7 @@ function measureDensity(options = {}) {
   const headedSection = (sec, p) => {
     if (sec.getAttribute('aria-labelledby')) return true;
     return [...sec.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')].some(
-      (h) => precedes(h, p),
+      (h) => visible(h) && h.closest('section, article, aside') === sec && precedes(h, p),
     );
   };
   const orphans = runningProse
@@ -298,12 +336,9 @@ function measureDensity(options = {}) {
         reasons.push('no sectioning ancestor');
       }
       if (parent) {
-        const siblings = [...parent.children].filter((c) => c !== p.el);
-        if (
-          siblings.some(
-            (c) => (c.matches && c.matches(COMPONENT_SIBLING_SEL)) || isCardGrid(c),
-          )
-        ) {
+        if ([...parent.children].some((c) =>
+          c !== p.el && (c.matches(COMPONENT_SIBLING_SEL) || isCardGrid(c)) && visible(c),
+        )) {
           reasons.push('siblings are components of another kind');
         }
       }
@@ -320,7 +355,7 @@ function measureDensity(options = {}) {
     label:
       s.id || (typeof s.className === 'string' && s.className) || s.tagName.toLowerCase(),
     words: words(s),
-    device: !!s.querySelector(DEVICE_SEL),
+    device: [...s.querySelectorAll(DEVICE_SEL)].some((el) => visible(el) && !disclosureBody(el)),
   }));
   const wordsPerSection = sectionRows.map(({ label, words: w }) => ({ label, words: w }));
   // A section with zero words is a spacer, never a text-only finding.
@@ -338,36 +373,29 @@ function measureDensity(options = {}) {
   const sectionlessMain = sectionEls.length === 0 && runningProse.length >= 2;
 
   // --- third-party slot reflow risk (design/12 section 5) --------------------
-  const slotEls = [...content.querySelectorAll('iframe, div, aside, section')].filter(isSlotEl);
-  const identityHeading = content.querySelector('h1') || document.querySelector('h1');
+  // An empty auto-height slot still has a layout box. A collapsed slot does not.
+  const slotEls = [...content.querySelectorAll('iframe, div, aside, section')].filter(
+    (el) => isSlotEl(el) && el.getClientRects().length && !disclosureBody(el),
+  );
+  const identityHeading = inContent('h1')[0] || [...document.querySelectorAll('h1')].find(visible);
   const slotRows = slotEls
     // One finding per slot: the wrapper is what reserves space, so an iframe
     // inside a matched wrapper is the same defect, not a second one.
     .filter((el) => !slotEls.some((other) => other !== el && other.contains(el)))
     .map((el) => {
-      // Computed height never reads auto, so a slot reserved by a fixed height or
-      // block-size alone is still listed as unreserved: read its CSS first.
-      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
-      const minH = cs ? parseFloat(cs.minHeight) : NaN;
-      const ratio = cs ? cs.aspectRatio : '';
-      const intrinsic = cs
-        ? cs.containIntrinsicSize || cs.containIntrinsicBlockSize || ''
-        : '';
+      const cs = getComputedStyle(el);
+      // Typed OM preserves auto, unlike getComputedStyle().height.
+      const height = el.computedStyleMap?.().get('height');
+      const intrinsic = cs.containIntrinsicBlockSize || cs.containIntrinsicSize;
       const reserved =
-        minH > 0 ||
-        (!!ratio && ratio !== 'auto' && ratio !== 'normal') ||
+        parseFloat(cs.minHeight) > 0 ||
+        (height?.unit === 'px' && height.value > 0) ||
+        (!!cs.aspectRatio && cs.aspectRatio !== 'auto' && cs.aspectRatio !== 'normal') ||
         (!!intrinsic && intrinsic !== 'none' && intrinsic !== 'auto');
-      const position = cs ? cs.position : 'static';
+      const position = cs.position;
       const parent = el.parentElement;
-      const textSibling = parent
-        ? [...parent.children].some(
-            (c) =>
-              c !== el &&
-              ((c.tagName.toLowerCase() === 'p' && words(c) >= proseWordFloor) ||
-                [...c.querySelectorAll('p')].some((p) => words(p) >= proseWordFloor)),
-          )
-        : false;
-      const inFlow = position === 'static' || position === 'relative';
+      const textSibling = runningProse.some((p) => parent.contains(p.el) && !el.contains(p.el));
+      const inFlow = position !== 'absolute' && position !== 'fixed';
       // Between the identity block and the primary content: after the H1 in
       // document order and before the primary element, and tall enough to push
       // the primary down a screen band whether or not the slot fills.
@@ -378,7 +406,7 @@ function measureDensity(options = {}) {
         precedes(identityHeading, el) &&
         precedes(el, primary) &&
         !el.contains(primary);
-      const reservedPx = px(Math.max(Number.isFinite(minH) ? minH : 0, box(el).height));
+      const reservedPx = px(box(el).height);
       return { selector: describe(el), reserved, reservedPx, position, inFlow, textSibling, betweenIdentityAndPrimary, ad: isAdEl(el) };
     });
   // A slot out of flow cannot move its siblings; an unreserved one in flow can.
@@ -394,21 +422,24 @@ function measureDensity(options = {}) {
     .map(({ selector, reservedPx, reserved }) => ({ selector, reservedPx, reserved }));
 
   // --- action distance ------------------------------------------------------
-  const actionGaps = [...document.querySelectorAll('tr, [role="row"]')]
+  const ROW_SEL = 'tr, [role="row"]';
+  const actionGaps = inContent(ROW_SEL)
     .flatMap((row) => {
-      const identity = row.querySelector('th, td:first-child, [role="rowheader"]');
-      const action = row.querySelector(
-        'button, a.btn, [type="submit"], [role="button"]',
+      const inRow = (sel) => [...row.querySelectorAll(sel)].filter(
+        (el) => el.closest(ROW_SEL) === row && visible(el),
       );
-      if (!identity || !action || !visible(action)) return [];
-      const gap = px(box(action).x - box(identity).x);
-      return [
-        {
-          row: (identity.textContent || '').trim().slice(0, 24),
-          gap,
-          action: (action.textContent || '').trim().slice(0, 24),
-        },
-      ];
+      const identity = inRow('th[scope="row"], [role="rowheader"]')[0] ||
+        inRow('th, td, [role="cell"], [role="gridcell"]')[0];
+      if (!identity) return [];
+      const start = getComputedStyle(row).direction === 'rtl' ? 'right' : 'left';
+      const origin = box(identity)[start];
+      const actions = inRow('button, a.btn, input[type="button"], input[type="submit"], [role="button"]');
+      return actions.map((action) => ({
+        row: prefix(identity).slice(0, 24),
+        gap: px(Math.abs(box(action)[start] - origin)),
+        action: (prefix(action) || action.getAttribute('aria-label') ||
+          (action.matches('input[type="button"], input[type="submit"]') ? action.value : '')).slice(0, 24),
+      }));
     })
     .filter((r) => r.gap > actionGapLimit)
     .sort((a, b) => b.gap - a.gap);
@@ -416,15 +447,14 @@ function measureDensity(options = {}) {
   // --- slack hoarding: a child taking most of a container it does not need ---
   // Reported as a candidate list, not a verdict: the script cannot know a
   // column's maximum content. It points; a human checks the content maximum.
-  const hoarders = [...content.querySelectorAll('table')].flatMap((table) => {
+  const hoarders = inContent('table').flatMap((table) => {
     const cells = [...table.querySelectorAll('thead th, thead td')].filter(
-      (c) => box(c).width > 0,
+      (c) => c.closest('table') === table && c.colSpan === 1 && visible(c),
     );
-    const total = cells.reduce((sum, c) => sum + box(c).width, 0);
-    if (!total) return [];
+    const total = box(table).width;
     return cells
       .map((c) => ({
-        column: (c.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24),
+        column: prefix(c).slice(0, 24),
         width: px(box(c).width),
         pctOfTable: Math.round((box(c).width / total) * 100),
       }))
@@ -435,12 +465,16 @@ function measureDensity(options = {}) {
   const proseShareOfFirstViewport = (() => {
     const vh = window.innerHeight;
     if (!vh) return '0%';
-    const covered = runningProse.reduce((sum, p) => {
-      const r = box(p.el);
-      const top = Math.max(r.top, 0);
-      const bottom = Math.min(r.bottom, vh);
-      return sum + Math.max(bottom - top, 0);
-    }, 0);
+    const bands = runningProse.map((p) => box(p.el))
+      .filter((r) => r.right > 0 && r.left < viewport && r.bottom > 0 && r.top < vh)
+      .sort((a, b) => a.top - b.top);
+    let covered = 0;
+    let bottom = 0;
+    for (const r of bands) {
+      const end = Math.min(r.bottom, vh);
+      covered += Math.max(end - Math.max(r.top, bottom), 0);
+      bottom = Math.max(bottom, end);
+    }
     return `${Math.round((covered / vh) * 100)}%`;
   })();
 
@@ -448,33 +482,49 @@ function measureDensity(options = {}) {
   // Three numbers a shell review quotes: prose wedged between two controls,
   // tab strips that wrap to a second row, and destinations a rail and a top bar
   // both hold (the competing-primaries defect).
-  const isControl = (el) =>
-    !!el && el.matches('button, input, select, textarea, fieldset, [role="button"], [role="group"], [role="tablist"], form');
-  const proseBetweenControls = [...content.querySelectorAll('p')]
-    .filter((p) => visible(p) && words(p) >= proseWordFloor && isControl(p.previousElementSibling) && isControl(p.nextElementSibling))
-    .map((p) => ({ words: words(p), text: prefix(p) }));
-  const tabStrips = [...document.querySelectorAll('[role="tablist"]')].map((t) => {
+  const adjacentControl = (p, direction) => {
+    let el = p[direction];
+    while (el && !visible(el)) el = el[direction];
+    return el?.matches('button, input, select, textarea, fieldset, [role="button"], [role="group"], [role="tablist"], form');
+  };
+  const proseBetweenControls = proseCounts
+    .filter((p) => p.el.matches('p') && p.words >= proseWordFloor &&
+      adjacentControl(p.el, 'previousElementSibling') && adjacentControl(p.el, 'nextElementSibling'))
+    .map(({ words, text }) => ({ words, text }));
+  const tabStrips = [...document.querySelectorAll('[role="tablist"]')].filter(visible).map((t) => {
     const tabs = [...t.querySelectorAll('[role="tab"]')].filter(visible);
-    const rows = new Set(tabs.map((x) => Math.round(box(x).top)));
-    return { tabs: tabs.length, rows: rows.size, label: describe(t) };
+    let rows = 0;
+    let bottom = -Infinity;
+    for (const r of tabs.map(box).sort((a, b) => a.top - b.top)) {
+      if (r.top >= bottom) {
+        rows += 1;
+        bottom = r.bottom;
+      } else {
+        bottom = Math.min(bottom, r.bottom);
+      }
+    }
+    return { tabs: tabs.length, rows, label: describe(t) };
   });
-  const hrefs = (el) => new Set([...el.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).filter((h) => h && h !== '#'));
-  const topBarNav = document.querySelector('header nav, [data-region="topbar"] nav, [role="banner"] nav');
-  const railNav = document.querySelector('aside nav, [data-region="rail"] nav, nav[aria-label*="primary" i], nav[aria-label*="main" i]');
-  const duplicateDestinations =
-    topBarNav && railNav && topBarNav !== railNav
-      ? [...hrefs(topBarNav)].filter((h) => hrefs(railNav).has(h))
-      : [];
+  const navs = [...document.querySelectorAll('nav, [role="navigation"]')].filter(visible);
+  const rail = 'aside, [data-region="rail"]';
+  const topBarNav = navs.filter((n) => !n.closest(rail) && n.closest('header, [data-region="topbar"], [role="banner"]'));
+  const railNav = navs.filter((n) => !topBarNav.includes(n) &&
+    (n.closest(rail) || n.matches('[aria-label*="primary" i], [aria-label*="main" i]')));
+  const hrefs = (regions) => new Set(regions.flatMap((n) =>
+    [...n.querySelectorAll('a[href]')].filter(visible).map((a) => a.getAttribute('href')),
+  ).filter((h) => h && h !== '#'));
+  const railLinks = hrefs(railNav);
+  const duplicateDestinations = [...hrefs(topBarNav)].filter((h) => railLinks.has(h));
 
   // --- grading --------------------------------------------------------------
   const findings = [];
-  if (utilisation < utilisationFloor) {
+  if (!readingMeasure && !hasSidebar && utilisation < utilisationFloor) {
     findings.push({
       severity: 'HIGH',
       what: `Viewport utilisation ${utilisation}% — ${viewport - contentWidth}px of ${viewport}px unused`,
       note: 'Correct only with a second column, a sidebar, or prose at a reading measure. For tabular or dashboard content the cap itself is the defect. Centring is not a fix.',
     });
-  } else if (utilisation < utilisationMedium) {
+  } else if (!readingMeasure && !hasSidebar && utilisation < utilisationMedium) {
     findings.push({
       severity: 'MEDIUM',
       what: `Viewport utilisation ${utilisation}% — ${viewport - contentWidth}px of ${viewport}px unused`,
@@ -488,7 +538,7 @@ function measureDensity(options = {}) {
       note: 'Reference and administrative content should be folded below the primary read.',
     });
   }
-  for (const s of sections.filter((x) => x.pctOfPage > 40).slice(0, 3)) {
+  for (const s of sections.filter((x) => x.pctOfPage > 40 && !x.el.contains(primary)).slice(0, 3)) {
     findings.push({
       severity: 'HIGH',
       what: `Section "${s.label}" is ${s.pctOfPage}% of the page (${s.height}px)`,
@@ -513,7 +563,7 @@ function measureDensity(options = {}) {
   if (heroParagraphs.length) {
     findings.push({
       severity: 'HIGH',
-      what: `W11 paragraph inside the hero: ${heroParagraphs.length} (worst ${heroParagraphs[0].words} words)`,
+      what: `W11 paragraph inside the hero: ${heroParagraphs.length} (worst ${longest(heroParagraphs)} words)`,
       note: 'A hero carries a headline, a subtext of about 20 words, one action and its focal visual. A paragraph in the hero is the blob at the top of the page.',
     });
   }
@@ -521,9 +571,7 @@ function measureDensity(options = {}) {
   if (orphans.length >= 2 || orphans.some((o) => o.words > orphanWordLimit)) {
     findings.push({
       severity: 'MEDIUM',
-      what: `W12 orphan paragraph(s): ${orphans.length}, worst ${Math.max(
-        ...orphans.map((o) => o.words),
-      )} words`,
+      what: `W12 orphan paragraph(s): ${orphans.length}, worst ${longest(orphans)} words`,
       note: 'Every paragraph gets a home: a headed section, a container of its own kind, a measure of 45 to 75ch. Prose that explains a component becomes its caption, helper or empty state.',
     });
   }
@@ -569,7 +617,7 @@ function measureDensity(options = {}) {
   if (proseBetweenControls.length) {
     findings.push({
       severity: 'HIGH',
-      what: `${proseBetweenControls.length} paragraph(s) wedged between two controls (worst ${proseBetweenControls[0].words} words)`,
+      what: `${proseBetweenControls.length} paragraph(s) wedged between two controls (worst ${longest(proseBetweenControls)} words)`,
       note: 'No prose between controls: a section intro sits above the group, the guide below the tool, or behind a labelled disclosure (usability/05 section 11).',
     });
   }
@@ -604,7 +652,7 @@ function measureDensity(options = {}) {
     pageHeight,
     screens,
     disclosures: `${disclosuresOpen} open / ${disclosures} total`,
-    tallestSections: sections.slice(0, 5),
+    tallestSections: sections.slice(0, 5).map(({ el, ...section }) => section),
     longParagraphs: prose.slice(0, 8),
     longestParagraph,
     totalVisibleWords,
@@ -628,15 +676,15 @@ function measureDensity(options = {}) {
       proseBetweenControls: proseBetweenControls.slice(0, 6),
       tabStrips,
       duplicateDestinations,
-      topBarNav: !!topBarNav,
-      railNav: !!railNav,
+      topBarNav: topBarNav.length > 0,
+      railNav: railNav.length > 0,
     },
     actionGaps: actionGaps.slice(0, 8),
     slackHoarders: hoarders,
     findings,
     verdict: findings.some((f) => f.severity === 'HIGH')
       ? 'HIGH findings present'
-      : findings.length
+      : findings.some((f) => f.severity === 'MEDIUM')
         ? 'MEDIUM findings present'
         : 'no density findings at this viewport',
   };

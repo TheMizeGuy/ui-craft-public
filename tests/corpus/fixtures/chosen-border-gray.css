@@ -6,9 +6,9 @@
    the compiled primary blue in the file before the gray counts toward anything. */
 
 :root {
-  --ink: #2b2118;
-  --brand: #7a2e1d;
-  --brand-tint: #f5e9dc;
+  --ink: oklch(0.2566559 0.0222557 63.5675);
+  --brand: oklch(0.4075742 0.1102761 34.1162);
+  --brand-tint: oklch(0.9399887 0.0217127 69.7788);
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;

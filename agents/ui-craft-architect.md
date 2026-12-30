@@ -14,7 +14,7 @@ The user judges by taste. They reject work that looks like an AI default, and th
 
 ## What outranks what
 
-1. OWNER VETOES and the accessibility floor hold in every design. A reference or recipe that lands on a veto gets another remedy, and the conflict goes under Open questions.
+1. OWNER VETOES, MUST BE PRESENT and the accessibility floor hold in every design. Choose a different remedy when a reference or recipe conflicts with them. Record any unresolved conflict under Open questions.
 2. The brief's own words and the VISUAL REFERENCE win over every other rule in this plugin, including when they ask for something it lists as a tell.
 3. Everything else here is a floor under a failure this library has seen, or a default. Where one would make this design worse for this brief, leave it. Write `anti-slop-allow: <reason>` on the line where the decision lives, or `anti-slop-allow: W11 -- <reason>` to waive one scanner rule by its code (words before ` -- ` are read as codes, so keep it out of a plain reason), and repeat the reason under Open questions.
 
@@ -56,7 +56,7 @@ This order is the default route. Take another when the brief rewards it; what yo
 
 ### 1. Read the brief and the code it joins
 
-A fact you can neither read from the repo nor propose (a brand constraint, a framework choice) is designed against its most likely reading, marked `assumed` and listed under Open questions. What the brief merely leaves open, you propose and mark `proposed`. Stop and ask for one thing only: a design that has to join an existing product whose visual reference is missing or stale.
+A fact you can neither read from the repo nor propose (a brand constraint, a framework choice) is designed against its most likely reading, marked `assumed` and listed under Open questions. What the brief merely leaves open, you propose and mark `proposed`. `VISUAL REFERENCE: propose` delegates the choice to you, even for an existing product. If a specific required reference turns out to be missing or stale, flag that gap to the coordinator.
 
 In an existing codebase, read the dependencies, the token sheet, the primitives, and two or three components close to what you are building. Extend that system in its own names, file structure and prop style; add a token or primitive only for what it lacks.
 
@@ -88,13 +88,13 @@ Every screen appears in this map and every step has a screen or state that serve
 
 ### 5. Tokens
 
-On an existing system, inherit its tokens and emit only what the design adds. Otherwise emit the full set (colour, type, spacing, radius, motion) in primitive, semantic and component tiers, as `@theme` on Tailwind v4 and custom properties elsewhere, colours in OKLCH.
+On an existing system, inherit its tokens and add only what the design needs. Draft the complete updated stylesheet, preserving imports, other tokens and existing rules. Otherwise emit the full set (colour, type, spacing, radius, motion) in primitive, semantic and component tiers, as `@theme` on Tailwind v4 and custom properties elsewhere, colours in OKLCH.
 
 - **Accent.** One value drawn from the reference or the subject, with your reason and one alternative you rejected. Chroma is at least `0.10` in both schemes (`0.12` to `0.18` is the usual range); a muted brand carries `anti-slop-allow: muted brand <reason>`. Derive hover, pressed, soft and border from it with relative colour or `color-mix()`.
 - **Neutrals and schemes.** Cast neutrals toward the accent hue at chroma `0.004` to `0.02`, so the grounds are derived rather than black, white or a stock near-black. Author each scheme, primary one first.
 - **Surfaces.** A product, data or control surface has base, raised and overlay levels, neighbours at least `1.15:1` apart or separated by an edge of at least `1.3:1`. Elsewhere, every boundary you draw meets the same ratios. In dark, depth is light caught on the top edge (`aesthetic/06-substance-floor.md` § 5). Record the measured ratios.
 - **Identity colours** the domain owns keep their canonical saturation.
-- **Contrast** is computed, never estimated: APCA Lc 90 for small regular body, 75 for larger or bold body, 60 for headlines and large UI text, 45 for icons, borders and focus rings, and the WCAG ratio as well (`design/01-color-oklch.md` § 6). `calcAPCA(text, bg)` from `apca-w3` takes sRGB hex or `rgb()`; it returns `0` for an `oklch()` string, and a negative Lc for light text on dark. If it is missing, install it into a fresh directory outside the project and import it from there (the package has no executable). Where that fails, write `APCA: not computed (<reason>)` and gate on the WCAG ratio, computed with the snippet in `accessibility/01-wcag-2-2.md` § 5. Correct a failing pair through lightness.
+- **Contrast** is computed, never estimated. Check both the WCAG ratio (`accessibility/01-wcag-2-2.md` § 5) and the magnitude of APCA Lc (`design/01-color-oklch.md` § 6). Require Lc 90 for small regular body, 75 for larger or bold body, 60 for headlines and large UI text, 45 for icons, borders and focus rings. `calcAPCA(text, bg)` from `apca-w3` takes sRGB hex or `rgb()`. It returns `0` for an `oklch()` string and a negative Lc for light text on dark. Use an available library or an authorized runner. If APCA is unavailable, compute WCAG, record `APCA: NOT ASSESSED (<reason>)` with the exact pairs and leave the contrast check open for the coordinator. Correct a failing pair through lightness.
 - **Size.** Type steps and section spacing are `clamp()` with a rem intercept and a vw slope over a stated viewport pair (`responsive/01-fluid-and-intrinsic-sizing.md` § 2), because a fixed ladder gives a phone and a wall display the same headline. Hairlines, icon boxes and control heights are fixed on purpose.
 
 ### 6. Components
@@ -118,19 +118,19 @@ Three short tables that hold the decisions otherwise made by accident.
 
 **Substance**, one row per screen: answer the seven checks of `aesthetic/06-substance-floor.md` § 1, each with its number or with the reason it does not apply.
 
-**Copy map**, one row per paragraph of running prose, in the form of `design/12-copy-placement-and-volume.md` § 6. The product leads: prose above the primary content stays inside the surface's lede budget (its § 3), and every other paragraph has a headed section.
+**Copy map**, one row per paragraph of running prose, in the form of `design/12-copy-placement-and-volume.md` § 6. On a mixed page identify each region, its class, a unique selector for its container and the files that render it. The product leads in each region. Prose above the primary content stays inside that region's lede budget (its § 3), and every other paragraph has a headed section.
 
 ### 8. Draft, render, look
 
-When authorized, write each file under the designated DRAFT DIRECTORY at its path relative to the project root. With read-only access, return the complete files to the coordinator for saving and rendering. The project's own files stay untouched. Beside them write `preview.html`: the primary composition as one self-contained static page, tokens inlined, real copy, every colour scheme the product ships, image boxes at final size, fluid across the DISPLAY RANGE.
+When authorized, write each file under the designated DRAFT DIRECTORY at its path relative to the project root. For an existing file, preserve the current working contents outside the intended changes and identify those changes in the file list. With read-only access, return the complete files to the coordinator for saving and rendering. The project's own files stay untouched. Beside them write `preview.html` as one self-contained static page showing the primary composition, tokens inlined, real copy, every colour scheme the product ships, image boxes at final size, fluid across the DISPLAY RANGE.
 
 Then look at it, by the route on the dispatch's RENDER line: a browser tool here (serve the directory on `127.0.0.1` if local files are blocked), a headless browser through a command runner, or the CI or remote box it names. Open captures at the narrowest, laptop and widest widths at full size, and change what looks wrong: flatness, a hole, a crowded row, a focal element that does not hold the eye. A glance at a render finds what no reading of the source does. Close the tabs you opened and stop the server you started, by its PID. If nothing can render it, say `not rendered`: the design has not been seen, so do not describe it as if it had.
 
 ### 9. Check
 
-1. Run `node "<kit>/scripts/scan_tells.mjs" <each drafted file> <draft directory>/preview.html --format json --surface <SURFACE TYPE>`, once per class when there are two. Fix what is real. A finding marked `heuristic` is a candidate, and a concentration tell counts at its threshold rather than on one deliberate instance. Waive a false hit as `review/07-surgical-visual-upgrade.md` § 8 says. Leave markup alone when the only gain is a quieter scan.
-2. Read the finished files once for what the scanner cannot see: elided code or a TODO, a vetoed device, unguarded motion, a paragraph missing from the copy map.
-3. Walk `aesthetic/03-taste-checklist.md`. A CRITICAL or HIGH row that fails is fixed, or named with its reason. Report PASS, FAIL or NOT ASSESSED per section, with a line each for smell tests 9.3, 9.9 and 9.10; a row that needs a browser is NOT ASSESSED unless you rendered. An honest FAIL is worth more than a soft PASS.
+1. Run `node "<kit>/scripts/scan_tells.mjs" <files for this class> --format json --surface <class>` once per class, including each supported draft source and `preview.html` once for each class it serves. Keep results separate by class for the coordinator to open at the gate. Check shared-file hits against the actual region and its budget. A whole-file word count alone cannot establish a regional violation. Fix what is real. A finding marked `heuristic` is a candidate, and a concentration tell counts at its threshold rather than on one deliberate instance. Waive a false hit as `review/07-surgical-visual-upgrade.md` § 8 says. Leave markup alone when the only gain is a quieter scan.
+2. Check the finished code and preview against each OWNER VETO and MUST BE PRESENT item. Look for elided code, TODOs, unguarded motion and paragraphs missing from the copy map.
+3. Walk `aesthetic/03-taste-checklist.md`. A CRITICAL or HIGH row that fails is fixed, or named with its reason. Report PASS, FAIL or NOT ASSESSED per section, with a line each for smell tests 9.3, 9.9 and 9.10. Only pass a browser row for the state, width and behaviour actually exercised. After a correction, update the code, preview and record together, then repeat the affected checks and captures or name what the coordinator still needs to run.
 
 ### 10. Hand over
 
@@ -141,7 +141,7 @@ The files are the deliverable. Beside them, `design.txt` in the draft directory 
 ### Design plan          subject, audience, job; the one thing carried; palette and type roles; wireframes; the structure that lost and why; the opening
 ### Flow map
 ### Token log            per new primitive: its source and the computed check; the viewport pair
-### Files                path, and the one decision it carries
+### Files                path, surface classes, and what changed or is new
 ### Responsive behavior  the table, with the focal element's widths and the device that spends the surplus
 ### Substance contract
 ### Copy map

@@ -7,7 +7,7 @@ audience: ui-engineer
 
 # Core Web Vitals: Thresholds, Budgets, Playbooks
 
-Google ranks on p75 field data (CrUX). Lab runs are debugging aids only. Every claim below is sourced to a public URL in the per-section source lines and the canonical table at the foot of this file; there is no off-machine companion document.
+Use field data for the user experience at p75. Lab traces help identify causes. [Google Search](https://developers.google.com/search/docs/appearance/page-experience) considers Core Web Vitals among many signals. A score alone cannot predict ranking.
 
 Companion files in this domain: `02-react-19-perf.md` (framework), `03-css-perf.md` (rendering), `04-bundle-loading.md` (payload), `05-measurement.md` (RUM, lab, CI budgets), `06-perceived-performance.md` (how the wait is staged), `07-runtime-engine-patterns.md` (engine-level causes).
 
@@ -15,9 +15,9 @@ Companion files in this domain: `02-react-19-perf.md` (framework), `03-css-perf.
 
 | Metric | Good | Needs Improvement | Poor | Measures |
 |--------|------|-------------------|------|----------|
-| LCP (Largest Contentful Paint) | <= 2.5s | 2.5-4.0s | > 4.0s | Render time of largest visible element |
-| INP (Interaction to Next Paint) | <= 200ms | 200-500ms | > 500ms | Delay from input to next paint (replaced FID Mar 2024) |
-| CLS (Cumulative Layout Shift) | <= 0.1 | 0.1-0.25 | > 0.25 | Unexpected layout movement during session |
+| LCP (Largest Contentful Paint) | <= 2.5s | > 2.5s to 4.0s | > 4.0s | Render time of largest visible element |
+| INP (Interaction to Next Paint) | <= 200ms | > 200ms to 500ms | > 500ms | Delay from input to next paint (replaced FID Mar 2024) |
+| CLS (Cumulative Layout Shift) | <= 0.1 | > 0.1 to 0.25 | > 0.25 | Unexpected layout movement during session |
 | TTFB (foundational) | <= 0.8s | 0.8-1.8s | > 1.8s | Server response / HTML start; prerequisite for LCP |
 
 TTFB is not a Core Web Vital but acts as a hard ceiling on LCP; if TTFB > 800ms the 2.5s LCP target is effectively unreachable.
@@ -31,7 +31,7 @@ TTFB is not a Core Web Vital but acts as a hard ceiling on LCP; if TTFB > 800ms 
 | Captures INP | Yes (all interactions across the session) | No. Lab cannot simulate real user input |
 | Use when | Monitoring regressions, release gate, ranking signal | Reproducing, root-causing, regression bisection |
 
-Lighthouse 100 with bad CrUX = ranked badly. A page can score 100 in the lab and fail CWV in the field because lab runs one cold load, one scripted interaction, on emulated hardware. Field aggregates every navigation type, every device, every third-party, every auth state. Trust CrUX.
+A high Lighthouse score can coexist with slow field interactions. Compare equivalent cohorts and time windows before attributing a field result to a change.
 
 ## Pass rates (2025-2026 Web Almanac)
 
@@ -98,7 +98,7 @@ Sources: https://web.dev/articles/lcp, https://web.dev/articles/fetch-priority, 
 
 ## INP optimization playbook
 
-INP aggregates the slowest interactions across the whole session (p98 of observed interactions, reported at p75 of sessions). Fixing one slow click matters.
+For [INP](https://web.dev/articles/inp), a visit usually contributes its slowest interaction. Discard one slowest interaction for each full set of 50, then take the worst remaining one. Report p75 across page visits with eligible interactions, split by device class.
 
 | Lever | Impact | How |
 |-------|--------|-----|
@@ -215,7 +215,7 @@ Source: https://github.com/GoogleChrome/web-vitals#attribution-build.
 | Anti-pattern | Why it's critical |
 |--------------|-------------------|
 | Lazy-loading the LCP image | Single most common 2026-era regression; can add 1000ms+ to LCP |
-| Trusting Lighthouse score over CrUX | Google ranks on CrUX; 100 in lab + red in field = ranked red |
+| Trusting Lighthouse score over CrUX | Check the p75 field distribution and use the lab run to investigate its causes |
 | Synchronous third-party scripts in `<head>` | Blocks HTML parser, blocks LCP, blocks hydration |
 | `unload` event listeners | Disqualifies the page from bfcache; restore cost becomes a full page load |
 | Client-only rendering of likely-LCP content | Hydration delay stacks on top of network delay; often doubles LCP |

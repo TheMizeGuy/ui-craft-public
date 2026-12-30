@@ -32,22 +32,21 @@ bash ci/selftest.sh
 
 ## Which sha the artifact names
 
-**The artifact binds to the reviewed sha: the last commit that touched a UI-adjacent path, walked
-back from `HEAD_REF`. Not `HEAD`.**
+**The reviewed SHA is the latest commit reachable from `HEAD_REF` that touched a matched path.**
+The gate matches the complete `BASE_REF...HEAD_REF` diff, including deletions and both sides of
+renames. Moving a stylesheet out of UI scope still removes a reviewed file. The artifact directory
+is excluded so committing the review leaves the SHA stable.
 
-Committing the artifact is itself a commit, so an artifact naming `HEAD` could never name the commit
-it is committed into. The reviewed sha does not move when the artifact lands, because the artifact
-directory is excluded from UI-adjacent matching. Push a new UI commit and the reviewed sha advances,
-the artifact goes stale, and the gate fails until an artifact names the new one.
+Check out the PR head for `pull_request` jobs. When both branches edit the same UI file, Git can
+report GitHub's temporary merge commit as the last change to that file. The example below pins
+the checkout to the contributor's commit. The gate ignores `GITHUB_SHA`.
 
-The same binding handles `pull_request`-event checkouts. `GITHUB_SHA` is deliberately **not** read:
-on those events it names the ephemeral merge commit GitHub synthesizes for the check run, a sha no
-artifact can have been written against. Walking the diff with a pathspec steps through the merge to
-the real commit that touched the UI file.
-
-A merge or rebase that moves the reviewed sha without changing the pull request's own UI diff (same
-`git patch-id --stable`) needs a new artifact and, under the conditions in `improve-ui` Step 7, not
-a new review: the skill rewrites it for the new sha and names the source sha in `scope`.
+If a merge or rebase moves the reviewed commit, reuse the review only when the two UI diffs cover
+exactly the same paths, the resulting files are byte-for-byte identical with identical Git modes,
+and the same paths were deleted. Verify that the surrounding context is unchanged, including
+imports, layouts, tokens and global styles. A matching patch ID alone can miss whitespace changes.
+After the checks in `improve-ui` Step 7 pass, update the artifact for the new SHA and name the source
+SHA in `scope`. Review any changed or uncertain coverage before issuing a verdict.
 
 ## How the artifact gets produced
 
@@ -66,15 +65,20 @@ Only `improve-ui` writes the artifact. A solo reviewer can hand the packet to a 
 
 Write the verdicts, any CRITICAL or HIGH findings, and the open findings the change introduced or
 worsened (in `evidence.open_findings`, see **Verdict policy** below) into a JSON file matching
-`verdict-artifact-schema.json`, saved at:
+`verdict-artifact-schema.json`. Use the filename printed by the gate. With no `--pr` or `PR_NUMBER`,
+the default path is
 
 ```
-.claude/ui-craft-artifacts/<PR_NUMBER-or-reviewed-short-sha>.json
+.claude/ui-craft-artifacts/<reviewed-short-sha>.json
 ```
 
-(directory configurable via `ARTIFACT_DIR`; see below). The gate prints the exact reviewed sha and a
-filled-in template when it fails, so the fastest path is to run it once and copy what it says.
-Commit and push the artifact on the same branch:
+The short SHA uses `git rev-parse --short=7` so local `core.abbrev` settings do not change the
+filename. Longer prefixes of the same SHA also work. When a PR number is supplied, the gate looks
+for `<PR_NUMBER>.json` first, then the SHA filename. Use the SHA filename if a local hook has no PR
+number. Set `ARTIFACT_DIR` to change the directory.
+
+The gate reads the artifact from the checkout, so a local run can see an uncommitted verdict.
+Commit and push it on the same branch for CI to see it.
 
 ```bash
 mkdir -p .claude/ui-craft-artifacts
@@ -143,8 +147,9 @@ unaffected, not missing; one nobody judged is a gap to fix.
   dimension: a dimension that is YELLOW because its evidence was static needs no finding of its own.
 - `overall` is GREEN only when every present verdict is GREEN. GREEN over a YELLOW dimension fails.
 
-**`strict` (opt-in, `UI_CRAFT_GATE_POLICY=strict`).** Every present verdict and `overall` is GREEN,
-so one MEDIUM or LOW finding, which makes its dimension YELLOW, fails the merge.
+**`strict` (opt-in, `UI_CRAFT_GATE_POLICY=strict`).** Every present verdict and `overall` must be
+GREEN. A MEDIUM or LOW in `evidence.open_findings` fails even beside all-GREEN verdicts. TASTE
+alone can accompany GREEN.
 
 **Both policies** apply the self-contradiction check above and validate each `evidence.open_findings`
 entry against the schema's finding definition. No value of the variable passes an artifact the
@@ -217,11 +222,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0   # full history so BASE_REF...HEAD_REF resolves
 
       - name: Run ui-craft gate
         env:
-          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: bash ci/ui-craft-gate.sh
 ```
@@ -239,21 +245,21 @@ same table plus the live default pattern list.
 
 | Variable | Flag | Default | Purpose |
 |---|---|---|---|
-| `BASE_REF` | `--base` | `origin/main` | Ref to diff against. Falls back to `HEAD_REF^`, then all tracked files (`git ls-files`), when unresolvable: keeps the gate runnable on a shallow or fresh clone |
+| `BASE_REF` | `--base` | `origin/main` | Ref to diff against. If unavailable, the gate tries `HEAD_REF^`, then scans the committed tree at `HEAD_REF` |
 | `HEAD_REF` | `--head` | `HEAD` | Ref treated as the change under review. Verified with `git rev-parse --verify`; an unresolvable value is exit 2, never a pass |
-| `ARTIFACT_DIR` | `--artifact-dir` | `.claude/ui-craft-artifacts` | Where committed verdict artifacts live. Excluded from UI-adjacent matching so committing the artifact cannot move the reviewed sha |
+| `ARTIFACT_DIR` | `--artifact-dir` | `.claude/ui-craft-artifacts` | Dedicated artifact directory, absolute or relative to the repo root. The gate excludes this directory from UI matching |
 | `SCHEMA_FILE` | `--schema` | `verdict-artifact-schema.json` next to the script | The schema the artifact is validated against. Parsed at runtime, so editing it changes what the gate accepts |
-| `UI_PATHS_FILE` | `--ui-paths` | unset (built-in defaults) | Path to a file of glob patterns, one per line, `#` comments and blank lines ignored. Overrides the built-in pattern set entirely (not additive). A file yielding zero patterns is exit 2, not a silent pass |
+| `UI_PATHS_FILE` | `--ui-paths` | unset (built-in defaults) | File of glob patterns replacing all defaults, one per line. Blank lines and `#` comments are ignored. A pattern compilation error or an empty list gives exit 2 |
 | `PR_NUMBER` | `--pr` | unset | PR number; artifact lookup tries `$ARTIFACT_DIR/$PR_NUMBER.json` before the sha-named file, and (when the artifact carries a `pr` field) is checked against it |
-| `UI_CRAFT_GATE_POLICY` | none | unset (`blocking`) | The verdict policy (see **Verdict policy** above): `strict` requires every verdict GREEN; anything else applies `blocking` |
+| `UI_CRAFT_GATE_POLICY` | none | unset (`blocking`) | `strict` requires all GREEN with no open MEDIUM or LOW. Any other value applies `blocking` |
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | No UI-adjacent change, or a UI change plus a valid artifact that passes the verdict policy |
-| `1` | UI change with a missing, malformed, sha-mismatched, or self-contradicting artifact, or one the verdict policy fails (a RED verdict, a YELLOW with an empty `open_findings`, any non-GREEN under `strict`) |
-| `2` | Usage or configuration error: unknown flag, missing flag value, unresolvable `HEAD_REF`, missing or unparseable schema, a `UI_PATHS_FILE` with no usable patterns, or a failed `git` invocation |
+| `1` | UI change with a missing, malformed, SHA-mismatched or self-contradicting artifact, or one that fails the selected verdict policy |
+| `2` | Usage or configuration error such as a missing flag value, unresolvable `HEAD_REF`, unusable schema, empty or invalid pattern list, or failed `git` invocation |
 
 The `2` row keeps "no UI files changed" apart from "the diff command failed": no detection failure
 can produce a pass.
@@ -264,8 +270,10 @@ Used whenever `UI_PATHS_FILE` is unset:
 
 ```
 **/*.css      **/*.scss     **/*.less     **/*.styl
-**/*.tsx      **/*.jsx      **/*.ts       **/*.svelte
-**/*.vue      **/*.astro    **/*.html     **/*.mdx
+**/*.tsx      **/*.jsx      **/*.ts       **/*.js
+**/*.mts      **/*.cts      **/*.mjs      **/*.cjs
+**/*.svelte   **/*.vue      **/*.astro    **/*.html
+**/*.htm      **/*.mdx
 **/*.svg      **/tailwind.config.*        **/theme*
 **/theme*/**  static/**     public/**
 ```
@@ -274,10 +282,9 @@ Used whenever `UI_PATHS_FILE` is unset:
 root and `src/components/Button/Button.css`); a bare `*` never crosses a `/`, which is why
 `**/theme*` needs the companion `**/theme*/**` to reach files inside a `themes/` directory.
 
-`.html` and `.ts` are in the set deliberately: `.ts` carries CSS-in-TS, Lit templates, style objects
-and design tokens in most codebases. Over-matching costs one artifact write; under-matching costs the
-entire gate. Most adopters will want a `UI_PATHS_FILE` scoped to their component and asset
-directories.
+JavaScript and TypeScript modules can carry templates, style objects and design tokens. In a
+repository that also contains backend code, use `UI_PATHS_FILE` to narrow the patterns to the
+component and asset directories.
 
 ## Schema versioning policy
 
@@ -304,8 +311,7 @@ changes what the gate accepts, which is the point of shipping a schema.
 
 Two deliberate choices in that validator:
 
-- **`format: date-time` is an assertion, not an annotation.** Draft-07 treats `format` as advisory;
-  this gate treats an unparseable timestamp as a shape error, because a timestamp nobody can parse
-  is not evidence of when the review ran.
+- **`format: date-time` is enforced.** The timestamp must contain a real calendar date, valid
+  clock time and a UTC designator or valid numeric offset.
 - **An unimplemented keyword is a fatal error.** If the schema grows a constraint the validator does
   not implement, the gate exits 2 and names the keyword rather than silently ignoring it.

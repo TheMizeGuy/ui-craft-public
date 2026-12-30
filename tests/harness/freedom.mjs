@@ -31,12 +31,12 @@ const HATCH = /anti-slop-allow|stated reason|stated decision|brief's own words|t
 // Generation-side ceilings.
 const CEILINGS = {
   'agents/ui-craft-architect.md': { prohibitions: 3 },
-  'skills/design-ui/SKILL.md': { prohibitions: 3, criteria: 11 },
+  'skills/design-ui/SKILL.md': { prohibitions: 2, criteria: 11 },
 };
 
 // Review-side pool: one budget across the six files.
 const POOL = {
-  budget: 63,
+  budget: 62,
   files: [
     'agents/ui-anti-slop-auditor.md',
     'agents/ui-visual-reviewer.md',

@@ -30,8 +30,8 @@ On a diff, then write the one line that sizes the review: what could a user perc
 | Signal | Platform |
 |---|---|
 | `package.json` with react/vue/svelte/next | Web |
-| `*.swift` with `import SwiftUI` | iOS/Apple |
-| `build.gradle` or `*.kt` with `@Composable` | Android |
+| Swift or Objective-C with SwiftUI, UIKit or AppKit, or XIBs or storyboards | Apple |
+| Android Gradle project, Compose, Views or XML layouts | Android |
 | `*.html` / `*.css` only | Web (static) |
 | URL scope | Web (live), unless the page is a native app's web view |
 | Screenshot files only | Screenshot-only mode |
@@ -80,8 +80,8 @@ A dimension the change can affect that nobody examined is reported as not assess
 
 Each brief includes the absolute kit location, the role file and the following:
 
-- The absolute file paths, base URL or screenshot paths, and on a diff that the subject is what the change introduces or worsens
-- The platform and project context the dimension uses, with any type gate, lint, build or Lighthouse result for this sha
+- The pinned snapshot, project-relative path mapping and base revision, absolute file paths, URL or screenshot paths, and on a diff that the subject is what the change introduces or worsens
+- The platform and project context the dimension uses, with any type gate, lint, build or Lighthouse result for the exact reviewed files
 - The `USER'S WORDS`, `OWNER VETOES`, `FLOWS IN SCOPE`, `DOCTRINE CONSTRAINTS` and PRODUCT CONTEXT blocks, verbatim. The change is checked against the first two before any recommendation is
 - The evidence level, the paths of the captures, which frame shows the changed element (or that none does), and the metric fields of the measurement reports without their `findings` arrays (Step 6)
 - The dimensions this specialist carries. On the last two rows of § Staff by effect, add for one outside its specialty the path of that specialist's file in `agents/`. On the first two rows that section's dimension table, copied into the prompt, is the brief for the extra dimensions, and the reviewer opens another file only for a question the diff raises
@@ -93,19 +93,19 @@ A report that fails, or comes back empty or refused, is sent back once naming wh
 
 ## Step 6: Capture evidence once, then run the reviewers
 
-**Deterministic pre-pass, held until the merge.** For supported source files run `node "<kit>/scripts/scan_tells.mjs" <the UI files in scope> --format json --fail-on none --surface <the class from Step 2.5>` (one run per class when the scope mixes them) into `.claude/ui-craft/runs/<ISO timestamp>/evidence/scan_tells.json`. Keep it out of every specialist prompt: a reviewer handed a detector's list confirms the list. A screen with no class stated runs as `content` in this and in `measureDensity`, and the header says `surface: assumed content`.
+**Deterministic pre-pass, held until the merge.** Run `scripts/scan_tells.mjs` on the pinned source by `references/review/04-verdicts-and-verification.md` § Scanner merge. Save `evidence/scan_tells.json` for one class or `evidence/scan_tells-<class>.json` per class. Keep the results for Step 7. Use `content` in both tools when a class is unknown and state `surface: assumed content`.
 
 **Browser evidence has exactly one owner per run: you.** Specialists share a single browser, and one agent's resize silently invalidates another's geometry.
 
-1. Use renders that already exist for this commit, such as CI frames, opened at full size. Otherwise, with a browser and a URL, capture before dispatching: on a diff, the widths and states that show the changed element; on a whole surface, the default set in `references/review/03-viewport-matrix.md`, always with 1920, the width the density thresholds are calibrated at. One screenshot plus one geometry dump per width goes into the evidence folder. Pass the paths as read-only evidence and tell specialists not to drive the browser.
-2. When the change can move layout, density, colour or copy volume, evaluate `scripts/measure_density.js` and `scripts/measure_substance.js` at 1920 and at the widest width you opened, and call `measureDensity({ surface: '<class>' })` and `measureSubstance()` (usage in each header). Write both outputs beside the captures, pass their metric fields to the specialists, and hold the `findings` arrays and `verdict` lines for Step 7. Without the numbers, a substance finding is TASTE and a density finding is capped.
+1. Use renders that match the exact reviewed inputs, such as CI frames, opened at full size. Otherwise, with a browser and a URL, capture before dispatching: on a diff, the widths and states that show the changed element; on a whole surface, the default set in `references/review/03-viewport-matrix.md`, always with 1920, the width the density thresholds are calibrated at. One screenshot plus one geometry dump per width goes into the evidence folder. Pass the paths as read-only evidence and tell specialists not to drive the browser.
+2. When the change can move layout, density, colour or copy volume, evaluate `scripts/measure_density.js` and `scripts/measure_substance.js` at 1920 and at the widest width you opened, and call `measureDensity({ root, surface })` and `measureSubstance({ root })` for each region. Verify the selector matches exactly one container and use that region's class. On mixed pages measure the whole composition separately for viewport use and first paint. Save reports per screen, region, class, width, state and theme, pass their metric fields to the specialists, and hold the `findings` arrays and `verdict` lines for Step 7. Without the numbers, a substance finding is TASTE and a density finding is capped.
 3. Run the selected role files with the Step 5 briefs. Parallel readers share only saved evidence. Give a reviewer needing live interaction exclusive access afterwards.
 
 ## Step 7: Merge and present report
 
-You check the specialist findings yourself using `references/review/04-verdicts-and-verification.md`: scanner merge first, its four lines on the report's Merge notes line; then deduplication, evidence sufficiency, false-positive filters, cause, severity, blocker flags and the verdict derivation. Derive a separate token for each dimension, including unaffected ones. Keep the source of every catalogue attribution and check unsupported codes by § False-positive filters. Do not copy a specialist’s proposal. Read each recommended change as if you were applying it, and correct one that would break something. File a defect you can cite that no specialist filed. A session that wrote the change sends any finding it would drop, lower or call already there to an independent `ui-verifier`. Until then keep it open.
+You check the specialist findings yourself using `references/review/04-verdicts-and-verification.md`: merge scanner reports first and include the four merge notes. Add delta candidates by `references/review/08-shared-review-steps.md` § Delta semantics before checking deduplication, evidence sufficiency, false-positive filters, cause, severity, blocker flags and the verdict derivation. Derive a separate token for each dimension, including unaffected ones. Keep the source of every catalogue attribution and check unsupported codes by § False-positive filters. Do not copy a specialist’s proposal. Read each recommended change as if you were applying it, and correct one that would break something. File a defect you can cite that no specialist filed. A session that wrote the change sends any finding it would drop, lower or call already there to an independent `ui-verifier`. Until then keep it open.
 
-For a prior ledger apply `references/review/08-shared-review-steps.md` § Delta semantics.
+Report only verified changes as regressions or resolutions. Carry forward unchecked items.
 
 ```
 ## UI Quality Review
@@ -169,17 +169,17 @@ Where supported, offer a report page. Sharing it externally needs permission.
 
 ## Step 11: Apply if requested
 
-If the user picks findings ("all CRITICAL", "finding 3 and 7", "everything in <filename>"), apply them yourself with the available editing tools in the codebase's own files and patterns: blocked tasks and missing states before looks, and restyling leaves logic alone (`references/review/07-surgical-visual-upgrade.md` is the method only for lifting the look of a whole unthemed surface). When the review was of the session's own change, apply what that change introduced or worsened without asking, unless the user wanted only an audit. This is the only step that modifies the reviewed project.
+If the user picks findings ("all CRITICAL", "finding 3 and 7", "everything in <filename>"), apply them yourself with the available editing tools in the codebase's own files and patterns: blocked tasks and missing states before looks, and restyling leaves logic alone (`references/review/07-surgical-visual-upgrade.md` is the method only for lifting the look of a whole unthemed surface). An explicit selection, audit-only or read-only request takes precedence. Otherwise apply the defects the session's own change introduced or worsened. This is the only step that edits source.
 
-- Apply those findings and nothing adjacent. The report is not a sweep.
+- Pin the selected IDs and recheck the target files against the snapshot. Apply those fixes and correct regressions the edits cause. Record any other findings separately.
 - A visual device whose replacement the user has not seen is shown to them before it goes, or left open, unless the project's rules leave interface decisions to the session: then choose, and say what replaced it.
 - A device the `OWNER VETOES` block bans is not applied even when the report proposed it: use another from the same row of `references/aesthetic/06-substance-floor.md` § 6, or leave it open. The finished diff is read against `USER'S WORDS` too.
 - A fix that rests on an `[unverified: ...]` claim starts with the check that settles it.
 
 After applying:
 
-- Re-run `scan_tells.mjs` on the touched files and compare with `evidence/scan_tells.json`: findings the change added or grew are triaged by `references/review/07-surgical-visual-upgrade.md` § 8; older ones are not fixed unasked.
+- Repeat the per-class scans on the touched files. Compare each to its matching Step 6 result by cause and occurrence, including a new defect at an unchanged count. Triage changes by `references/review/07-surgical-visual-upgrade.md` § 8. Keep earlier unselected findings out of the batch.
 - Run the TypeScript 7 gate on a TypeScript project (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate) and the project's lint. An error the change introduced is fixed, or reported with that finding counted as not applied; older errors are reported as pre-existing.
 - When the batch fixed a CRITICAL or HIGH or restructured a surface, recapture the before set's widths and states into `<run dir>/evidence/after/` under the same file names when a browser is available, run an independent `ui-verifier` in FINISH MODE (`references/review/04-verdicts-and-verification.md` § Finish pass) and report its disposition word. Smaller batches get no re-review.
 
-After the fix and its required checks are complete, follow `references/review/08-shared-review-steps.md` § Save a verified learning for optional GoodMem recording.
+Reconcile the ledger against the actual post-fix results by Step 8. After the fix and its required checks are complete, follow `references/review/08-shared-review-steps.md` § Save a verified learning for optional GoodMem recording.

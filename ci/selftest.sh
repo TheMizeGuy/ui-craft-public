@@ -17,7 +17,8 @@
 # Exit 0 when every case matches its expected exit code, 1 otherwise.
 # ---------------------------------------------------------------------------
 
-set -uo pipefail
+set -euo pipefail
+unset BASE_REF HEAD_REF ARTIFACT_DIR UI_PATHS_FILE PR_NUMBER UI_CRAFT_GATE_POLICY GATE_POLICY MUST_SAY
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GATE="$SCRIPT_DIR/ui-craft-gate.sh"
@@ -38,7 +39,7 @@ FAIL=0
 run_case() {
   local name="$1" expect="$2"; shift 3
   local out status said=1
-  out="$("$@" 2>&1)"; status=$?
+  out="$("$@" 2>&1)" && status=0 || status=$?
   if [ -n "${MUST_SAY:-}" ]; then
     printf '%s' "$out" | grep -qF -- "$MUST_SAY" || said=0
   fi
@@ -63,13 +64,14 @@ git -C "$REPO" config user.email selftest@example.invalid
 git -C "$REPO" config user.name "ui-craft selftest"
 mkdir -p "$REPO/src"
 echo "# fixture" > "$REPO/README.md"
+printf '.old { display: block; }\n' > "$REPO/src/old.css"
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "base"
 BASE_SHA="$(git -C "$REPO" rev-parse HEAD)"
 
 git -C "$REPO" checkout -qb feature
 printf '.card { width: 1200px; }\n' > "$REPO/src/card.css"
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "ui: card"
-UI_SHA_SHORT="$(git -C "$REPO" rev-parse --short HEAD)"
+UI_SHA_SHORT="$(git -C "$REPO" rev-parse --short=7 HEAD)"
 
 # GATE_POLICY sets the gate's UI_CRAFT_GATE_POLICY for one case; empty (the
 # default blocking policy) otherwise, whatever the caller's shell exports.
@@ -137,13 +139,30 @@ echo "unrelated" >> "$REPO/README.md"
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "docs"
 run_case "later non-UI commit keeps it valid" 0 -- gate
 
-printf '.card { width: 100%%; }\n' > "$REPO/src/card.css"
+printf '.card {\n  width: 100%%;\n  margin: 0;\n  padding: 0;\n}\n' > "$REPO/src/card.css"
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "ui: card again"
 run_case "later UI commit invalidates it" 1 -- gate
-NEW_SHORT="$(git -C "$REPO" rev-parse --short HEAD)"
+NEW_SHORT="$(git -C "$REPO" rev-parse --short=7 HEAD)"
 write_artifact "$NEW_SHORT" "$NEW_SHORT" GREEN
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "ui-craft verdict: GREEN"
 run_case "fresh artifact revalidates" 0 -- gate
+run_case "PR lookup falls back to the SHA filename" 0 -- gate --pr 142
+
+git -C "$REPO" config core.abbrev 5
+MUST_SAY="Reviewed sha: $NEW_SHORT " run_case "core.abbrev cannot shorten below schema minimum" 0 -- gate
+git -C "$REPO" config core.abbrev 12
+MUST_SAY="Reviewed sha: $NEW_SHORT " run_case "longer core.abbrev keeps the same filename" 0 -- gate
+LONG_SHA="$(git -C "$REPO" rev-parse --short HEAD^)"
+mkdir -p "$SANDBOX/legacy"
+cp "$REPO/.claude/ui-craft-artifacts/$NEW_SHORT.json" "$SANDBOX/legacy/$LONG_SHA.json"
+run_case "longer SHA filenames still work" 0 -- gate --artifact-dir "$SANDBOX/legacy"
+git -C "$REPO" config --unset core.abbrev
+
+printf '**/*.css\n**/*.json\n' > "$SANDBOX/json-patterns.txt"
+MUST_SAY="Detected 1 UI-adjacent file" run_case "relative artifact directory is excluded" 0 -- \
+  gate --artifact-dir ./.claude/ui-craft-artifacts/ --ui-paths "$SANDBOX/json-patterns.txt"
+MUST_SAY="Detected 1 UI-adjacent file" run_case "absolute artifact directory is excluded" 0 -- \
+  gate --artifact-dir "$REPO/.claude/ui-craft-artifacts" --ui-paths "$SANDBOX/json-patterns.txt"
 
 # --- verdict policy --------------------------------------------------------
 # A YELLOW with nothing recorded behind it still fails under the default
@@ -204,6 +223,15 @@ GATE_POLICY=strict MUST_SAY="strict" run_case "strict passes all GREEN" 0 -- gat
 mutate "d['high_findings'] = [{'id': 'visual-high-beside-green', 'dimension': 'visual', 'severity': 'HIGH', 'confidence': 'Hard defect', 'file': 'a.css', 'title': 't'}]"
 GATE_POLICY=strict MUST_SAY="HIGH" run_case "strict fails a HIGH finding beside all-GREEN verdicts" 1 -- gate
 
+write_artifact "$NEW_SHORT" "$NEW_SHORT" GREEN
+for severity in MEDIUM LOW; do
+  mutate "d['evidence'] = {'open_findings': [dict($OPEN_MEDIUM, severity='$severity')]}"
+  run_case "blocking allows an open $severity beside GREEN" 0 -- gate
+  GATE_POLICY=strict MUST_SAY="[$severity]" run_case "strict fails an open $severity beside GREEN" 1 -- gate
+done
+mutate "d['evidence'] = {'open_findings': [dict($OPEN_LOW, severity='TASTE', confidence='Taste note')]}"
+GATE_POLICY=strict run_case "strict allows an open TASTE beside GREEN" 0 -- gate
+
 write_artifact "$NEW_SHORT" "$NEW_SHORT" YELLOW
 mutate "d['verdicts']['visual'] = 'YELLOW'"
 MUST_SAY="evidence.open_findings" run_case "YELLOW without open findings fails" 1 -- gate
@@ -248,11 +276,35 @@ PY
 schema_case "unknown top-level key rejected" 'd["totallyUnknownTopLevelKey"] = 1'
 schema_case "evidence must be an object" 'd["evidence"] = "a string"'
 schema_case "timestamp must be a date-time" 'd["timestamp"] = "not-a-date"'
+schema_case "invalid leap day rejected" 'd["timestamp"] = "2026-02-29T12:00:00Z"'
+schema_case "invalid clock time rejected" 'd["timestamp"] = "2026-02-28T24:30:00Z"'
+schema_case "invalid UTC offset rejected" 'd["timestamp"] = "2026-02-28T12:00:00+01:60"'
+write_artifact "$NEW_SHORT" "$NEW_SHORT" GREEN
+mutate 'd["timestamp"] = "2024-02-29T12:00:00.123-04:30"'
+run_case "leap day, fraction and UTC offset accepted" 0 -- gate
 schema_case "antiAiAesthetic may not be omitted" 'del d["verdicts"]["antiAiAesthetic"]'
 schema_case "finding id pattern enforced" 'd["high_findings"] = [{"id": "NOT A VALID ID!!", "dimension": "visual", "severity": "MEDIUM", "confidence": "Hard defect", "file": "a.css", "title": "t"}]'
 schema_case "finding file must be non-empty" 'd["high_findings"] = [{"id": "visual-x", "dimension": "visual", "severity": "MEDIUM", "confidence": "Hard defect", "file": "", "title": "t"}]'
 schema_case "line true is not an integer" 'd["high_findings"] = [{"id": "visual-x", "dimension": "visual", "severity": "MEDIUM", "confidence": "Hard defect", "file": "a.css", "title": "t", "line": True}]'
 schema_case "schemaVersion 2 rejected" 'd["schemaVersion"] = 2'
+
+python3 -B - "$SCHEMA" "$SANDBOX/refs.json" "$SANDBOX/bad-ref.json" <<'PY'
+import json, sys
+schema = json.load(open(sys.argv[1]))
+for key in ("schemaVersion", "verdicts"):
+    schema["definitions"][key] = schema["properties"][key]
+    schema["properties"][key] = {"$ref": "#/definitions/" + key}
+json.dump(schema, open(sys.argv[2], "w"))
+schema["properties"]["verdicts"]["$ref"] = "#/definitions/missing"
+json.dump(schema, open(sys.argv[3], "w"))
+PY
+write_artifact "$NEW_SHORT" "$NEW_SHORT" GREEN
+run_case "schemaVersion and verdicts by reference" 0 -- gate --schema "$SANDBOX/refs.json"
+MUST_SAY='unresolvable $ref' run_case "invalid verdict reference is a config error" 2 -- \
+  gate --schema "$SANDBOX/bad-ref.json"
+mutate 'd["verdicts"]["responsive"] = "RED"'
+MUST_SAY="RED verdict(s): responsive" run_case "referenced verdicts still enforce RED" 1 -- \
+  gate --schema "$SANDBOX/refs.json"
 
 # usability is the dimension v3 added; it must now validate. Since 0.6.7 a
 # HIGH finding fails whatever its dimension, so the usability finding rides
@@ -283,6 +335,10 @@ printf '# only a comment\n\n' > "$SANDBOX/empty-patterns.txt"
 run_case "comment-only UI_PATHS_FILE" 2 -- \
   bash -c "cd '$REPO' && BASE_REF='$BASE_SHA' SCHEMA_FILE='$SCHEMA' UI_PATHS_FILE='$SANDBOX/empty-patterns.txt' bash '$GATE'"
 
+printf '**/*.css\n[z-a]\n' > "$SANDBOX/bad-patterns.txt"
+MUST_SAY="invalid UI glob" run_case "invalid glob alongside a matching pattern" 2 -- \
+  gate --ui-paths "$SANDBOX/bad-patterns.txt"
+
 run_case "unknown CLI flag" 2 -- gate --definitely-not-a-flag
 run_case "--base with no value" 2 -- gate --base
 run_case "missing schema file" 2 -- \
@@ -304,6 +360,45 @@ printf '<div style="width:1280px">fixed</div>\n' > "$REPO/src/index.html"
 printf 'export const css = `.card{width:1200px}`;\n' > "$REPO/src/widget.ts"
 git -C "$REPO" add -A && git -C "$REPO" commit -qm "ui: html + ts"
 run_case "html/ts change is detected" 1 -- gate
+
+for ext in html htm js mjs cjs ts mts cts; do
+  printf 'export const css = ".a{color:red}"\n' > "$REPO/src/only.$ext"
+  git -C "$REPO" add "src/only.$ext"
+  git -C "$REPO" commit -qm "ui: one .$ext file"
+  MUST_SAY="src/only.$ext" run_case "a standalone .$ext change is detected" 1 -- gate --base HEAD^
+done
+
+git -C "$REPO" checkout -qb removals feature
+git -C "$REPO" rm -q src/old.css
+git -C "$REPO" commit -qm "ui: remove old stylesheet"
+MUST_SAY="src/old.css" run_case "deletion alone requires a verdict" 1 -- gate --base HEAD^
+MUST_SAY="MISSING ARTIFACT" run_case "a deletion invalidates a previous review" 1 -- gate
+MUST_SAY="src/old.css" run_case "initial head uses its tree, not the index" 1 -- \
+  gate --head "$BASE_SHA" --base refs/heads/missing
+
+git -C "$REPO" mv src/card.css src/card.txt
+git -C "$REPO" commit -qm "move card out of scope"
+MUST_SAY="src/card.css" run_case "a move out of UI scope is detected" 1 -- gate --base HEAD^
+git -C "$REPO" mv src/card.txt src/card.css
+git -C "$REPO" commit -qm "move card into scope"
+MUST_SAY="src/card.css" run_case "a move into UI scope is detected" 1 -- gate --base HEAD^
+git -C "$REPO" mv src/card.css src/panel.css
+git -C "$REPO" commit -qm "move card within scope"
+MUST_SAY="Detected 2 UI-adjacent file" run_case "a UI rename reports both paths" 1 -- gate --base HEAD^
+
+git -C "$REPO" checkout -qb pr-head feature
+printf '.card {\n  width: 90%%;\n  margin: 0;\n  padding: 0;\n}\n' > "$REPO/src/card.css"
+git -C "$REPO" commit -qam "PR changes the card width"
+PR_SHORT="$(git -C "$REPO" rev-parse --short=7 HEAD)"
+write_artifact "$PR_SHORT" "$PR_SHORT" GREEN
+git -C "$REPO" add .claude/ui-craft-artifacts/
+git -C "$REPO" commit -qm "PR verdict"
+git -C "$REPO" checkout -qb integration feature
+printf '.card footer { display: block; }\n' >> "$REPO/src/card.css"
+git -C "$REPO" commit -qam "base edits the same stylesheet"
+git -C "$REPO" merge -qm "temporary merge" pr-head
+MUST_SAY="Reviewed sha: $PR_SHORT " run_case "explicit PR head avoids the temporary merge" 0 -- \
+  gate --base HEAD^ --head pr-head
 
 echo "============================================================"
 echo "  $PASS passed, $FAIL failed"

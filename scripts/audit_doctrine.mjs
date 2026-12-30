@@ -37,22 +37,35 @@
  * Usage:
  *   node scripts/audit_doctrine.mjs <repo-root> [--format text|json] [--max 200]
  *
- * Exit 0 always (it reports; the reviewer decides). Exit 2 on a usage error.
+ * Exit 0 after a complete audit, 2 for invalid arguments or a read error.
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, extname, basename } from 'node:path';
 
-const argv = process.argv.slice(2);
-if (!argv[0] || argv[0].startsWith('--')) {
-  process.stderr.write('Usage: node scripts/audit_doctrine.mjs <repo-root> [--format text|json] [--max N]\n');
+function usage(message) {
+  process.stderr.write(`${message}\nUsage: node scripts/audit_doctrine.mjs <repo-root> [--format text|json] [--max N]\n`);
   process.exit(2);
 }
-const root = argv[0];
-const format = argv.includes('--format') ? argv[argv.indexOf('--format') + 1] : 'text';
-const max = argv.includes('--max') ? Number(argv[argv.indexOf('--max') + 1]) : 200;
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', 'Pods', 'DerivedData', 'vendor', 'target', 'out', 'CHANGELOG.md']);
+const [root, ...args] = process.argv.slice(2);
+if (!root || root.startsWith('-')) usage('Expected a repository directory.');
+let format = 'text';
+let max = 200;
+for (let i = 0; i < args.length; i += 2) {
+  const value = args[i + 1];
+  if (args[i] === '--format') {
+    if (value !== 'text' && value !== 'json') usage('--format must be text or json');
+    format = value;
+  } else if (args[i] === '--max') {
+    max = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(max) || max < 1) usage('--max must be a positive integer');
+  } else {
+    usage(`Unexpected argument: ${args[i]}`);
+  }
+}
+
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', 'Pods', 'DerivedData', 'vendor', 'target', 'out']);
 // Every dot-directory is skipped too (.git, .next, .claude, .audit-artefacts, .serena): archives and tooling, never the repo's live rules.
 const DOC_EXT = new Set(['.md', '.mdx', '.txt']);
 const CODE_EXT = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.py', '.rb', '.go', '.swift', '.kt']);
@@ -60,15 +73,19 @@ const RULE_FILES = /^(\.stylelintrc.*|stylelint\.config\..*|\.eslintrc.*|eslint\
 const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(__tests__\/)|(\/tests?\/)|(_test\.(py|go|rb)$)/;
 
 const findings = [];
+let truncated = false;
 const slugSeen = new Map();
 function slug(text) {
-  const s = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 48);
+  const s = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48).replace(/^-|-$/g, '');
   const n = (slugSeen.get(s) || 0) + 1;
   slugSeen.set(s, n);
   return n === 1 ? s : `${s}-${n}`;
 }
 function add(kind, file, line, title, evidence, why) {
-  if (findings.length >= max) return;
+  if (findings.length >= max) {
+    truncated = true;
+    return;
+  }
   findings.push({
     id: `visual-doctrine-${slug(title)}`,
     dimension: 'visual',
@@ -111,13 +128,24 @@ const LINT_RULE = /(declaration-property-value-disallowed-list|property-disallow
 const LINT_PROP = /(box-shadow|border-radius|border|background|gradient|shadow|radius)/i;
 
 // --- walk ---------------------------------------------------------------------
+function readError(error) {
+  process.stderr.write(`Incomplete doctrine audit: ${error.message}\n`);
+  process.exitCode = 2;
+}
+
 function* walk(dir, depth = 0) {
   if (depth > 12) return;
-  let entries = [];
-  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if (depth === 0) usage(error.message);
+    readError(error);
+    return;
+  }
   for (const e of entries) {
     if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) yield* walk(join(dir, e.name), depth + 1); continue; }
-    if (!e.isFile()) continue;
+    if (!e.isFile() || e.name === 'CHANGELOG.md') continue;
     yield join(dir, e.name);
   }
 }
@@ -131,11 +159,14 @@ for (const abs of walk(root)) {
   const isRule = RULE_FILES.test(name) || name === '.stylelintrc' || name === 'stylelint.config.js';
   const isCode = CODE_EXT.has(ext);
   if (!isDoc && !isRule && !isCode) continue;
-  let size = 0;
-  try { size = statSync(abs).size; } catch { continue; }
-  if (size > 2_000_000) continue;
-  let text = '';
-  try { text = readFileSync(abs, 'utf8'); } catch { continue; }
+  let text;
+  try {
+    if (statSync(abs).size > 2_000_000) continue;
+    text = readFileSync(abs, 'utf8');
+  } catch (error) {
+    readError(error);
+    continue;
+  }
   filesScanned += 1;
   const lines = text.split('\n');
   const isTest = TEST_FILE.test(rel) || /\.(test|spec)\./.test(name);
@@ -186,7 +217,7 @@ const summary = {
   filesScanned,
   findings: findings.length,
   byKind: findings.reduce((acc, f) => { acc[f.kind] = (acc[f.kind] || 0) + 1; return acc; }, {}),
-  truncated: findings.length >= max,
+  truncated,
 };
 if (format === 'json') {
   process.stdout.write(JSON.stringify({ summary, findings }, null, 2) + '\n');
@@ -196,5 +227,5 @@ if (format === 'json') {
   for (const f of findings) {
     process.stdout.write(`\n[${f.severity}] ${f.title}\n  ${f.file}:${f.line}\n  evidence: ${f.evidence}\n  why: ${f.why}\n`);
   }
-  if (!findings.length) process.stdout.write('no doctrine constraints found: nothing in the repo\'s own rules enforces flatness or text volume\n');
+  if (!findings.length && filesScanned && !process.exitCode) process.stdout.write('No doctrine constraints found in the scanned files.\n');
 }

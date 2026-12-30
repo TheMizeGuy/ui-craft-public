@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>UI Craft browser checks</title>
+<style>
+  body { max-width: 72ch; margin: 3rem auto; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; }
+  iframe { position: fixed; right: 100%; border: 0; }
+  [data-pass=false] { color: #a11919; font-weight: 600; }
+</style>
+<h1>UI Craft browser checks</h1>
+<p id="summary" role="status">Running…</p>
+<ol id="checks"></ol>
+<iframe title="Test surface" width="1920" height="1000" tabindex="-1"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const summary = document.getElementById('summary');
+const checks = document.getElementById('checks');
+let errors = 0;
+function check(label, ok, actual) {
+  const row = document.createElement('li');
+  row.dataset.pass = String(Boolean(ok));
+  row.textContent = ok ? label : `${label} — got ${JSON.stringify(actual)}`;
+  if (!ok) errors++;
+  checks.appendChild(row);
+}
+const words = n => Array(n).fill('orchard').join(' ');
+const main = html => `<main>${html}</main>`;
+const table = '<table><tr><td>River index</td></tr></table>';
+const d = frame.contentDocument;
+const w = frame.contentWindow;
+const render = (html, css = '') => {
+  d.body.innerHTML = `<style>body { margin:0; color:black; background:white } ${css}</style>${html}`;
+};
+const density = (html, options) => {
+  render(html);
+  return w.measureDensity(options);
+};
+const substance = (html, options, css) => {
+  render(html, css);
+  return w.measureSubstance(options);
+};
+try {
+  for (const name of ['density', 'substance', 'accessibility']) {
+    const script = d.createElement('script');
+    script.src = new URL(`../../scripts/measure_${name}.js`, location.href);
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`Unable to load ${name}`));
+      d.head.appendChild(script);
+    });
+  }
+
+  const lede = `<p>${words(26)}</p>`;
+  const hidden = density(main(`<button style="visibility:hidden">Open</button>${lede}${table}`));
+  check('A hidden action cannot end the introduction', hidden.wordsBeforePrimary === 26, hidden.wordsBeforePrimary);
+  const fixed = density(main(`<button style="position:fixed">Open</button>${lede}${table}`));
+  check('A visible fixed action can be primary', fixed.wordsBeforePrimary === 0, fixed.wordsBeforePrimary);
+  const ad = density(main(`<div><iframe title="Advertisement"></iframe><a href="/report">Report Ad</a></div>${lede}${table}`));
+  check('An ad reporting link is outside the task', ad.wordsBeforePrimary === 26, ad.wordsBeforePrimary);
+  const short = density(main(`<p>${words(12)}<span hidden> ${words(40)}</span></p>${table}`));
+  check('Hidden words stay out of the copy budget', short.wordsBeforePrimary === 12, short.wordsBeforePrimary);
+  const collapsed = density(main('<h1>Title</h1><div class="ad" style="display:none"></div><button>Go</button>'));
+  check('Collapsed slots cause no reflow warning', !collapsed.slotReflowRisk.length, collapsed.slotReflowRisk);
+  const reserved = density(main('<h1>Title</h1><div class="ad" style="display:none;min-height:150px"></div><button>Go</button>'));
+  check('Hidden slots occupy no space above the task', !reserved.slotsAbovePrimary.length, reserved.slotsAbovePrimary);
+  const link = '<a href="/inbox">Inbox</a>';
+  const nav = density(`<header><nav aria-label="Main">${link}</nav></header><aside><nav>${link}</nav></aside>${main(table)}`);
+  check('Two visible menus can duplicate a destination', nav.shell.duplicateDestinations.includes('/inbox'), nav.shell);
+  const invisible = density(`<header><nav>${link}</nav></header><aside hidden><nav>${link}</nav></aside>${main(table)}`);
+  check('A hidden menu cannot duplicate a destination', !invisible.shell.duplicateDestinations.length, invisible.shell);
+  for (const dir of ['ltr', 'rtl']) {
+    const row = density(main(`<table dir="${dir}"><tr><td style="width:1100px">Draft<button>Open</button></td><td><button>Archive</button></td></tr></table>`));
+    check(`The far action in a ${dir} row is measured`, row.actionGaps.some(a => a.action === 'Archive'), row.actionGaps);
+    check(`The adjacent action in a ${dir} row stays close`, !row.actionGaps.some(a => a.action === 'Open'), row.actionGaps);
+  }
+  const prose = density(main(`<div style="display:flex">${`<p style="margin:0;height:60vh">${words(14)}</p>`.repeat(2)}</div>`));
+  check('Parallel columns share the same vertical span', prose.proseShareOfFirstViewport === '60%', prose.proseShareOfFirstViewport);
+  const narrow = density(main('<table style="margin:auto;width:960px"><tr><td>Data</td></tr></table>'));
+  check('Full-width wrappers do not mask a half-width table', narrow.utilisation === '50%', narrow.utilisation);
+  const article = density(`<main style="width:65ch"><p>${words(45)}</p></main>`, {surface:'article'});
+  check('Reading measure is exempt from the wide-data floor', !article.findings.some(f=>/utilisation/i.test(f.what)), article.findings);
+  const candidates = density(main('<table style="width:100%"><tr><th>A</th><th>B</th></tr></table>'));
+  check('Candidate columns alone do not yield a MEDIUM verdict', !/MEDIUM/.test(candidates.verdict), candidates.verdict);
+
+  const sections = main('<section>Visible copy<img hidden></section>'.repeat(3));
+  const a = density(sections);
+  const b = substance(sections);
+  check('Density counts runs with hidden media', a.sectionRows.longestTextOnlyRun === 3, a.sectionRows);
+  check('Substance counts the same run with no imagery', b.longestTextOnlyRun === 3 && b.imagesPerSection === 0, b.sections);
+  for (const style of ['opacity:0','position:fixed;left:110vw;top:0']) {
+    const s = substance(main(`Copy<div style="${style}"><button style="background:red">Buy</button><h1 style="font-size:48px;color:red">Title</h1></div>`));
+    check(`Invisible first-paint content is excluded (${style})`, s.accent === null && !s.firstViewportVisual, [s.accent, s.firstViewportVisual]);
+  }
+  const alternate = substance('<main hidden></main><main><button style="background:red">Buy</button><a style="color:red">Help</a><h1 style="font-size:48px">Orders</h1></main>');
+  check('An inactive main does not hide the active page', alternate.accent && alternate.firstViewportVisual && !alternate.shellAccent.roles.length, [alternate.accent, alternate.firstViewportVisual, alternate.shellAccent]);
+  const panel = shadow => substance(main(`<section style="height:80px;border:1px solid rgb(255 255 255 / .08);box-shadow:${shadow}">Orders</section>`), {}, 'body{background:black;color:white}');
+  for (const shadow of ['0 0 0 4px transparent', '0 0 0 0 white']) {
+    const edge = panel(shadow);
+    check(`An invisible shadow leaves a weak edge measurable (${shadow})`, edge.hairlineTraps.length && !edge.boundaryNeedsPixels.length, [edge.hairlineTraps, edge.boundaryNeedsPixels]);
+  }
+  const mixed = panel('0 0 0 0 transparent,0 0 0 2px rgb(255 255 255 / .8)');
+  check('One painted shadow needs pixel evidence', mixed.boundaryNeedsPixels.length === 1, mixed.boundaryNeedsPixels);
+  const area = substance(main('<div style="background:red;width:100vw;height:200vh"></div>'));
+  check('Accent area is clipped to the viewport', parseFloat(area.accentArea) === 100, area.accentArea);
+  const faint = substance(main('<button style="background:rgb(255 0 0 / .2);border:0;color:black">Save</button><a style="color:rgb(255 0 0 / .2)">Help</a>'));
+  check('A translucent accent is measured after compositing', !faint.accent, faint.accent);
+  const borders = substance(main('<section style="padding:20px;background:#080808;border:2px solid white"><article style="height:80px;background:#101010;border:2px solid white">Data</article></section>'), {}, 'body{background:black;color:white}');
+  check('Visible borders separate similarly tinted surfaces', borders.surfaceLevels >= 3, borders.surfaceLevels);
+  const tint = substance(main('<section style="height:80px;background:black;border:1px solid rgb(255 255 255 / .08)">Data</section>'));
+  check('High tint contrast prevents a hairline-only warning', !tint.hairlineTraps.length, tint.hairlineTraps);
+  const photo = '<figure><picture><img alt="Solid tile" width="80" height="80" src="data:image/gif;base64,R0lGODlhAQABAIAAAAD///8AACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="></picture></figure>';
+  const images = substance(main(`<section>${photo}</section><section>Two</section><section>Three</section>`), { sectionsPerImage: 3 });
+  check('One nested photo counts once', images.imagesPerSection === 0.33, images.imagesPerSection);
+  check('One image per three sections clears an exact one-third floor', !images.findings.some(f=>f.check==='S6'), images.findings);
+  const plain = substance(main(`<section>${photo.match(/<img[^>]*>/)[0]}</section><section>Two</section><section>Three</section>`), { sectionsPerImage: 3 });
+  check('A plain image clears the same unrounded floor', plain.imagesPerSection === 0.33 && !plain.findings.some(f=>f.check==='S6'), plain.imagesPerSection);
+  const group = substance(main('<div style="opacity:.1"><button style="background:red">Save</button><a style="color:red">Go</a></div>'));
+  check('A faint group cannot supply a saturated accent', !group.accent, group.accent);
+  const svg = substance(main('<section><svg role="img" width="80" height="80"><rect width="80" height="80"/></svg></section>'));
+  check('A large SVG with role img counts once', svg.imagesPerSection === 1, svg.imagesPerSection);
+  const heading = substance(main('<h1 style="font-size:48px">Field notes</h1>'));
+  check('A display heading can lead without inventing imagery', heading.firstViewportVisual && !heading.hierarchyChannels.includes('iconography-or-image'), heading.hierarchyChannels);
+  const hue = substance(main('<button style="background:oklch(.65 .15 359)">Buy</button><button style="background:oklch(.65 .15 1)">Sell</button>'));
+  check('Adjacent hues wrap at zero degrees', hue.hueCount === 1, hue.hueCount);
+
+  render(main('<button>Save</button>'));
+  const missing = await w.measureAccessibility();
+  check('A missing local engine gives unavailable', missing.status === 'unavailable' && !missing.violations, missing);
+} catch (error) {
+  check('Script completed', false, error.message);
+} finally {
+  summary.textContent = `${checks.children.length - errors} passed, ${errors} failed`;
+  summary.dataset.failed = String(errors);
+}
+</script>
+</html>

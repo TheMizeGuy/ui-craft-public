@@ -11,8 +11,7 @@
 // must read and the values it must produce, so the next unreadable form fails
 // here rather than in a review.
 //
-// The parser is extracted from the browser function without a DOM: everything
-// above `const content =` in measureSubstance is pure colour maths.
+// Extract the helpers before the first page query, independent of the root variable name.
 //
 // Usage: node tests/harness/measure-colour.selftest.mjs   exit 0 pass, 1 fail.
 
@@ -24,17 +23,20 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = readFileSync(join(REPO, 'scripts/measure_substance.js'), 'utf8');
 const start = src.indexOf('function measureSubstance');
 const open = src.indexOf('{', src.indexOf(')', start));
-const cut = src.indexOf('  const content =', start);
-if (start < 0 || cut < 0) {
+const cut = src.search(/^  const [^\n]*\bdocument\.querySelector/m);
+if (start < 0 || open < 0 || cut <= open) {
   process.stdout.write('measure-colour selftest: could not locate the parser block in measure_substance.js\n');
   process.exit(1);
 }
-const { parseColor } = new Function('options', src.slice(open + 1, cut) + '\n return { parseColor };')({});
+const { parseColor, over, ratio, atFloor, hueBucket, coveredArea } = new Function(
+  'options', src.slice(open + 1, cut) + '\n return { parseColor, over, ratio, atFloor, hueBucket, coveredArea };',
+)({});
 
 // [input, expected { r, g, b, a?, C?, h? } or null, tolerance in rgb units, note]
 const CASES = [
   ['rgb(214, 166, 46)', { r: 214, g: 166, b: 46, a: 1 }, 0, 'sRGB legacy form'],
   ['rgba(214, 166, 46, 0.5)', { r: 214, g: 166, b: 46, a: 0.5 }, 0, 'sRGB with alpha'],
+  ['rgb(100% 0% 0% / 20%)', { r: 255, g: 0, b: 0, a: 0.2 }, 0, 'sRGB percentages with alpha'],
   ['oklch(0.75 0.14 85)', { r: 214, g: 166, b: 46, a: 1, C: 0.14, h: 85 }, 1, 'oklch token (the gold accent)'],
   ['oklch(0.75 0.14 85 / 0.08)', { r: 214, g: 166, b: 46, a: 0.08 }, 1, 'oklch hairline alpha survives exactly'],
   ['oklab(0.75 0.0122 0.1395)', { r: 214, g: 166, b: 46, a: 1 }, 2, 'oklab form of the same gold'],
@@ -69,11 +71,36 @@ for (const [input, expected, tol, note] of CASES) {
   process.stdout.write(`${ok ? 'ok  ' : 'FAIL'} ${input.padEnd(40)} -> ${shown.padEnd(44)} ${note}\n`);
 }
 
-// Outside a browser there is no canvas, so an unknown notation must come back
-// null rather than throw; in a browser the canvas read-back resolves it.
-let threw = false;
-try { if (parseColor('hsl(0 100% 50%)') !== null) failed += 1; } catch { threw = true; failed += 1; }
-process.stdout.write(`${threw ? 'FAIL' : 'ok  '} ${'hsl(0 100% 50%) without a DOM'.padEnd(40)} -> ${threw ? 'threw' : 'null (canvas fallback needs a document)'}\n`);
+let checks = CASES.length;
+function check(label, ok) {
+  checks += 1;
+  if (!ok) failed += 1;
+  process.stdout.write(`${ok ? 'ok  ' : 'FAIL'} ${label}\n`);
+}
+let hsl;
+try { hsl = parseColor('hsl(0 100% 50%)'); } catch { hsl = 'threw'; }
+check('hsl(0 100% 50%) without a DOM returns null', hsl === null);
 
-process.stdout.write(`\nmeasure-colour selftest: ${CASES.length + 1} cases, ${failed} failed\n`);
+const white = parseColor('rgb(255 255 255)');
+const black = parseColor('rgb(0 0 0)');
+const paleRed = over(parseColor('rgb(255 0 0 / 20%)'), white);
+check('20% red on white falls below the chromatic threshold',
+  paleRed.r === 255 && paleRed.g === 204 && paleRed.b === 204 && paleRed.C < 0.08);
+const layers = over(parseColor('rgba(255, 255, 255, 0.5)'), parseColor('rgba(0, 0, 0, 0.5)'));
+const stacked = over(layers, white);
+check('translucent layers retain combined alpha until painted', layers.a === 0.75 && stacked.r === 191);
+check('equal surfaces have no contrast', ratio(stacked, parseColor('rgb(191 191 191)')) === 1);
+const nearBlackRatio = ratio(parseColor('rgb(8 8 8)'), black);
+check('contrast is unrounded before grading', ratio(white, black) === 21 &&
+  Math.abs(nearBlackRatio - (8 / 255 / 12.92 + 0.05) / 0.05) < 1e-9);
+check('reported values stay on the measured side of the threshold',
+  atFloor(1.1499, 1.15) < 1.15 && atFloor(0.0999, 0.10) < 0.10 && atFloor(1.23456, 1.15) === 1.235);
+check('the hue bucket wraps at zero', hueBucket(359) === 0 && hueBucket(1) === 0 && hueBucket(351) === 345);
+check('overlapping fills count once', coveredArea([
+  { left: 0, right: 10, top: 0, bottom: 10 },
+  { left: 5, right: 15, top: 5, bottom: 15 },
+  { left: 2, right: 8, top: 2, bottom: 9 },
+]) === 175);
+
+process.stdout.write(`\nmeasure-colour selftest: ${checks} cases, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

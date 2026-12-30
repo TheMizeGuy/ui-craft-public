@@ -8,7 +8,7 @@ Labeled UI fixtures for scoring ui-craft's tell detection. Ground truth is
   `labels.json`, never in the fixture markup, so a reviewer never sees the answer.
   **Not every fixture is HTML.** The corpus also holds five raw stylesheets
   (`bootstrap-unthemed.css`, `legacy-theme.css`, `chosen-border-gray.css`, `tokens-clean.css`,
-  `design-system/drift.css`), one TSX component (`media-control-glyph.tsx`) and one CSS-in-TS
+  `design-system/drift.css`), two Vue components (`packing.vue` and `packing-clean.vue`), one TSX component (`media-control-glyph.tsx`) and one CSS-in-TS
   module (`mono-readouts.ts`), because several catalogue rows target raw CSS and component source
   rather than markup. A run that globs `fixtures/*.html` silently scores every non-HTML
   fixture, and the pair in `design-system/`, as missed.
@@ -20,9 +20,11 @@ Labeled UI fixtures for scoring ui-craft's tell detection. Ground truth is
   that table gives its `tellRef` (a code section 18 does not list defaults to MEDIUM).
   The catalogue is the source of truth; a reported mismatch is fixed in the label.
 
+The dispatch form pair exercises multiline viewport settings (P4) and the focus indicator of a different control on the same page (U3). The packing pair checks rendered Vue copy (W1) and repeated tinted icon wrappers (V1). Its clean partner puts the placeholder only in the script and has two matching wrappers. Both new controls have zero tolerance.
+
 ## Provenance
 
-Fixtures whose `source` in `labels.json` starts with `copied` are **copied verbatim** from
+Fixtures marked `copied` or `adapted` in `labels.json` originate in
 [anti-slop's design corpus](https://github.com/TheMizeGuy/anti-slop/tree/master/anti-slop/scripts/test/corpus/design),
 same owner (TheMizeGuy), MIT licensed. They are most of the corpus. Five came with the first release:
 
@@ -92,10 +94,7 @@ on a review that clears every tell by removing things:
 | `framed-panels-clean.html` | the rescope control: ONE framed panel with its own elevation, ONE tuned uppercase label, ONE rarity-encoding icon frame, all below the repeated-signature thresholds (0 expected, tolerance 0) |
 | `mono-readouts.ts` | a CSS-in-TS talent sheet with the mono family on six human-readable readouts that already carry tabular-nums, plus two exempt raw-payload fields (T13); added 0.6.2 after a real-site re-run lost the tell to file sampling |
 
-Fourteen more were **ported from anti-slop's design corpus on 2026-09-22**, byte-for-byte
-with no edit of any kind: the labelled design fixtures ui-craft had never taken. Seven
-carry tells; seven are clean controls, six of them near-miss controls -- the first in this
-corpus that sit one deliberate step from a rule rather than simply being quiet pages.
+Fourteen more fixtures come from anti-slop's design corpus. Seven carry tells. Seven are clean controls, six of them one step from a specific rule. In the border control both `#dee2e6` declarations remain literal and the three palette tokens use their OKLCH equivalents. The contrast pair also uses OKLCH equivalents for its original sRGB colours.
 
 | Fixture | Targets (label tellRefs) | Translated from |
 |---|---|---|
@@ -141,8 +140,7 @@ four, and the two additions follow the same principle as the 2026-09-01 label sp
 truth enumerates what a fixture contains, and a correct finding that scores as a false
 positive only because no label exists yet is a gap in the labels, not in the run.
 
-In 0.7.0 the anti-slop 2.5.0 rule pairs arrived the same way, byte for byte, each positive
-with its clean partner one step from it, and the labels re-derived against section 18:
+The anti-slop 2.5.0 fixtures pair a positive with a clean partner. Their labels come from section 18. The page-ground and bounce pairs use RGB values and an off-white ground to keep colour notation and pure white out of the test. The Ledger pair has the same short introduction so it tests the wordmark decision in isolation.
 
 | Fixture | Targets (label tellRefs) | Clean partner |
 |---|---|---|

@@ -5,10 +5,10 @@ review's known tells ui-craft actually catches. It turns "the catalogue looks
 good" into two numbers: recall and precision against ground truth, both gated at
 `>= 0.8`.
 
-- Corpus: `../corpus/fixtures/*` (HTML, CSS, TS and TSX fixtures) + `../corpus/labels.json` (ground truth).
+- Corpus: `../corpus/fixtures/*` (HTML, CSS, TS, TSX and Vue fixtures) + `../corpus/labels.json` (ground truth).
 - Scorer: `score-review.mjs` (node >= 18, stdlib only, no installs).
 - Blind copy: `blind-copy.mjs` writes every fixture outside the repo with its comments
-  removed, so a dispatched auditor reads code, not the fixtures' own explanations
+  removed, including comments in inline event handlers, so a dispatched auditor reads code, not the fixtures' own explanations
   (`node tests/harness/blind-copy.mjs --selftest` checks it).
 - Merge: `merge-findings.mjs` merges an auditor run with the scanner's output into the
   pipeline's findings, and derives the judgment-only view
@@ -41,6 +41,15 @@ restores the name in its recommendation and states the evidence and independence
 Verify that neither source file changed and no ledger or CI verdict appeared. A registration
 check alone cannot establish any of this.
 
+### Browser and command checks
+
+Serve the checkout from loopback HTTP and open `tests/harness/browser.selftest.html` in a
+clean Chromium context. Wait for `#summary[data-failed]` and require `data-failed="0"`.
+The page loads the three local measurement scripts in a real frame and checks visibility,
+row direction, copy, imagery, surface contrast and accessibility without a network dependency.
+The opt-in engine test below is separate. Run `node tests/harness/tooling.selftest.mjs` for
+the doctrine audit and reference checker, including invalid inputs and long piped output.
+
 ### Optional integrations
 
 The portable check verifies native hints and the exported name and description independently.
@@ -50,7 +59,8 @@ clean browser context. Evaluate `scripts/measure_accessibility.js` in that page.
 1. `await measureAccessibility()` with no engine gives `unavailable` and sends no request.
 2. If downloads are permitted, `await measureAccessibility({ allowDownload: true })` returns
    a `button-name` violation and the engine version. Repeating on that page reuses the engine.
-3. In a fresh context, block the CDN request. The same call reports `unavailable`. Loading
+3. Add eight unnamed buttons with distinct IDs and check that every target appears under `button-name`, including the last one.
+4. In a fresh context, block the CDN request. The same call reports `unavailable`. Loading
    a local axe copy allows a scan even with the CDN blocked.
 
 For a version update compare `axe.min.js` in the exact npm release with the CDN file byte for
@@ -106,7 +116,7 @@ Two ways:
   and that directory. A registered role or a general worker can do this. Instruct it, verbatim, with `<dir>`
   replaced by the directory:
 
-  > Audit every file in `<dir>` (HTML, CSS, TS and TSX) against the internal
+  > Audit every file in `<dir>` (HTML, CSS, TS, TSX and Vue) against the internal
   > catalogue (`references/catalogue/01-ai-tells.md`). Emit a single JSON array of
   > findings and nothing else. Each finding object uses the canonical shape:
   > `{ "id": "<dimension>-<kebab-slug>", "dimension": "anti-ai", "severity": "...",
@@ -153,7 +163,7 @@ node score-review.mjs <findings.json> [--fixture <name>] [--format text|json]
 | `--min-precision <0..1>` | Override the `0.8` precision threshold. Must be `> 0`. |
 | `--labels <path>` | Use a different labels file (default: `../corpus/labels.json`). |
 
-Every value-taking flag errors (exit `2`) when its value is missing, rather than
+Every value-taking flag errors (exit `2`) when its value is missing, empty or whitespace-only, rather than
 swallowing the omission: `--fixture "$UNSET_VAR"` used to silently widen the
 scope from one fixture to all ten and still print PASS. `0` is rejected for both
 thresholds because it turns the gate into an unconditional pass with nothing in
@@ -188,21 +198,15 @@ node tests/harness/merge-findings.mjs tests/corpus/<baseline file> "$T/scan.json
 node tests/harness/score-review.mjs "$T/merged.json"
 ```
 
-`merge-findings.mjs` applies the merge mechanically: per fixture and normalised
-tellRef, a finding both halves made counts once, a scanner finding the auditor did
-not make is added unless it is a heuristic candidate, and the auditor's own findings
-stay. It skips the verifier's reading of each scanner-only line (the step that
-removes a hit inside a comment or a string that never renders), so its precision is
-a lower bound on the merge a real review performs. The scanner alone is the third
-reading, from the same `scan.json`: `node tests/harness/score-review.mjs "$T/scan.json"`.
+`merge-findings.mjs` pairs one specialist finding to at most one scanner finding per
+fixture and normalized tell. A repeated code can describe several diagnoses. Match the
+identified rule or use the line and text when available. Keep the remaining specialist
+findings and add independent scanner findings except unconfirmed heuristic candidates.
+A real verifier also checks scanner-only lines for non-rendering strings and comments.
+For the scanner alone run `node tests/harness/score-review.mjs "$T/scan.json"`.
 
-Two accounting rules apply to every reading. A label names a tell once per
-fixture and class, so a further finding that names a tell already matched on the
-same fixture (at the same class, when the fixture labels the tell more than once)
-is an instance of that detection: reported on its own `instances` line, left out
-of the precision denominator, and never folded on a clean control, which has no
-hit to fold into. And a title needs three meaningful tokens to count as a located
-defect, where a two-character token with a digit (`h2`, `4px`) is meaningful.
+A second report of a matched diagnosis is an instance. The scorer tracks instances outside
+the precision denominator. Every finding on a clean control counts against precision.
 
 ### The judgment-only number
 
@@ -213,12 +217,12 @@ node tests/harness/merge-findings.mjs judgment tests/corpus/<baseline file> "$T/
 node tests/harness/score-review.mjs "$T/j/findings.json" --labels "$T/j/labels.json"
 ```
 
-The view drops every label and finding whose tellRef `scan_tells.mjs` covers
-(`COVERED_TELLS`), gives a former positive left with no label a tolerance of 99 so
-only real clean controls keep theirs, and writes both files to the directory named;
-`labels.json` itself is never edited. This number is reported, not gated, while the
-subset is small: one miss among a handful of labels moves it by a quarter. It gates
-at `>= 0.8` once the subset holds ten or more labels.
+The view drops scanner-covered labels (`COVERED_TELLS`), keeping diagnoses explicitly
+marked `scannerRule: null`. A finding with a shared code must identify the judgment-only
+diagnosis. The view excludes ambiguous matches. A former positive with no remaining label
+has a tolerance of 99 in this view so only actual controls enforce their original limits.
+The source labels stay intact. This result is informational below ten labels and gates at
+0.8 recall and precision from ten onward.
 
 ### Which number is the baseline
 
@@ -230,8 +234,9 @@ them.
 | File | What it is |
 |---|---|
 | `examples/sample-findings.json` | The **answer-key ceiling**: a hand-authored findings file written against `labels.json`, one row per label. It is the best score the labels permit, held at exactly 1.000 / 1.000. No agent produced it, so it is not evidence of detection. |
-| `../corpus/baseline-2026-10-26.json` (0.7.0) | The **current committed blind baseline**: the 0.7.0 `ui-anti-slop-auditor` body, which no longer runs the scanner, over the blind copy of every fixture. On its own it is the judgment half; the release gates the pipeline number, this file merged with the scanner (above). Its readings are in the dated section below. |
-| `../corpus/blind-2026-12-30-before.json`, `-after.json`, `-pilot.json` | The portable and previous roles, with a separate initial run. These measurements leave the pinned release baseline in place. |
+| `../corpus/baseline-2026-12-30.json` | Current blind auditor output, recorded before opening the scanner report. The release gate scores this file merged with the scanner. |
+| `../corpus/baseline-2026-10-26.json` (0.7.0) | Superseded blind baseline. The original measurements remain below. |
+| `../corpus/blind-2026-12-30-before.json`, `-after.json`, `-pilot.json` | The portable and previous roles, with a separate initial run. These measurements predate the current release baseline. |
 | `../corpus/blind-2026-12-22-run1.json`, `run2.json` | **Failed runs of two drafts that did not ship.** Their readings are in the dated section below. |
 | `../corpus/blind-2026-12-21-run1.json`, `run2.json` | **Measurements, not a baseline.** Two dispatches of the 0.8.0 auditor. Their readings are in the dated section below. |
 | `../corpus/blind-2026-11-09-run1.json` to `run4.json` | **Measurements, not a baseline.** Four dispatches of the auditor on 2026-11-09 across two model classes, three at 0.7.0 and one at 0.7.1. They gate nothing and the selftest does not read them; their readings are in the dated section below. |
@@ -265,6 +270,58 @@ historical baseline is never edited to hide it (see "never delete correct
 findings from the baseline" under the 2026-09-01 label split). The answer key is
 the exception: it is regenerated against the current labels, so it is the one
 file that is kept at precision 1.
+
+#### Release baseline, 2026-12-30
+
+On the final 75 fixtures and one companion design file, two fresh readers worked
+independently and without the answer key. The [direct auditor](../corpus/baseline-2026-12-30.json)
+saw the role and its references. The [standalone reader](../corpus/review-2026-12-30-release.json)
+used the exported `review-ui` skill in solo mode, recorded its role readings, then merged
+the scanner output from the blind copy. Its array contains catalogue findings only.
+Score it directly without a second merge. Every control stayed within its limit.
+
+| Reading | Hits | Precision |
+|---|---|---|
+| Auditor plus scanner, the release gate | 71/73 | 71/81 |
+| Auditor alone | 62/73 | 62/71 |
+| Scanner alone | 68/73 | 68/70 |
+| Judgment-only subset | 3/5 | 3/6 |
+| Standalone review | 68/73 | 68/69 |
+
+The pipeline combined 84 auditor and 70 scanner findings, pairing 60 and adding 10.
+Repeated instances account for the difference between the raw and scored totals.
+Both reviews mention hardcoded color within a broader token finding, without a separate
+match for that label. Both miss the reduced-motion label. The standalone review also
+leaves three labels unmatched across the gradient hero and marketing defaults. Its
+catalogue-only precision excludes adjacent observations. Neither run exercised a live
+product or measured agent behavior across hosts.
+
+#### Integration checks, 2026-12-30
+
+A fresh reader worked from the full auditor role, references and the comment-stripped
+75-fixture copy with its companion design file. The [65 original findings](../corpus/blind-2026-12-30-integration.json) are saved without corrections. This pipeline reading adds the scanner output over the source
+fixtures. All 30 clean controls stayed within their original limits.
+
+| Reading | Hits | Precision | Gate |
+|---|---|---|---|
+| Auditor plus scanner | 71/73 | 71/79 | Pass |
+| Auditor alone | 58/73 | 58/64 | Below the recall threshold alone |
+| Scanner alone | 68/73 | 68/70 | Pass on this corpus |
+| Judgment-only subset | 3/5 | 3/7 | Informational |
+
+The reader described colour drift and spacing in one finding. The scorer gives that row
+one match. The reader also missed unguarded decorative motion. Keep both misses visible.
+The small judgment subset and the concentration of exact-signature examples limit how well
+these figures predict an open-ended review.
+
+A separate [standalone review](../corpus/review-2026-12-30-integration.json) ran all
+applicable roles in one context before reading the scanner output. It found 70 of 73
+labels at 70/76 precision. It failed the zero-tolerance controls `chosen-border-gray.css`
+and `contrast-clean.html` on C15. Both files contained widespread six-digit hex values.
+The current samples express those colors in OKLCH, retaining both original border literals.
+Conversion back to sRGB confirmed the same channel values for each affected color. The
+targeted labels, thresholds and tolerances are unchanged. This reading also predates
+the transparent and visible focus shadows on the dispatch pair.
 
 #### Blind baseline, 0.7.0 (blind copy, unanchored auditor)
 
@@ -503,16 +560,9 @@ answer key scores at or above the blind run). Run it after touching
 For each expected label the scorer looks, within the same fixture, for a finding
 that matches by:
 
-0. **Substance floor (gate on both paths).** The finding's `title` must yield at
-   least 3 meaningful tokens (length `>= 3`, not a stopword). A finding below the
-   floor is excluded from matching entirely, so it lands in the false-positive
-   column instead of counting as a detection. Without it the gate is satisfiable
-   with zero analysis: 18 stubs reading `{"title": "off V5"}` scored recall 1.000
-   and precision 1.000, beating the real blind baseline while locating nothing.
-   `examples/tellref-stubs.json` is that exact input, kept so the hole stays
-   closed; it now scores 0.111 and fails. The shipped example's thinnest title has
-   4 meaningful tokens and the blind baseline's has 7, so the floor costs a real
-   run nothing.
+0. **Substance floor.** Require at least three meaningful title tokens. A two-character
+   token with a digit, such as `h2`, counts. The tell-code stubs in
+   `examples/tellref-stubs.json` must fail. A finding below the floor cannot match.
 1. **tellRef (primary).** The finding's explicit `tellRef` field equals the
    label's `tellRef`, or the label's tell code (`V5`, `section 12`, `cream-serif-sage`)
    appears as a token run in the finding's `id` / `title` / `evidence`. tellRef
@@ -526,10 +576,12 @@ that matches by:
    files the same defect under a different dimension and omits `tellRef` cannot
    match at all.
 
-Matching is greedy, best-quality-first, one finding per label. Leftover labels are
-misses; leftover findings are false positives. Severity is informational only,
-never a match key, so an auditor calling a tell one class higher or lower still
-counts as a hit.
+Match the strongest pairs first, one finding per label. A label left unmatched is a miss.
+A finding left unmatched counts against precision unless it is an instance of a matched
+diagnosis. When several labels share a code, `scannerRule` assigns the precise rule to
+its diagnosis. A null rule marks a judgment-only label. Separate severity classes for the
+same code on one fixture require matching classes. For same-class findings without an
+exact ID, the text must point to a unique diagnosis. Otherwise severity is informational.
 
 **Precision is gated, not just reported.** Recall alone rewards spraying
 findings, and since naming tell codes lifts recall, a recall-only gate points the

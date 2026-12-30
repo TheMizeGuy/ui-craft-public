@@ -26,11 +26,7 @@
 // catalogue codes and nothing else, which measures whether the auditor memorized
 // the codes rather than whether it located the defects.
 //
-// A label names a tell once per fixture and class, so a further finding that
-// names a tell already matched on the same fixture (at the same class, when the
-// fixture labels the tell more than once) is an instance of that detection: it
-// is reported, leaves the precision denominator, and never counts on a clean
-// control, which has no hit to fold into.
+// A further finding of a matched defect is an instance and leaves the precision denominator.
 //
 // Precision is gated, not just printed. Recall alone rewards spraying findings,
 // and over-flagging is exactly what the catalogue's presence-vs-concentration
@@ -40,7 +36,7 @@
 // clean control within tolerance), 1 = fail, 2 = usage error or malformed input.
 // Zero dependencies.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_MIN_RECALL = 0.8;
@@ -84,7 +80,7 @@ function parseArgs(argv) {
   // while still printing PASS, which is what an unset shell variable does.
   const takeValue = (flag, argvRef, i) => {
     const v = argvRef[i + 1];
-    if (v === undefined || v.startsWith('--')) die(`${flag} requires a value`, 2);
+    if (!v?.trim() || v.startsWith('--')) die(`${flag} requires a value`, 2);
     return v;
   };
   for (let i = 0; i < argv.length; i++) {
@@ -114,7 +110,7 @@ function parseArgs(argv) {
 }
 
 // ---- text normalization ---------------------------------------------------
-function basename(p) {
+export function basename(p) {
   if (typeof p !== 'string') return '';
   const parts = p.split(/[\\/]/);
   return parts[parts.length - 1];
@@ -144,7 +140,7 @@ function findingText(f) {
 }
 
 // Does the finding mention the label's tellRef (explicit field, or embedded in text)?
-function mentionsTell(f, tellRef) {
+export function mentionsTell(f, tellRef) {
   const needle = canonTokens(tellRef);
   if (needle.length === 0) return false;
   if (typeof f.tellRef === 'string') {
@@ -161,7 +157,7 @@ function titleTokens(s) {
   return canonTokens(s).filter(t => (t.length >= 3 || (t.length === 2 && /\d/.test(t))) && !STOPWORDS.has(t));
 }
 
-function tellCanon(tellRef) {
+export function tellCanon(tellRef) {
   return canonTokens(tellRef).join(' ');
 }
 
@@ -179,7 +175,7 @@ function hasSubstance(finding) {
   return titleTokens(finding.title).length >= MIN_TITLE_TOKENS;
 }
 
-function overlapCoeff(a, b) {
+export function overlapCoeff(a, b) {
   const A = new Set(titleTokens(a));
   const B = new Set(titleTokens(b));
   if (A.size === 0 || B.size === 0) return 0;
@@ -188,15 +184,51 @@ function overlapCoeff(a, b) {
   return inter / Math.min(A.size, B.size);
 }
 
+function ruleName(id) {
+  const dimension = ID_PATTERN.exec(id)?.[1];
+  return dimension ? id.slice(dimension.length + 1) : id;
+}
+
+function diagnosisText(item) {
+  return [ruleName(item.id), item.title, item.evidence].filter(s => typeof s === 'string').join(' ');
+}
+
+// A shared tell can name separate rules, classes, or both.
+export function matchingLabels(group, finding) {
+  if (group.length === 1 && group[0].scannerRule === undefined) return group;
+  const split = new Set(group.map(l => classOf(l.severity))).size > 1;
+  const eligible = split ? group.filter(l => classOf(l.severity) === classOf(finding.severity)) : group;
+  const scanner = typeof finding.heuristic === 'boolean' || Array.isArray(finding.occurrences);
+  const id = typeof finding.id === 'string' ? finding.id : '';
+  const note = /\bScanner: ([a-z0-9-]+) at line \d+\b/.exec(finding.evidence)?.[1];
+  const rule = ruleName(scanner ? id.replace(/-scan(?:-\d+)?$/, '') : note || id);
+  if (group.some(l => l.scannerRule && l.scannerRule === rule)) return eligible.filter(l => l.scannerRule === rule);
+  if (scanner) return eligible.filter(l => l.scannerRule === undefined);
+  if (id && group.some(l => l.id === id)) return eligible.filter(l => l.id === id);
+  if (eligible.length <= 1) return eligible;
+  const text = diagnosisText(finding);
+  const scores = eligible.map(l => overlapCoeff(diagnosisText(l), text));
+  const best = Math.max(...scores);
+  const matches = eligible.filter((_, i) => scores[i] === best);
+  return best > 0 && matches.length === 1 ? matches : [];
+}
+
 // ---- scoring --------------------------------------------------------------
 // Match a fixture's findings against its expected labels. Greedy, best-quality-first.
 function scoreFixture(labels, findings) {
   const candidates = [];
+  const groups = new Map();
+  for (const label of labels) {
+    const tell = tellCanon(label.tellRef);
+    if (!groups.has(tell)) groups.set(tell, []);
+    groups.get(tell).push(label);
+  }
   for (let li = 0; li < labels.length; li++) {
     for (let fi = 0; fi < findings.length; fi++) {
       const label = labels[li];
       const finding = findings[fi];
       if (!hasSubstance(finding)) continue;
+      if (label.tellRef && !matchingLabels(groups.get(tellCanon(label.tellRef)), finding).includes(label)) continue;
       let quality = 0, overlap = 0, via = null;
       const m = label.tellRef ? mentionsTell(finding, label.tellRef) : false;
       if (m === 'explicit') { quality = 3; via = 'tellRef'; }
@@ -222,26 +254,13 @@ function scoreFixture(labels, findings) {
   const misses = labels.filter((_, i) => !labelTaken[i]);
   const unmatched = findings.filter((_, i) => !findingTaken[i]);
 
-  // A label names a tell once per fixture and class (two P16 labels are the
-  // HIGH pair and the LOW pair, not two instances), so a further finding that
-  // names a tell already matched on this fixture is another instance of one
-  // detection, not a false positive. It leaves the precision denominator and
-  // is reported as an instance. A wrong instance of a real tell is what the
-  // clean-control twin exists to catch, and a clean control has no hits to
-  // fold into. When the fixture labels the tell more than once, the finding's
-  // class decides which label it instances, and no match leaves it a false
-  // positive.
+  // Fold only when the instance resolves to one already matched defect.
   const instances = [];
   const fps = [];
   for (const f of unmatched) {
     const tell = typeof f.tellRef === 'string' ? tellCanon(f.tellRef) : '';
-    const sameTell = tell ? labels.filter(l => tellCanon(l.tellRef) === tell) : [];
-    let target = null;
-    if (sameTell.length === 1) target = sameTell[0];
-    else if (sameTell.length > 1) {
-      const sameClass = sameTell.filter(l => classOf(l.severity) === classOf(f.severity));
-      if (sameClass.length === 1) target = sameClass[0];
-    }
+    const matches = tell ? matchingLabels(groups.get(tell) || [], f) : [];
+    const target = matches.length === 1 ? matches[0] : null;
     const hit = target && hasSubstance(f) ? hits.find(h => h.label === target) : null;
     if (hit) instances.push({ finding: f, label: hit.label });
     else fps.push(f);
@@ -395,7 +414,8 @@ function main() {
     );
   }
 
-  const thinFindings = allFindings.filter(f => !hasSubstance(f)).length;
+  const thinFindings = (opts.fixture ? byFixture.get(basename(opts.fixture)) || [] : allFindings)
+    .filter(f => !hasSubstance(f)).length;
   const recall = totalExpected > 0 ? totalHits / totalExpected : 1;
   const precision = totalFindings > 0 ? totalMatchedFindings / totalFindings : 1;
   const cleanControlsPass = cleanFailures.length === 0;
@@ -423,7 +443,7 @@ function main() {
   if (opts.format === 'json') emitJson(rows, summary, unassigned);
   else emitText(rows, summary, unassigned);
 
-  process.exit(summary.exitCode);
+  process.exitCode = summary.exitCode;
 }
 
 function round3(n) { return Math.round(n * 1000) / 1000; }
@@ -500,4 +520,4 @@ function emitText(rows, summary, unassigned) {
   process.stdout.write(out.join('\n') + '\n');
 }
 
-main();
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -16,8 +16,7 @@ show the format; the projects and findings in them are made up. Findings from re
    ```
    Use review-ui on my uncommitted changes.
    ```
-   With no argument, this reviews your uncommitted + staged changes filtered to UI-relevant
-   files. Pass a path, a screenshot, `staged`, `pr`, or `all` to target something else.
+   With no argument the review covers net UI changes from HEAD through your working files, including relevant untracked files. `staged` reads the index even when a file has later edits. `pr` compares the PR head with its actual target from their merge base. You can also pass a path, a screenshot or `all`.
 4. **What to expect**: reviewers never modify files; the invoking session applies findings or
    generated code only after you approve (asking `design-ui` to build, apply or ship the design is
    that approval, and a review of the session's own change goes on to fix what it introduced or
@@ -30,8 +29,7 @@ show the format; the projects and findings in them are made up. Findings from re
 5. **Strongest first run**: give the reviewers something to look at. With a browser tool, a running
    app, or full-size captures your CI renders, spatial findings arrive at their real severity;
    from source alone, one nobody has measured is marked `[unverified: geometry measurement needed]`
-   and capped at MEDIUM. On a TypeScript project, a `ts7` alias of the current
-   `typescript@7` release in devDependencies is what makes the typecheck gate run for real.
+   and capped at MEDIUM. For TypeScript, the reviewer identifies the installed compiler by its version and checks the configurations covering the reviewed files.
 
 ## Running the examples
 
@@ -71,7 +69,7 @@ Use design-ui to draft a dense, keyboard-first settings page for a developer too
 
 1. The skill parses the brief: what to design, stated constraints, the visual reference (asked for
    once when missing), the surface type for the copy budgets (control, content, marketing or
-   article), and the display range (default 320 / 390 / 900 / 1440 / 1920 / 2560).
+   article), and the display range (default 320 / 390 / 768 / 900 / 1440 / 1920 / 2560 plus breakpoints).
 2. In an existing repo it reads the framework, the token system, the primitives to reuse, the
    owner's recorded vetoes and must-haves, and the imagery on hand.
 3. It gives `ui-craft-architect` a self-contained brief with those facts. The architect grounds the design in the subject's own world, weighs a different structure
@@ -94,7 +92,7 @@ Use design-ui to draft a dense, keyboard-first settings page for a developer too
 **Point of view:** a dense, keyboard-first control surface for people who live in it eight hours a
 day. [the reference, the device it takes from the subject's world, what it refuses]
 **Structure:** one page with a section rail. It beat tabs, which hide a setting from in-page search.
-**Captures:** 390, 1440, 1920 and 2560, both schemes
+**Captures:** 320, 390, 768, 900, 1440, 1920 and 2560, layout breakpoints and a landscape phone, both schemes
 **First word:** solid
 **Measured at 1920:** accent chroma 0.14, 3 surface levels, 78% of the width used, 18 words above the settings
 **Reviews:** visual STRONG, anti-slop DISTINCTIVE, responsive ROBUST, accessibility ADEQUATE
@@ -151,7 +149,7 @@ Use review-ui on src/components/CheckoutForm.tsx
    and `ui-typescript-engineer` where they apply (five agents on this checkout form).
 5. It gathers the evidence once: existing renders, or the captures and measurements it takes itself,
    because specialists share one browser and a resize by one would invalidate another's geometry.
-   The scanner runs too, and its output waits for the merge so that nobody starts from its list.
+   The scanner's report waits for the merge. One class uses `evidence/scan_tells.json`. A mixed pass saves `evidence/scan_tells-<class>.json` per class and checks each region against its own copy budget.
 6. The specialists use the same evidence in parallel or in sequence.
 7. The coordinator merges by `references/review/04-verdicts-and-verification.md`: scanner,
    duplicates, evidence, cause, severity, blocker flags, then the verdict tokens.
@@ -206,7 +204,7 @@ Every finding carries a severity tag, one of the four canonical confidence class
 surface, why it matters, the evidence behind it, and a recommended fix. On a diff it also says
 whether the change introduced or worsened it; what was already there goes in a short list of its own
 and does not set a verdict. If you pick findings to apply ("all HIGH", "finding 1 and 3"), the
-session applies them with `Edit`/`Write`.
+session applies the selected fixes with the editing tools it has.
 
 **Second run, same scope:** if `.claude/ui-craft/last-review.json` already holds a prior run
 for `src/components/CheckoutForm.tsx`, the report opens with a delta section before the full
@@ -222,13 +220,9 @@ IMPROVED: 1 -- prior HIGH contrast finding now MEDIUM
 Carried forward: 2 -- motion findings, not re-checked this run
 ```
 
-RESOLVED means re-verified as actually fixed, not merely unreported. A prior finding this run did
-not re-check is carried forward untouched, so a narrow review can never erase a wider one. A missing
-or unreadable ledger leaves the review without a baseline. The ledger is refreshed on writable runs with source identifiers.
+RESOLVED requires a check that proves the fix. Open findings survive narrower reviews, even when an intervening run examined a different file. Compare measurements only for matching screens, states, regions and capture conditions. On writable runs with source identifiers, the skill updates the ledger after the report and reconciles it after approved fixes. An unreadable or unsupported ledger stays untouched.
 
-`review-ui` writes no CI gate artifact, because it has no verifier behind it. When the repo uses the
-gate, the report points at `improve-ui`. See **CI gate** and **Review ledger** in
-[README.md](README.md#toolkit).
+Only `improve-ui` writes a CI verdict. See **CI gate** and **Review ledger** in [README.md](README.md#toolkit).
 
 ## Verify and improve with `improve-ui`
 
@@ -263,7 +257,7 @@ Use improve-ui on the whole project.
 **Reviewed by:** all seven specialists, then ui-verifier
 **Evidence level:** code + browser
 **Product context:** PRODUCT.md, DESIGN.md read
-**Widths exercised:** 320, 390, 900, 1440, 1920, 2560
+**Widths exercised:** 320, 390, 768, 900, 1440, 1920, 2560
 **Widths viewed:** 390, 1440, 1920, 2560
 **Not exercised:** touch drag, offline
 **Surface:** marketing (landing), control (checkout, team settings)
@@ -312,14 +306,9 @@ reason, then the four scanner lines; "none" when there were none]
 [passes with zero findings are omitted]
 ```
 
-If you only wanted an audit, the skill stops after presenting. When it reviews the session's own
-change it fixes what that change introduced or worsened; otherwise it asks which findings to apply. When the repo uses the CI gate it writes the artifact last, and writes none while a
-dimension the change can move is still not assessed.
+An audit stops with the report. An explicit selection limits the fixes to those items and regressions caused by the edits. Otherwise a session reviewing its own change fixes what it introduced or worsened. The skill withholds a CI verdict for incomplete coverage, uncommitted changes in scope or an outstanding independent check. It writes an eligible artifact last, using the gate's filename and actual policy.
 
-**After the fixes:** when a batch fixed a CRITICAL or HIGH or restructured a surface, the skill
-recaptures the same widths and states and dispatches `ui-verifier` in FINISH MODE with a fresh
-context, so the session that applied the fixes never scores its own work. The smaller findings are
-fixed in one closing batch with no re-review. The return opens with one of four words:
+After a blocker fix or a structural change, the skill recaptures the relevant widths and states and seeks a fresh verifier. A solo check stays provisional until an independent reader confirms it. Smaller selected fixes go in one closing batch.
 
 ```
 disposition: fix
@@ -347,7 +336,7 @@ Use optimize-ui on src/app/page.tsx
 
 **What happens:**
 
-1. Same scope resolution as `review-ui`, performance-only.
+1. Supply source, a URL or a readable performance trace. With a trace alone, the skill reports the observed behavior and the next diagnostic. Source changes and project checks need source files.
 2. Pre-flight context: framework, bundler, `tsconfig` strictness, existing perf tooling
    (`lighthouserc.*`, `web-vitals`, `@next/bundle-analyzer`).
 3. The single role is `ui-perf-engineer`. On web it covers both load/delivery performance (Core Web Vitals, bundle
@@ -371,40 +360,27 @@ Use optimize-ui on src/app/page.tsx
 **Scope:** src/app/page.tsx, http://localhost:3000/
 **Platform:** Web
 **Evidence level:** code + browser
-**Likely LCP element:** hero <img> (no priority hint, no explicit width/height)
-**Tooling:** TS7 gate OK, build OK, Lighthouse ran on the URL (mobile profile)
-**Runtime smoothness:** UNSTABLE
-**runtime_instability:** set by #1 (LCP 3.3s measured against the 2.5s budget)
+**LCP element in the trace:** home page hero image
+**Tooling:** TypeScript 7 and build passed. Lighthouse mobile profile, cold cache.
+**Runtime smoothness:** SLUGGISH
+**runtime_instability:** clear. No field distribution or verified jank.
 
-**Findings:** 1 CRITICAL, 2 HIGH, 1 MEDIUM, 0 LOW, 0 TASTE
-**Verdict:** fix the CRITICAL before shipping
-
-1. [CRITICAL] [Hard defect] Runtime smoothness -- LCP: hero image not marked as the LCP candidate
+1. [HIGH] [Quality defect] Runtime smoothness -- hero request starts late
 Surface: home page, first viewport
 Location: src/app/page.tsx:22
-Issue: the hero is a bare <img> with no priority hint and no intrinsic size
-Why it matters: the largest element in the first viewport starts loading late and shifts the layout when it lands
-Evidence: Lighthouse reports this image as the LCP element at 3.3s; references/performance/01-core-web-vitals.md
-Impact: about -800ms LCP expected with a priority hint and explicit size (cited from the reference)
-Recommended change: replace `<img src="/hero.jpg" alt="Product hero" />` with `<Image src="/hero.jpg" alt="Product hero" priority width={1600} height={900} />` from next/image
-...
+Issue: the hero loads lazily despite being visible on entry
+Evidence: the mobile trace identifies this image as the largest contentful paint at 3.3s
+Impact: LCP exceeded the project's lab budget by 0.8s. The size of any improvement is unknown.
+Recommended change: remove lazy loading for this image, then compare its request start and LCP under the same conditions.
 
 ### Perf budget check
-| Metric | Budget | Measured | Status |
+| Metric | Project budget | Measured | Status |
 |---|---|---|---|
-| LCP | < 2.5s | 3.3s (Lighthouse) | FAIL |
+| Lab LCP | <= 2.5s | 3.3s (Lighthouse) | FAIL |
 | JS bundle | < 300KB | 142KB | PASS |
 ```
 
-Every finding carries a quantified impact line ("+800ms LCP", "+120KB JS"), measured when
-tooling is available, cited from the reference when it isn't; the tooling section states
-plainly what ran and what didn't, never a silent skip. After applying any fix, the skill
-re-runs the typecheck gate and build to confirm the change compiles, then re-measures when a
-URL is available. A perf fix with no after-number is an assertion.
-
-This pass refreshes the same ledger the other review skills use, recording `performance` as the only
-dimension it covered and carrying every other finding through untouched. It writes no CI gate
-artifact.
+Impact can be a measurement, a sourced estimate with assumptions, or a risk and the check that would settle it. A lab budget overrun alone cannot establish a field Core Web Vitals breach. After approved edits the skill runs applicable build and type checks where permitted, then compares matched readings. `optimize-ui` writes no CI verdict artifact.
 
 ## Design hook (opt-in)
 
@@ -416,8 +392,7 @@ the coordinator after the reviewers finish their own pass.
 node "<kit>/scripts/scan_tells.mjs" src/components/CheckoutForm.tsx --surface control --format json --fail-on none
 ```
 
-The Claude Code plugin registers the edit and stop events. To opt in,
-create `.claude/ui-craft/hook.json` in the project:
+The native plugin declares edit and stop events. If your host supports and enables those hooks, opt in by creating `.claude/ui-craft/hook.json` in the project.
 
 ```json
 { "enabled": true, "surface": "control" }
@@ -442,7 +417,7 @@ plus `.js`, `.ts`, `.mjs` and `.cjs` files that carry markup or styles at the st
 skips `node_modules`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.svelte-kit`,
 `.git`, `.claude` and `vendor`, minified, generated and `.d.ts` files, any file over 128 KB or
 with a line longer than 20,000 characters, and markdown and prose. After a file's eighth edit in
-one session its per-edit checks pause, and the stop pass still covers it.
+one session its per-edit checks pause. The stop pass checks up to 20 files. Queued files go first at the next stop, followed by recent edits. Run `review-ui` to cover every file immediately. A finding omitted for space remains eligible for a later message.
 
 What the agent sees after writing a page with an unlabelled image and gradient heading text:
 the per-edit rules catch the image at once,
@@ -468,8 +443,7 @@ The agent triages each finding by `references/review/07-surgical-visual-upgrade.
 problem is fixed, a confident false positive or a device the brief names takes a disclosed
 `anti-slop-allow: <who decided: evidence>` on its line, and anything wider (an `ignore` entry,
 turning the hook off) is your decision. A finding that was in the file before this session's
-first edit is counted on one line and not listed, per edit and at the stop pass, and one whose
-count grew is marked `grew`; a file the hook could not verify a baseline for marks its findings
+first edit is excluded. The hook checks individual occurrences so replacing one defect with another can produce a new message even if the count stays constant. A larger count is marked `grew`. Files without a verified baseline show
 `attribution unknown`. The hook never blocks a tool call or a stop, and
 it fires at most one stop continuation per finding per session.
 
@@ -483,5 +457,5 @@ it fires at most one stop continuation per finding per session.
 | A dimension reads `unaffected` or `not assessed` | `unaffected`: the change cannot move it, and the reason is beside it. `not assessed`: it can, and nobody examined it | Ask for that dimension explicitly, or use `improve-ui` |
 | Findings cite a reference file that is missing or out of date | The installed copy is older than the text that cites it | Refresh the entire [installation](README.md#installation) and reopen the skill |
 | `improve-ui` returns a truncated report | The host truncated the reply | Read `.claude/ui-craft/runs/<timestamp>/merged-report.md` in the reviewed repo |
-| The CI gate fails on a run whose report looked GREEN | The gate needs a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
+| The CI gate fails on a run whose report looked GREEN | Strict mode rejects open MEDIUM and LOW findings. Both modes need a schema-valid artifact bound to the reviewed sha, six verdicts with none RED, an empty `blocker_findings`, no CRITICAL or HIGH in any finding array it reads, and a non-empty `evidence.open_findings` when any verdict is YELLOW | Run `improve-ui`, commit the artifact it writes, and read `ci/README.md` for the full policy |
 | "Entire project" (`all`) scope times out or reviews too much | No path filter applied; large repos exceed the file-count warning threshold | Scope to a directory or `diff`/`staged`/`pr` instead of `all` on large repos |

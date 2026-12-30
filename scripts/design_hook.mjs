@@ -61,7 +61,7 @@ export const STOP_MAX_FILES = 20;
 
 const STDIN_CAP = 5 * 1024 * 1024;
 const DEADLINE_MS = { 'post-tool-use': 4000, stop: 25000 };
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 const STALE_MS = 7 * 24 * 60 * 60 * 1000;
 const PRUNE_STAT_LIMIT = 200;
 const SURFACES = new Set(['control', 'content', 'marketing', 'article']);
@@ -70,7 +70,7 @@ const SKIP_DIR = /(^|\/)(node_modules|dist|build|out|coverage|\.next|\.nuxt|\.sv
 const GENERATED = /\.(min|generated)\.[a-z]+$|\.d\.ts$/;
 // A plain script enters the deep pass only when it carries markup or styles.
 const SCRIPT_MARKUP =
-  /className=|\bclass=["'{]|style=\{\{|\b(?:html|css)`|styled(?:\.[a-z]+|\([^)]*\))`|<[a-z][\w-]*\s+[\w:@.-]+=/;
+  /className=|\bclass=["'{]|style=\{\{|\b(?:html|css)`|styled(?:\.[a-z]+|\([^)]*\))`|<[a-z][\w-]*\s+(?!extends\b)(?:[\w:@.-]+\s+)*[\w:@.-]+\s*(?:=|\/?>)/;
 
 const PREFIX = '[ui-craft hook]';
 const FOOTER_FULL =
@@ -132,13 +132,6 @@ export function globToRegExp(glob) {
   return new RegExp(`^${re}$`);
 }
 
-function occurrences(finding) {
-  if (Array.isArray(finding.occurrences) && finding.occurrences.length) return finding.occurrences.length;
-  if (Number.isInteger(finding.count) && finding.count > 0) return finding.count;
-  const m = /^(\d+) occurrences;/.exec(String(finding.evidence || ''));
-  return m ? Number(m[1]) : 1;
-}
-
 function ruleOf(finding) {
   const rule = RULE_BY_ID.get(finding.id);
   return rule ? rule.name : String(finding.id || '');
@@ -160,15 +153,46 @@ function fixText(remediation) {
   return text;
 }
 
-function scan(path, content, surface, only) {
-  const opts = only ? { surface, only } : { surface };
-  return scanContent(path, content, opts).findings;
+// Anchor an attribute to its own tag so edits to sibling elements do not change its identity.
+function occurrenceSource(line, column) {
+  if (column) {
+    const start = line.lastIndexOf('<', column - 1);
+    const end = line.indexOf('>', column - 1);
+    if (start > line.lastIndexOf('>', column - 1) && end >= 0) return line.slice(start, end + 1);
+  }
+  return line.trim();
 }
 
-function countsByRule(findings) {
-  const counts = {};
-  for (const f of findings) counts[ruleOf(f)] = (counts[ruleOf(f)] || 0) + occurrences(f);
-  return counts;
+// Persist only digests. The ordinal distinguishes identical copies without tying them to line numbers.
+function scan(path, content, surface, only) {
+  const lines = content.split('\n');
+  return scanContent(path, content, { surface, only }).findings.map((f) => {
+    const copies = new Map();
+    const hits = f.occurrences.map(({ line, column, match }) => {
+      const source = ruleOf(f) === 'no-viewport-meta' ? '' : occurrenceSource(lines[line - 1] || '', column);
+      const id = sha(JSON.stringify([f.id, source, match])).slice(0, 24);
+      const ordinal = (copies.get(id) || 0) + 1;
+      copies.set(id, ordinal);
+      return { line, key: `${id}:${ordinal}` };
+    });
+    return { ...f, hits };
+  });
+}
+
+function pendingFindings(findings, baseline, seen) {
+  let preExisting = 0;
+  const fresh = [];
+  for (const f of findings) {
+    const before = new Set(baseline?.[ruleOf(f)]);
+    const added = f.hits.filter((h) => !before.has(h.key));
+    if (!added.length) { preExisting += 1; continue; }
+    const hits = added.filter((h) => !seen.has(h.key));
+    if (!hits.length) continue;
+    const grew = before.size > 0 && f.hits.length > before.size;
+    const kind = !baseline ? 'attribution unknown' : grew ? 'grew' : 'new';
+    fresh.push({ f, kind, hits, keys: hits.map((h) => h.key) });
+  }
+  return { fresh, preExisting };
 }
 
 // --- configuration, eligibility, state ---------------------------------------------
@@ -220,7 +244,7 @@ function stateDir() {
 function freshState(sessionId, projectDir) {
   return {
     version: STATE_VERSION, sessionId, projectDir, updatedAt: null,
-    ackShown: false, footerShown: false, stopShown: [], files: {},
+    ackShown: false, footerShown: false, edited: [], queue: [], files: {},
   };
 }
 
@@ -228,7 +252,8 @@ function loadState(sessionId, projectDir) {
   const dir = join(stateDir(), 'sessions');
   const path = join(dir, `${sha(sessionId || 'unknown').slice(0, 24)}.json`);
   const raw = readJson(path);
-  const ok = isObject(raw) && raw.version === STATE_VERSION && raw.projectDir === projectDir && isObject(raw.files);
+  const ok = isObject(raw) && raw.version === STATE_VERSION && raw.projectDir === projectDir && isObject(raw.files)
+    && Array.isArray(raw.edited) && Array.isArray(raw.queue);
   return { dir, path, state: ok ? raw : freshState(sessionId, projectDir), isNew: !ok };
 }
 
@@ -256,11 +281,12 @@ function saveState(store) {
 
 function fileEntry(state, abs) {
   if (!isObject(state.files[abs])) {
-    state.files[abs] = { edits: 0, capNoticed: false, baselineTried: false, baseline: null, shown: [], deferred: [] };
+    state.files[abs] = { edits: 0, capNoticed: false, baseline: null, shown: [], deferred: [], stopShown: [] };
   }
   const entry = state.files[abs];
   if (!Array.isArray(entry.shown)) entry.shown = [];
   if (!Array.isArray(entry.deferred)) entry.deferred = [];
+  if (!Array.isArray(entry.stopShown)) entry.stopShown = [];
   return entry;
 }
 
@@ -304,6 +330,10 @@ function preimage(payload, current) {
 }
 
 // --- rendering ---------------------------------------------------------------------
+
+function displayPath(rel) {
+  return rel.length > 160 ? `...${rel.slice(-157)}` : rel;
+}
 
 function findingLine(f, where, kind) {
   const tag = kind ? ` [${kind}]` : '';
@@ -354,55 +384,57 @@ function postToolUse(payload, ctx) {
 
   const { state } = store;
   const entry = fileEntry(state, target.abs);
+  state.edited = [target.abs, ...state.edited.filter((abs) => abs !== target.abs)];
   entry.edits += 1;
-  if (!entry.baselineTried) {
-    entry.baselineTried = true;
+  if (entry.edits === 1) {
     const original = preimage(payload, target.content);
-    entry.baseline = original === null ? null : { counts: countsByRule(scan(target.abs, original, config.surface)) };
+    if (original !== null) {
+      const initial = scan(target.abs, original, config.surface);
+      entry.baseline = Object.fromEntries(initial.map((f) => [ruleOf(f), f.hits.map((h) => h.key)]));
+    }
   }
   const result = { file: target.rel };
   if (!target.perEdit || !config.perEdit) return { ...result, skipped: target.perEdit ? 'perEdit off' : 'stop only' };
 
+  const rel = displayPath(target.rel);
   if (entry.edits > EDIT_PAUSE_AFTER) {
     if (entry.capNoticed || config.quiet) {
       entry.capNoticed = true;
       return { ...result, skipped: 'paused' };
     }
     entry.capNoticed = true;
-    const text = `${PREFIX} ${target.rel}: edited more than ${EDIT_PAUSE_AFTER} times this session; per-edit checks are paused for this file and the stop pass still covers it.`;
+    const next = config.stop ? 'The stop pass still covers it.' : 'Run review-ui to check it.';
+    const text = `${PREFIX} ${rel}: edited more than ${EDIT_PAUSE_AFTER} times this session. Per-edit checks are paused for this file. ${next}`;
     return { ...result, chars: emit('PostToolUse', text) };
   }
 
-  const before = entry.baseline && isObject(entry.baseline.counts) ? entry.baseline.counts : null;
   const all = scan(target.abs, target.content, config.surface, PER_EDIT_SET)
     .filter((f) => PER_EDIT_SET.has(ruleOf(f)) && !f.heuristic);
-  const findings = before ? all.filter((f) => occurrences(f) > (Number(before[ruleOf(f)]) || 0)) : all;
-  const preExisting = all.length - findings.length;
-  const keyed = findings.map((f) => ({ f, key: `${ruleOf(f)}|${occurrences(f)}` }));
-  const current = new Set(keyed.map((k) => k.key));
-  const known = new Set([...entry.shown, ...entry.deferred]);
-  const fresh = keyed.filter((k) => !known.has(k.key));
+  const current = new Set(all.flatMap((f) => f.hits.map((h) => h.key)));
   entry.shown = entry.shown.filter((k) => current.has(k));
-  entry.deferred = entry.deferred.filter((k) => current.has(k));
-  result.findings = findings.length;
+  entry.deferred = config.stop ? entry.deferred.filter((k) => current.has(k)) : [];
+  const known = new Set([...entry.shown, ...entry.deferred, ...entry.stopShown]);
+  const { fresh, preExisting } = pendingFindings(all, entry.baseline, known);
+  result.findings = all.length - preExisting;
 
-  if (!findings.length) {
+  if (!result.findings) {
     if (preExisting) return { ...result, skipped: 'pre-existing only' };
     if (state.ackShown || config.quiet) return { ...result, skipped: 'clean' };
     state.ackShown = true;
-    const text = `${PREFIX} ${target.rel}: none of the per-edit rules matched. That is not a design review: the stop pass runs more rules. Use review-ui for a review.`;
+    const next = config.stop ? ' The stop pass runs more rules.' : '';
+    const text = `${PREFIX} ${rel}: none of the per-edit rules matched. That is not a design review.${next} Use review-ui for a review.`;
     return { ...result, chars: emit('PostToolUse', text) };
   }
   if (!fresh.length) return { ...result, skipped: 'seen' };
 
-  const head = [`${PREFIX} ${target.rel}: ${fresh.length} design finding(s) from the per-edit rules`];
-  if (!before) head.push(ATTRIBUTION_NOTE);
-  const kindOf = (f) => (!before ? 'attribution unknown' : (Number(before[ruleOf(f)]) || 0) > 0 ? 'grew' : '');
-  const items = fresh.map((k) => findingLine(k.f, `L${k.f.line}`, kindOf(k.f)));
+  const head = [`${PREFIX} ${rel}: ${fresh.length} design finding(s) from the per-edit rules`];
+  if (!entry.baseline) head.push(ATTRIBUTION_NOTE);
+  const items = fresh.map(({ f, hits, kind }) => findingLine(f, `L${hits[0].line}`, kind === 'new' ? '' : kind));
   const tail = preExisting ? [`${preExisting} finding(s) from these rules were in the file before this session's first edit and are not listed.`] : [];
-  const { text, shown } = fit(state, head, items, (k) => `- and ${k} more in this file; the stop pass lists them`, tail, MAX_CHARS);
-  entry.shown.push(...fresh.slice(0, shown).map((k) => k.key));
-  entry.deferred.push(...fresh.slice(shown).map((k) => k.key));
+  const next = config.stop ? 'The stop pass checks them.' : 'Run review-ui for the full list.';
+  const { text, shown } = fit(state, head, items, (k) => `- and ${k} more in this file. ${next}`, tail, MAX_CHARS);
+  entry.shown.push(...fresh.slice(0, shown).flatMap((k) => k.keys));
+  if (config.stop) entry.deferred.push(...fresh.slice(shown).flatMap((k) => k.keys));
   return { ...result, shown, chars: emit('PostToolUse', text) };
 }
 
@@ -413,60 +445,66 @@ function stop(payload, ctx) {
   if (payload.stop_hook_active === true) return { skipped: 'stop hook active', save: false };
   if (!config.stop) return { skipped: 'stop off', save: false };
   const { state } = store;
-  const stopShown = new Set(Array.isArray(state.stopShown) ? state.stopShown : []);
+  // Serve overflow first, then recent edits, then revisit older files with any remaining budget.
+  const pending = new Set([...state.queue, ...state.edited]);
+  const hadPending = pending.size > 0;
+  state.edited = [];
 
   const listed = [];
   const stillOpen = [];
   let preExisting = 0;
   let files = 0;
-  for (const abs of Object.keys(state.files)) {
+  for (const abs of new Set([...pending, ...Object.keys(state.files)])) {
     if (files >= STOP_MAX_FILES) break;
+    pending.delete(abs);
     const target = eligible(abs, ctx.projectReal, config);
     if (!target) continue;
     files += 1;
     const entry = fileEntry(state, abs);
+    const rel = displayPath(target.rel);
     const shownPerEdit = new Set(entry.shown);
     const findings = scan(target.abs, target.content, config.surface)
       .filter((f) => f.confidence !== 'Taste note' && SEVERITY_ORDER.indexOf(f.severity) <= SEVERITY_ORDER.indexOf('MEDIUM'));
-    for (const f of findings) {
-      const rule = ruleOf(f);
-      const count = occurrences(f);
-      let kind = 'attribution unknown';
-      if (entry.baseline && isObject(entry.baseline.counts)) {
-        const before = Number(entry.baseline.counts[rule]) || 0;
-        if (count <= before) { preExisting += 1; continue; }
-        kind = before === 0 ? 'new' : 'grew';
-      }
-      const key = `${abs}|${rule}|${count}`;
-      if (stopShown.has(key)) continue;
-      if (shownPerEdit.has(`${rule}|${count}`)) stillOpen.push({ key, name: `${target.rel}:${f.tellRef}` });
-      else listed.push({ key, f, kind, rel: target.rel, order: files });
+    const changes = pendingFindings(findings, entry.baseline, new Set(entry.stopShown));
+    preExisting += changes.preExisting;
+    for (const { f, kind, hits, keys } of changes.fresh) {
+      const first = hits.find((h) => !shownPerEdit.has(h.key));
+      if (first) listed.push({ abs, keys, f, kind, rel, line: first.line, order: files });
+      else stillOpen.push({ abs, keys, name: `${rel}:${f.tellRef}` });
     }
   }
-  if (!listed.length && !stillOpen.length) return { skipped: 'nothing new', files, save: false };
+  const waiting = `${pending.size} file(s) queued for a later stop pass. Run review-ui to check them now.`;
+  if (!listed.length && !stillOpen.length) {
+    state.queue = [...pending];
+    if (!pending.size) return { skipped: 'nothing new', files, save: hadPending };
+    return { files, chars: emit('Stop', `${PREFIX} deep pass over ${files} file(s). ${waiting}`) };
+  }
 
   listed.sort((a, b) =>
     SEVERITY_ORDER.indexOf(a.f.severity) - SEVERITY_ORDER.indexOf(b.f.severity)
     || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)
-    || a.order - b.order || a.f.line - b.f.line);
+    || a.order - b.order || a.line - b.line);
 
   const head = [listed.length
     ? `${PREFIX} deep pass over ${files} file(s) edited this session: ${listed.length} finding(s) to triage`
     : `${PREFIX} deep pass over ${files} file(s) edited this session: nothing new; per-edit findings are still open`];
   if (listed.some((l) => l.kind === 'attribution unknown')) head.push(ATTRIBUTION_NOTE);
-  const items = listed.map((l) => findingLine(l.f, `${l.rel}:L${l.f.line}`, l.kind));
+  const items = listed.map((l) => findingLine(l.f, `${l.rel}:L${l.line}`, l.kind));
   const tail = [];
+  if (pending.size) tail.push(waiting);
   if (preExisting) tail.push(`${preExisting} finding(s) present before this session's first edit are not listed.`);
-  if (stillOpen.length) {
-    const names = stillOpen.slice(0, MAX_LINES).map((s) => s.name);
+  const names = stillOpen.slice(0, MAX_LINES).map((s) => s.name);
+  if (names.length) {
     const extra = stillOpen.length - names.length;
     tail.push(`Still open from the per-edit pass: ${names.join(', ')}${extra ? `, +${extra} more` : ''}.`);
   }
   const { text, shown } = fit(state, head, items, (k) => `+${k} more: run review-ui on these files`, tail, STOP_MAX_CHARS);
 
-  for (const l of listed) stopShown.add(l.key);
-  for (const s of stillOpen) stopShown.add(s.key);
-  state.stopShown = [...stopShown];
+  for (const row of [...listed.slice(0, shown), ...stillOpen.slice(0, names.length)]) {
+    state.files[row.abs].stopShown.push(...row.keys);
+  }
+  for (const row of [...listed.slice(shown), ...stillOpen.slice(names.length)]) pending.add(row.abs);
+  state.queue = [...pending];
   return { files, findings: listed.length, shown, chars: emit('Stop', text) };
 }
 

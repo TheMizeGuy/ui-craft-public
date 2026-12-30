@@ -55,20 +55,6 @@ function measureSubstance(options = {}) {
     sectionsPerImage = 2,
   } = options;
 
-  const px = (n) => Math.round(n);
-  const box = (el) => el.getBoundingClientRect();
-  const visible = (el) => {
-    if (!(el instanceof Element)) return false;
-    const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
-    const b = box(el);
-    return b.width > 0 && b.height > 0;
-  };
-  const inFirstViewport = (el) => {
-    const b = box(el);
-    return b.top < window.innerHeight && b.bottom > 0;
-  };
-
   // --- colour maths: sRGB string -> { r, g, b, a, L (OKLCH), C, h, Y } -------
   // Chrome keeps oklch(), oklab(), lab(), lch() and color() in their own
   // notation in computed values (only sRGB-specified colours serialise to
@@ -230,45 +216,112 @@ function measureSubstance(options = {}) {
     const C = Math.sqrt(A * A + Bb * Bb);
     let h = (Math.atan2(Bb, A) * 180) / Math.PI;
     if (h < 0) h += 360;
-    return { L: +L.toFixed(3), C: +C.toFixed(3), h: Math.round(h) };
+    return { L, C, h };
   }
+  const hueBucket = (h) => (Math.round(h / 15) * 15) % 360;
+  const rounded = (n) => +n.toFixed(3);
+  const atFloor = (n, floor) => (rounded(n) >= floor) === (n >= floor) ? rounded(n) : n;
   // WCAG contrast ratio between two opaque colours.
   const ratio = (c1, c2) => {
     const hi = Math.max(c1.Y, c2.Y), lo = Math.min(c1.Y, c2.Y);
-    return +((hi + 0.05) / (lo + 0.05)).toFixed(3);
+    return (hi + 0.05) / (lo + 0.05);
   };
-  // Composite a translucent colour over a background.
+  // Preserve alpha until the whole stack has been composited.
   const over = (fg, bg) => {
-    if (!fg || !bg) return fg || bg;
-    if (fg.a >= 1) return fg;
-    const mix = (f, b) => Math.round(f * fg.a + b * (1 - fg.a));
-    const r = mix(fg.r, bg.r), g = mix(fg.g, bg.g), b = mix(fg.b, bg.b);
-    return { r, g, b, a: 1, ...oklch(r, g, b), Y: luminance(r, g, b) };
+    if (!fg || !fg.a) return bg;
+    if (!bg || !bg.a || fg.a >= 1) return fg;
+    const behind = (1 - fg.a) * bg.a;
+    const a = fg.a + behind;
+    const mix = (f, b) => (f * fg.a + b * behind) / a;
+    return make(mix(fg.r, bg.r), mix(fg.g, bg.g), mix(fg.b, bg.b), a);
   };
-  // Nearest painted ancestor background (opaque), for compositing and edges.
-  function paintedBg(el) {
-    let node = el.parentElement;
-    while (node) {
-      const c = parseColor(getComputedStyle(node).backgroundColor);
-      if (c && c.a >= 0.99) return c;
-      node = node.parentElement;
+
+  // Sweep clipped fill rectangles so overlapping fills contribute only once.
+  function coveredArea(rects) {
+    const xs = [...new Set(rects.flatMap((r) => [r.left, r.right]))].sort((a, b) => a - b);
+    const rows = rects.slice().sort((a, b) => a.top - b.top);
+    let area = 0;
+    for (let i = 1; i < xs.length; i += 1) {
+      let bottom = 0;
+      for (const r of rows) {
+        if (r.right <= xs[i - 1] || r.left >= xs[i]) continue;
+        const height = Math.max(0, r.bottom - Math.max(bottom, r.top));
+        area += (xs[i] - xs[i - 1]) * height;
+        bottom = Math.max(bottom, r.bottom);
+      }
     }
-    const body = parseColor(getComputedStyle(document.body).backgroundColor);
-    if (body && body.a >= 0.99) return body;
-    const r = parseColor(getComputedStyle(document.documentElement).backgroundColor);
-    return r && r.a >= 0.99 ? r : { r: 255, g: 255, b: 255, a: 1, ...oklch(255, 255, 255), Y: 1 };
+    return area;
   }
 
-  const content =
-    document.querySelector(root) || document.querySelector('main') || document.body;
-  const all = [...content.querySelectorAll('*')].filter(visible);
+  const styles = new WeakMap(), boxes = new WeakMap(), backgrounds = new WeakMap();
+  function style(el) {
+    if (!styles.has(el)) styles.set(el, getComputedStyle(el));
+    return styles.get(el);
+  }
+  function box(el) {
+    if (!boxes.has(el)) boxes.set(el, el.getBoundingClientRect());
+    return boxes.get(el);
+  }
+  function background(el) {
+    if (!backgrounds.has(el)) backgrounds.set(el, parseColor(style(el).backgroundColor));
+    return backgrounds.get(el);
+  }
+  const paper = make(255, 255, 255, 1);
+  function painted(el, ink = null, skipBackground = false) {
+    let color = ink;
+    for (let node = el; node; node = node.parentElement) {
+      if (node !== el || !skipBackground) color = over(color, background(node));
+      // CSS opacity applies to the entire group, including its own background.
+      const opacity = Number(style(node).opacity);
+      if (color && opacity < 1) color = { ...color, a: color.a * opacity };
+    }
+    return over(color, paper);
+  }
+
+  const viewRects = new WeakMap();
+  function visible(el) {
+    const b = box(el);
+    if (!b.width || !b.height || style(el).visibility !== 'visible') return false;
+    let { left, right, top, bottom } = b;
+    const view = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    for (let node = el; node; node = node.parentElement) {
+      const cs = style(node);
+      if (cs.display === 'none' || cs.contentVisibility === 'hidden' || Number(cs.opacity) === 0) return false;
+      if (node === el || node === document.body || node === document.documentElement) continue;
+      if (cs.overflowX === 'hidden' || cs.overflowX === 'clip') {
+        left = Math.max(left, box(node).left);
+        right = Math.min(right, box(node).right);
+      } else if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') {
+        view.left = Math.max(view.left, box(node).left);
+        view.right = Math.min(view.right, box(node).right);
+      }
+      if (cs.overflowY === 'hidden' || cs.overflowY === 'clip') {
+        top = Math.max(top, box(node).top);
+        bottom = Math.min(bottom, box(node).bottom);
+      } else if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') {
+        view.top = Math.max(view.top, box(node).top);
+        view.bottom = Math.min(view.bottom, box(node).bottom);
+      }
+    }
+    if (right <= left || bottom <= top) return false;
+    left = Math.max(view.left, left);
+    right = Math.min(view.right, right);
+    top = Math.max(view.top, top);
+    bottom = Math.min(view.bottom, bottom);
+    if (right > left && bottom > top) viewRects.set(el, { left, right, top, bottom });
+    return true;
+  }
+  const inFirstViewport = (el) => viewRects.has(el);
+  const roots = [...document.querySelectorAll(root)];
+  const content = roots.find(visible) || roots[0] || document.querySelector('main') || document.body;
+  const all = [content, ...content.querySelectorAll('*')].filter(visible);
   const firstView = all.filter(inFirstViewport);
   const viewportArea = window.innerWidth * window.innerHeight;
 
   // --- accent presence and chroma ------------------------------------------
   const roleOf = (el) => {
     const tag = el.tagName.toLowerCase();
-    if (el.matches('[aria-current], [aria-selected="true"], .active, .selected')) return 'selected';
+    if (el.matches('[aria-current]:not([aria-current="false"], [aria-current=""]), [aria-selected="true"], .active, .selected')) return 'selected';
     if (tag === 'button' || el.matches('[role="button"], input[type="submit"]')) return 'action';
     if (tag === 'a') return 'link';
     if (/^h[1-6]$/.test(tag)) return 'heading';
@@ -277,41 +330,48 @@ function measureSubstance(options = {}) {
     if (el.matches('[class*="stat"], [class*="figure"], [class*="value"], strong, b')) return 'figure';
     return 'surface';
   };
-  const chromatic = []; // { el, role, source, color, area }
-  const hues = new Map();
-  for (const el of firstView) {
-    const cs = getComputedStyle(el);
-    const bg = parseColor(cs.backgroundColor);
-    const fg = parseColor(cs.color);
-    const bc = parseColor(cs.borderTopColor);
-    const b = box(el);
-    const area = b.width * b.height;
-    const push = (source, c, useArea) => {
-      if (!c || c.a < 0.2 || c.C < chromaticAt) return;
-      const role = roleOf(el);
-      chromatic.push({ role, source, C: c.C, L: c.L, h: c.h, area: useArea ? area : 0 });
-      const key = Math.round(c.h / 15) * 15; // 15-degree hue buckets
-      hues.set(key, (hues.get(key) || 0) + 1);
-    };
-    push('background', bg, true);
-    push('text', fg, false);
-    if (parseFloat(cs.borderTopWidth) > 0) push('border', bc, false);
-    // A coloured underline is a real accent role (a link colour that lives in
-    // the decoration, not the text) and never a fill.
-    if (cs.textDecorationLine && cs.textDecorationLine !== 'none') push('decoration', parseColor(cs.textDecorationColor), false);
+  const hasText = (el) => [...el.childNodes].some((node) => node.nodeType === 3 && /\S/.test(node.data))
+    || el.matches('input[type="submit"], input[type="reset"], input[type="button"]');
+  function shadowCanPaint(value) {
+    if (!value || value === 'none') return false;
+    return value.split(/,(?![^()]*\))/).some((layer) => {
+      const colour = layer.match(/[\w-]+\([^()]*\)|\btransparent\b/i)?.[0];
+      if (colour && (colour === 'transparent' || parseColor(colour)?.a === 0)) return false;
+      return layer.split(/\s+/).some(token => token.endsWith('px') && parseFloat(token) !== 0);
+    });
   }
-  // The shell outside the measured root (a rail, a top bar) is where a product
-  // often carries its accent on first paint. It is reported on its own so the
-  // S1 rows below can say "inside the content root" and mean it, instead of
-  // "anywhere in the first viewport", which the render then contradicts.
+  function borderColors(cs) {
+    const colors = new Set();
+    for (const side of ['Top', 'Bottom', 'Left', 'Right']) {
+      if (parseFloat(cs[`border${side}Width`]) > 0) colors.add(cs[`border${side}Color`]);
+    }
+    return [...colors].map(parseColor).filter((c) => c && c.a > 0);
+  }
+  function accents(el) {
+    const cs = style(el);
+    const result = [];
+    const push = (source, ink) => {
+      if (!ink || ink.a <= 0 || ink.C < chromaticAt) return;
+      const fill = source === 'background';
+      const c = fill ? painted(el) : painted(el, ink, source === 'border' && cs.backgroundClip !== 'border-box');
+      if (c.C < chromaticAt) return;
+      const owner = source === 'text' ? el.closest('button, a, [role="button"], h1, h2, h3, h4, h5, h6') : null;
+      result.push({ role: roleOf(owner || el), source, C: c.C, L: c.L, h: hueBucket(c.h), rect: fill ? viewRects.get(el) : null });
+    };
+    push('background', background(el));
+    if (hasText(el)) push('text', parseColor(cs.color));
+    for (const border of borderColors(cs)) push('border', border);
+    if (cs.textDecorationLine && cs.textDecorationLine !== 'none' && el.innerText?.trim()) {
+      push('decoration', parseColor(cs.textDecorationColor));
+    }
+    return result;
+  }
+  const chromatic = firstView.flatMap(accents);
+  // A rail or top bar cannot supply the content root's accent roles.
   const shellChromatic = [];
-  for (const el of [...document.body.querySelectorAll('*')]) {
+  for (const el of document.body.querySelectorAll('*')) {
     if (content.contains(el) || el.contains(content) || !visible(el) || !inFirstViewport(el)) continue;
-    const cs = getComputedStyle(el);
-    const c = parseColor(cs.backgroundColor);
-    const f = parseColor(cs.color);
-    if (c && c.a >= 0.2 && c.C >= chromaticAt) shellChromatic.push({ role: roleOf(el), source: 'background' });
-    if (f && f.a >= 0.2 && f.C >= chromaticAt) shellChromatic.push({ role: roleOf(el), source: 'text' });
+    shellChromatic.push(...accents(el));
   }
   const shellAccent = {
     roles: [...new Set(shellChromatic.map((c) => c.role))],
@@ -320,97 +380,117 @@ function measureSubstance(options = {}) {
   const rootName = content === document.body ? 'body' : (content.tagName.toLowerCase() + (content.id ? '#' + content.id : ''));
   const accentRoles = [...new Set(chromatic.map((c) => c.role))];
   const accentFillRoles = [...new Set(chromatic.filter((c) => c.source === 'background').map((c) => c.role))];
-  const accentArea = +((chromatic.reduce((sum, c) => sum + c.area, 0) / viewportArea) * 100).toFixed(2);
+  const fillArea = coveredArea(chromatic.map((c) => c.rect).filter(Boolean));
+  const accentArea = +(100 * fillArea / viewportArea).toFixed(2);
   // The primary accent: the most-used chromatic hue bucket on actions, links and selection.
   const preferred = chromatic.filter((c) => ['action', 'link', 'selected', 'badge', 'heading', 'figure'].includes(c.role));
   const accentCandidates = preferred.length ? preferred : chromatic;
   const byHue = new Map();
   for (const c of accentCandidates) {
-    const key = Math.round(c.h / 15) * 15;
-    const cur = byHue.get(key) || { n: 0, C: 0, L: 0, h: key };
-    cur.n += 1; cur.C = Math.max(cur.C, c.C); cur.L = c.L;
-    byHue.set(key, cur);
+    const cur = byHue.get(c.h) || { n: 0, C: 0, L: 0, h: c.h };
+    cur.n += 1;
+    if (c.C > cur.C) { cur.C = c.C; cur.L = c.L; }
+    byHue.set(c.h, cur);
   }
   const primaryAccent = [...byHue.values()].sort((a, b) => b.n - a.n)[0] || null;
-  const hueCount = hues.size;
+  const hueCount = new Set(chromatic.map((c) => c.h)).size;
 
   // --- surface levels ------------------------------------------------------
   const containerSel = 'main, section, article, aside, nav, header, footer, table, form, dialog, div, li, pre, ul, ol, dl, fieldset, figure, details, tr';
-  const surfaces = new Map(); // key: rounded L -> { color, count, example }
-  const base = paintedBg(content);
-  surfaces.set(base.L.toFixed(2), { L: base.L, C: base.C, h: base.h, Y: base.Y, count: 1, example: 'page ground' });
-  const boundaries = [];
-  const boundaryNeedsPixels = [];
-  const hairlineTraps = [];
-  for (const el of all.filter((e) => e.matches(containerSel))) {
-    const cs = getComputedStyle(el);
-    const bgRaw = parseColor(cs.backgroundColor);
+  const surfaces = new Map();
+  function recordSurface(c, label) {
+    const key = [c.r, c.g, c.b].join(',');
+    const level = surfaces.get(key) || { ...c, count: 0, example: label };
+    level.count += 1;
+    surfaces.set(key, level);
+  }
+  recordSurface(painted(content), 'page ground');
+  const boundaries = [], boundaryNeedsPixels = [], hairlineTraps = [];
+  const depth = new WeakMap(), seen = new Set();
+  let nestedLevels = 1;
+  for (const el of all) {
+    const parentDepth = depth.get(el.parentElement) || 1;
+    depth.set(el, parentDepth);
+    if (el === content || !el.matches(containerSel)) continue;
     const b = box(el);
     if (b.width < 48 || b.height < 24) continue;
-    const parentBg = paintedBg(el);
-    const bg = bgRaw && bgRaw.a > 0.01 ? over(bgRaw, parentBg) : null;
-    if (bg) {
-      const key = bg.L.toFixed(2);
-      const cur = surfaces.get(key) || { L: bg.L, C: bg.C, h: bg.h, Y: bg.Y, count: 0, example: '' };
-      cur.count += 1;
-      if (!cur.example) cur.example = el.id ? `#${el.id}` : el.className ? `.${String(el.className).split(' ')[0]}` : el.tagName.toLowerCase();
-      surfaces.set(key, cur);
-    }
-    const sides = [['Top', cs.borderTopWidth, cs.borderTopColor], ['Bottom', cs.borderBottomWidth, cs.borderBottomColor], ['Left', cs.borderLeftWidth, cs.borderLeftColor], ['Right', cs.borderRightWidth, cs.borderRightColor]]
-      .map(([side, w, c]) => ({ side, w: parseFloat(w) || 0, c: parseColor(c) }))
-      .filter((x) => x.w > 0 && x.c && x.c.a > 0)
-      .sort((a, b) => b.w - a.w);
-    const bw = sides.length ? sides[0].w : 0;
-    const bcRaw = sides.length ? sides[0].c : null;
-    const shadow = cs.boxShadow && cs.boxShadow !== 'none';
+    const cs = style(el);
     const label = el.id ? `#${el.id}` : el.className ? `.${String(el.className).split(' ')[0]}` : el.tagName.toLowerCase();
-    if (bw > 0 && bcRaw && bcRaw.a > 0) {
-      const own = bg || parentBg;
-      const edge = over(bcRaw, own);
-      const r = ratio(edge, own);
-      boundaries.push({ el: label, device: 'border', alpha: +bcRaw.a.toFixed(2), ratio: r });
-      if (bcRaw.a <= 0.10 && own.L < 0.25 && r < edgeStep) {
-        hairlineTraps.push({ el: label, alpha: +bcRaw.a.toFixed(2), ratio: r });
-      }
-    }
+    const parentBg = painted(el.parentElement);
+    const own = painted(el);
+    const hasFill = background(el)?.a > 0;
+    if (hasFill) recordSurface(own, label);
+    const tint = hasFill ? ratio(own, parentBg) : 1;
+    const shadow = shadowCanPaint(cs.boxShadow);
     if (shadow) boundaryNeedsPixels.push({ el: label, device: 'box-shadow', shadow: cs.boxShadow.slice(0, 80) });
-    if (bg && !shadow && bw === 0) {
-      boundaries.push({ el: label, device: 'tint', ratio: ratio(bg, parentBg) });
+    const edges = borderColors(cs).map((ink) => {
+      const edge = painted(el, ink, cs.backgroundClip !== 'border-box');
+      return { el: label, device: 'border', alpha: ink.a, ratio: Math.min(ratio(edge, own), ratio(edge, parentBg)) };
+    });
+    const border = edges.sort((a, b) => b.ratio - a.ratio)[0];
+    if (!hasFill && !border) continue;
+
+    // Either measured device can establish the boundary. A shadow still needs pixels.
+    const valid = tint >= tintStep || border?.ratio >= edgeStep;
+    if (valid) {
+      depth.set(el, parentDepth + 1);
+      nestedLevels = Math.max(nestedLevels, parentDepth + 1);
+    } else if (shadow) continue;
+    const boundary = border && (border.ratio >= edgeStep || tint < tintStep)
+      ? border : { el: label, device: 'tint', ratio: tint };
+    const key = [label, boundary.device, boundary.ratio, boundary.alpha].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    boundaries.push(boundary);
+    if (!valid && border && border.alpha <= 0.10 && own.L < 0.25) {
+      hairlineTraps.push({ el: label, alpha: +border.alpha.toFixed(2), ratio: atFloor(border.ratio, edgeStep) });
     }
   }
-  // Repeated rows (every .row on a list) collapse to one line per label, device and ratio.
-  const seen = new Set();
-  for (let i = boundaries.length - 1; i >= 0; i -= 1) {
-    const k = `${boundaries[i].el}|${boundaries[i].device}|${boundaries[i].ratio}`;
-    if (seen.has(k)) boundaries.splice(i, 1); else seen.add(k);
-  }
-  const seenTrap = new Set();
-  for (let i = hairlineTraps.length - 1; i >= 0; i -= 1) {
-    const k = `${hairlineTraps[i].el}|${hairlineTraps[i].alpha}|${hairlineTraps[i].ratio}`;
-    if (seenTrap.has(k)) hairlineTraps.splice(i, 1); else seenTrap.add(k);
-  }
+  hairlineTraps.sort((a, b) => a.ratio - b.ratio);
   const levels = [...surfaces.values()].sort((a, b) => a.L - b.L);
   const levelSteps = levels.slice(1).map((lv, i) => ({
-    from: levels[i].L, to: lv.L,
+    from: rounded(levels[i].L), to: rounded(lv.L),
     ratio: ratio(levels[i], lv),
   }));
   const perceivableSteps = levelSteps.filter((s) => s.ratio >= tintStep).length;
-  const surfaceLevels = perceivableSteps + 1;
+  // Nested panels can have distinct levels even when only their edges separate them.
+  const surfaceLevels = Math.max(nestedLevels, perceivableSteps + 1);
   const weakBoundaries = boundaries.filter((b) => (b.device === 'border' ? b.ratio < edgeStep : b.ratio < tintStep));
 
   // --- focal visual and imagery ---------------------------------------------
-  const visualSel = 'img, picture, video, canvas, figure, [role="img"]';
+  const visibleSet = new Set(all);
+  const mediaSel = 'img, picture, video, canvas, figure, svg, [role="img"]';
+  const media = new Set(all.filter((el) => {
+    if (!el.matches(mediaSel) || el.matches('picture')) return false;
+    // A wrapper does not supply a second image, even when its child is hidden.
+    return !el.matches('figure, [role="img"]') || !el.querySelector(mediaSel);
+  }));
   const bigSvg = (el) => el.tagName.toLowerCase() === 'svg' && box(el).width >= 48 && box(el).height >= 48;
-  const displayHeading = (el) => /^h[1-2]$/.test(el.tagName.toLowerCase()) && parseFloat(getComputedStyle(el).fontSize) >= 40;
-  const firstViewportVisual = firstView.some((el) => el.matches(visualSel) || bigSvg(el) || displayHeading(el));
-  const sections = [...content.querySelectorAll('section, article')].filter(visible);
+  const visuals = [...media].filter((el) => !el.matches('svg') || bigSvg(el));
+  const displayHeading = (el) => el.matches('h1, h2') && parseFloat(style(el).fontSize) >= 40
+    && (hasText(el) || [...el.querySelectorAll('*')].some((child) => inFirstViewport(child) && hasText(child)));
+  const firstViewportVisual = visuals.some(inFirstViewport) || firstView.some(displayHeading);
+  const sections = [...content.querySelectorAll('section, article')].filter((el) => visibleSet.has(el));
+  const sectionImages = new Map();
+  for (const image of visuals) {
+    const owner = image.parentElement?.closest('section, article');
+    if (owner) sectionImages.set(owner, (sectionImages.get(owner) || 0) + 1);
+  }
   const DEVICE_SEL =
     'img, picture, svg, video, canvas, table, form, ul, ol, dl, button, figure, [role="list"], [role="img"], input, select';
-  const wordCount = (el) => ((el && el.textContent) || '').trim().split(/\s+/).filter(Boolean).length;
+  function wordCount(el) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let words = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (visibleSet.has(node.parentElement)) words += node.data.split(/\s+/).filter(Boolean).length;
+    }
+    return words;
+  }
   const sectionRows = sections.map((s) => ({
     label: s.id || s.className || s.tagName.toLowerCase(),
-    images: s.querySelectorAll(visualSel).length + [...s.querySelectorAll('svg')].filter(bigSvg).length,
-    nonText: s.querySelectorAll(DEVICE_SEL).length,
+    images: sectionImages.get(s) || 0,
+    nonText: [...s.querySelectorAll(DEVICE_SEL)].filter((el) => el.matches(mediaSel) ? media.has(el) : visibleSet.has(el)).length,
     words: wordCount(s),
   }));
   // A section with zero words is a spacer, never a text-only finding.
@@ -422,26 +502,27 @@ function measureSubstance(options = {}) {
     textRun = textOnly(r) ? textRun + 1 : 0;
     if (textRun > longestTextOnlyRun) longestTextOnlyRun = textRun;
   }
-  const totalImages = sectionRows.reduce((n, r) => n + r.images, 0) + (sections.length ? 0 : content.querySelectorAll(visualSel).length);
+  const totalImages = sectionRows.reduce((n, r) => n + r.images, 0);
   const imagesPerSection = sections.length ? +(totalImages / sections.length).toFixed(2) : null;
-  const entityRows = [...content.querySelectorAll('tbody tr, [role="row"], li')].filter(visible);
-  const entityRowsWithIcon = entityRows.filter((r) => r.querySelector('img, svg, picture, [role="img"]')).length;
+  const entityRows = all.filter((el) => el.matches('tbody tr, [role="row"], li'));
+  const entityRowsWithIcon = entityRows.filter((r) =>
+    [...r.querySelectorAll('img, svg, [role="img"]')].some((el) => media.has(el))).length;
 
   // --- hierarchy channels ----------------------------------------------------
-  const textEls = all.filter((el) => el.children.length === 0 && (el.textContent || '').trim().length > 0);
+  const textEls = all.filter(hasText);
   const weights = new Set(), sizes = new Set();
   for (const el of textEls) {
-    const cs = getComputedStyle(el);
+    const cs = style(el);
     weights.add(cs.fontWeight);
     sizes.add(Math.round(parseFloat(cs.fontSize)));
   }
-  const containment = boundaries.filter((b) => (b.device === 'border' ? b.ratio >= edgeStep : b.ratio >= tintStep)).length > 0;
+  const containment = boundaries.length > weakBoundaries.length;
   const channels = [
     weights.size >= 3 ? 'weight' : null,
     sizes.size >= 3 ? 'size' : null,
     hueCount >= 2 ? 'colour' : null,
     containment ? 'containment' : null,
-    firstViewportVisual ? 'iconography-or-image' : null,
+    [...media].some(inFirstViewport) ? 'iconography-or-image' : null,
   ].filter(Boolean);
 
   // --- grading --------------------------------------------------------------
@@ -453,11 +534,11 @@ function measureSubstance(options = {}) {
       findings.push({ severity: 'HIGH', check: 'S1', what: `Accent present in ${accentRoles.length} role(s) inside ${rootName} (${accentRoles.join(', ') || 'none'}), fill roles: ${accentFillRoles.join(', ') || 'none'}; shell chrome outside it: ${shellAccent.roles.join(', ') || 'none'}`, note: 'At least two roles, at least one a fill.' });
     }
     if (primaryAccent.C < accentFloor) {
-      findings.push({ severity: 'HIGH', check: 'S2', what: `Primary accent chroma ${primaryAccent.C} at hue ${primaryAccent.h}, under the ${accentFloor} floor`, note: 'A muted brand is a stated decision carrying anti-slop-allow, or it is a finding.' });
+      findings.push({ severity: 'HIGH', check: 'S2', what: `Primary accent chroma ${atFloor(primaryAccent.C, accentFloor)} at hue ${primaryAccent.h}, under the ${accentFloor} floor`, note: 'A muted brand is a stated decision carrying anti-slop-allow, or it is a finding.' });
     }
   }
   if (surfaceLevels < surfaceLevelsWanted) {
-    findings.push({ severity: surfaceLevels <= 1 ? 'HIGH' : 'MEDIUM', check: 'S3', what: `${surfaceLevels} perceivable surface level(s) (${levels.length} distinct backgrounds, ${perceivableSteps} step(s) over ${tintStep}:1)`, note: 'Base, raised and overlay must differ by a measured ratio, or by an edge that measures. Shadows and rims need a pixel read-back.' });
+    findings.push({ severity: surfaceLevels <= 1 && !boundaryNeedsPixels.length ? 'HIGH' : 'MEDIUM', check: 'S3', what: `${surfaceLevels} perceivable surface level(s) (${levels.length} distinct backgrounds, ${perceivableSteps} tint step(s) at least ${tintStep}:1)`, note: 'Base, raised and overlay must differ by a measured ratio, or by an edge that measures. Shadows and rims need a pixel read-back.' });
   }
   if (hairlineTraps.length) {
     findings.push({ severity: 'HIGH', check: 'S4', what: `${hairlineTraps.length} container class(es) whose only boundary is a hairline at <= 0.10 alpha on a dark ground (worst ${hairlineTraps[0].ratio}:1)`, note: 'That is not an edge. Raise the alpha until it measures, add a rim, or step the tint.' });
@@ -468,24 +549,25 @@ function measureSubstance(options = {}) {
   if (!firstViewportVisual) {
     findings.push({ severity: 'HIGH', check: 'S5', what: 'First viewport carries no focal visual (no image, figure, chart, large icon or display-scale heading)', note: 'Every screen opens with the most characteristic thing in the subject\'s world. Exempt: an article template or a single-message page (aesthetic/06 S5).' });
   }
-  if (sections.length >= 2 && totalImages === 0) {
+  if (sections.length && totalImages === 0) {
     findings.push({ severity: 'HIGH', check: 'S6', what: `Zero real images or figures across ${sections.length} sections`, note: 'On a visual product this is I8. Show the product.' });
-  } else if (imagesPerSection !== null && imagesPerSection < 1 / sectionsPerImage) {
+  } else if (totalImages * sectionsPerImage < sections.length) {
     findings.push({ severity: 'MEDIUM', check: 'S6', what: `${totalImages} image(s) over ${sections.length} sections (${imagesPerSection} per section)`, note: `Floor is one per ${sectionsPerImage} sections on marketing and content pages.` });
   }
   if (entityRows.length >= 5 && entityRowsWithIcon === 0) {
     findings.push({ severity: 'MEDIUM', check: 'S6', what: `${entityRows.length} entity rows, none carrying an icon or thumbnail`, note: 'Where the domain has icons (items, classes, products, people), rows carry them.' });
   }
   if (channels.length < 3) {
-    findings.push({ severity: 'HIGH', check: 'S7', what: `Hierarchy carried by ${channels.length} channel(s): ${channels.join(', ') || 'none'} (weights ${weights.size}, sizes ${sizes.size}, hues ${hueCount})`, note: 'At least three of weight, size, colour, containment, iconography.' });
+    findings.push({ severity: channels.length === 2 ? 'MEDIUM' : 'HIGH', check: 'S7', what: `Hierarchy carried by ${channels.length} channel(s): ${channels.join(', ') || 'none'} (weights ${weights.size}, sizes ${sizes.size}, hues ${hueCount})`, note: 'At least three of weight, size, colour, containment, iconography.' });
   }
   if (longestTextOnlyRun >= 3) {
     findings.push({ severity: 'MEDIUM', check: 'L14', what: `L14 text-only section run: ${longestTextOnlyRun} consecutive sections (${textOnlySections.length} text-only in total)`, note: 'Cut or merge the prose first; add a non-text device only where it carries meaning.' });
   }
 
+  const reportRatio = (row) => ({ ...row, ratio: atFloor(row.ratio, row.device === 'border' ? edgeStep : tintStep) });
   const report = {
     viewport: `${window.innerWidth}x${window.innerHeight}`,
-    accent: primaryAccent ? { hue: primaryAccent.h, chroma: primaryAccent.C, lightness: primaryAccent.L } : null,
+    accent: primaryAccent ? { hue: primaryAccent.h, chroma: atFloor(primaryAccent.C, accentFloor), lightness: rounded(primaryAccent.L) } : null,
     root: rootName,
     accentRoles,
     accentFillRoles,
@@ -495,10 +577,10 @@ function measureSubstance(options = {}) {
     accentArea: `${accentArea}% of first viewport`,
     hueCount,
     surfaceLevels,
-    surfaceLadder: levels.map((l) => ({ L: l.L, C: l.C, count: l.count, example: l.example })).slice(0, 8),
-    levelSteps,
-    boundaries: boundaries.slice(0, 12),
-    weakBoundaries: weakBoundaries.slice(0, 8),
+    surfaceLadder: levels.map((l) => ({ L: rounded(l.L), C: rounded(l.C), count: l.count, example: l.example })).slice(0, 8),
+    levelSteps: levelSteps.map(reportRatio),
+    boundaries: boundaries.slice(0, 12).map(reportRatio),
+    weakBoundaries: weakBoundaries.slice(0, 8).map(reportRatio),
     hairlineTraps,
     boundaryNeedsPixels: boundaryNeedsPixels.slice(0, 8),
     firstViewportVisual,

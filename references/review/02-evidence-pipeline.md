@@ -9,29 +9,36 @@ level the same way, from this section. Each skill states only what differs for i
 
 | Argument | Meaning |
 |---|---|
-| (empty) or `diff` | Uncommitted + staged changes, filtered to UI-relevant files |
-| `staged` | Only staged files |
-| `pr` | Diff vs `main`/`master` |
+| (empty) or `diff` | Combined changes from HEAD through the current working files, including relevant untracked files |
+| `staged` | HEAD to the index, including the staged versions of partially staged files |
+| `pr` | Merge base of the actual PR target and PR head through that head |
 | `<file>` | Single file |
 | `<directory>` | All UI-relevant files in the directory |
 | `<url>` | A running app or preview deployment (`http://`, `https://`, or a bare `localhost:PORT`). Geometry, contrast, focus order, viewport behavior and Core Web Vitals can be measured rather than inferred |
 | `<screenshot>` | Screenshot file(s) for screenshot-only review |
+| `<trace>` | A readable performance trace or native profile for `optimize-ui` |
 | `all` | Entire project |
 
-A URL and a path can both be supplied. When they are, review the code and the running app, and
-record the URL verbatim in the ledger `scope` field alongside the path.
+A URL can accompany source. Keep the route in the ledger. Redact credentials, signed query values and personal data from evidence and saved paths. Cite measurements against a revision only when the preview or recording corresponds to that revision.
 
-UI-relevant files are components, pages, layouts, styles, theme and token config, and
-`tsconfig.json`; pure utility, API and model files are skipped unless they render markup.
-`node_modules`, `dist`, `build`, `.build`, `.next`, `Pods` and `DerivedData` are always excluded.
-By platform:
+### Pin the input
 
-- **Web:** `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.css`, `*.scss`, `*.html`
-- **iOS:** `*.swift` containing SwiftUI views, `*.storyboard`, `*.xib`
-- **Android:** `*.kt` containing Compose, `*.xml` layouts
-- **Screenshots:** `*.png`, `*.jpg`, `*.jpeg`, `*.webp`
+Name the base, target, project root and changed paths before filtering. Inspect both sides of a rename and the old side of a deletion. Use NUL-delimited Git output for paths. Include dependent layouts, tokens and imports as context. Keep the snapshot separate from the kit and review output.
 
-When no source, usable URL or image is in scope, tell the user and suggest alternatives.
+- `diff` includes the net tracked changes (`git diff HEAD`) and untracked files from `git ls-files --others --exclude-standard`. Read the files as they are now. On an unborn branch the base is empty.
+- `staged` uses `git diff --cached`. Read blobs from the index (`git show :path`). For file-based checks use a separate snapshot of the complete index, for example `git checkout-index --all --prefix="<empty absolute directory>/"`. Match the bytes checked to the index, including any filters. An unmerged index, a missing snapshot or permission to read only calls for direct blob inspection and an explicit gap for unavailable tools.
+- `pr` uses the actual base and head objects. Read files at the head, compare against their merge base and report unavailable refs. On a local branch without PR metadata, verify its target or state the unresolved scope.
+
+Give reviewers, the scanner, context lookups and project checks the same inputs. Pass both sides and a mapping back to project-relative paths. Compare the reviewed inputs again before reporting or applying edits. A stale checkout, a working-tree screenshot over a staged change or a partial sample cannot certify the selected revision. Leave the user's index and other work intact. When applying a staged recommendation, merge only its approved edits into the current files and keep staging separate unless requested.
+
+Identify the platform before filtering. Include UI behaviour, state, route, type, copy, asset and build changes wherever they can affect the surface. Exclude dependencies, generated outputs and review artifacts. Common signals include
+
+- **Web** — HTML/HTM, CSS and preprocessors, JS/TS including JSX/TSX, Vue, Svelte, Astro, MDX, templates and theme files.
+- **Apple** — SwiftUI, UIKit or AppKit in Swift, Objective-C or Objective-C++, storyboards and XIBs.
+- **Android** — Compose and Views, Kotlin, Java and layout or resource XML.
+- **Screenshots** — PNG, JPEG and WebP.
+
+When no usable input remains, name what is missing and stop the review.
 
 **Reviewing a diff.** On `diff`, `staged` and `pr` the review is of the change: file what it
 introduces or worsens, wherever on the page that shows, and say which on the finding's `Origin:`
@@ -42,11 +49,7 @@ finding. When the user asks for the whole surface, these limits are off.
 
 ### Prior ledger
 
-Before gathering context, check for `.claude/ui-craft/last-review.json` in the target repo. If it
-is present and its `scope` overlaps the resolved scope, load it: its findings are this run's delta
-baseline, matched on `id` + `file`. If the scope does not overlap, it is not a baseline, but the
-skill's ledger refresh still carries its entries forward, so a narrow run leaves a wider run's
-history in place.
+Read `.claude/ui-craft/last-review.json` from the target project, separately from the source snapshot. Match open entries by stable `id` and project-relative `file` even when the last run covered a different scope. A review of B between two reviews of A can still carry A's entries. Use the recorded scope and evidence to check measurement comparability (§ Delta semantics in `references/review/08-shared-review-steps.md`). Preserve an unreadable, invalid or unsupported ledger unchanged and report that delta and refresh are unavailable.
 
 ### Product context files
 
@@ -138,9 +141,10 @@ severity; the verifier enforces the cap, or removes a claim nothing supports.
 
 ## Artifacts and coverage
 
+Use a unique filesystem-safe run directory, for example `.claude/ui-craft/runs/20261230T101500Z-4f12/`. With saving unavailable keep evidence inline and name the limits.
 Captures and readings are files under the run directory's `evidence/`, cited by path rather than
 pasted into the conversation. The file name or a note beside it gives the screen, state, viewport
-and DPR, theme and locale.
+and DPR, theme, locale, source revision or snapshot, region, settle point and comparison conditions. Keep separate routes, regions and states in distinct files.
 
 Cover the states the change can reach: populated, empty, loading, error, success, disabled,
 focus-visible, hover or pressed, validation errors, extreme content, both themes, reduced motion.

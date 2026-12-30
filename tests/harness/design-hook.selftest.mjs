@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { RULES } from '../../scripts/scan_tells.mjs';
-import { PER_EDIT_RULES, MAX_CHARS, STOP_MAX_CHARS, MAX_LINES } from '../../scripts/design_hook.mjs';
+import { PER_EDIT_RULES, MAX_CHARS, STOP_MAX_CHARS, MAX_LINES, STOP_MAX_FILES } from '../../scripts/design_hook.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOOK = resolve(HERE, '..', '..', 'scripts', 'design_hook.mjs');
@@ -192,7 +192,7 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
     && r.text.length <= MAX_CHARS, r.stdout);
 }
 
-// --- 11c-11g: the per-edit pass against the session baseline ---------------------------
+// --- 11c-11p: both passes against the session baseline ---------------------------
 {
   const p = project();
   const original = `<main>\n${IMG}<p>Old copy.</p>\n</main>\n`;
@@ -217,6 +217,7 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
   const r = run(p, 'post-tool-use', edit(p, 'two.html', original, '</main>', `<img src="b.png">\n</main>`));
   check('11f an Edit adding a second <img> -> per edit lists WCAG 1.1.1 tagged [grew]',
     shape(r, 'PostToolUse') && /\[grew\] WCAG 1\.1\.1/.test(r.text) && !r.text.includes('may predate this session'), r.stdout);
+  check('11f2 growth points at the added image, leaving the old one alone', /^- L3 .*WCAG 1\.1\.1/m.test(r.text), r.stdout);
 }
 {
   const p = project();
@@ -226,6 +227,58 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
   check('11g an Edit adding a new finding to a file with an old one -> lists the new one, counts the old one on a tail line',
     shape(r, 'PostToolUse') && !r.text.includes('WCAG 1.1.1') && r.text.includes("1 finding(s) from these rules were in the file before this session's first edit"),
     r.stdout);
+}
+{
+  const p = project();
+  const original = `<main>\n${IMG}<img src="b.png" alt="Orders">\n</main>\n`;
+  const updated = '<main>\n<img src="a.png" alt="Shipments">\n<img src="b.png">\n</main>\n';
+  const r = run(p, 'post-tool-use', edit(p, 'swap.html', original, original, updated));
+  check('11h fixing one image while breaking another reports the new location at equal count',
+    shape(r, 'PostToolUse') && /^- L3 .*WCAG 1\.1\.1/m.test(r.text) && !r.text.includes('[grew]'), r.stdout);
+  const moved = run(p, 'post-tool-use', edit(p, 'swap.html', updated, '<main>', '<main>\n<p>Labels</p>'));
+  check('11i shifting the reported image down a line does not repeat it', silent(moved), moved.stdout);
+  const open = run(p, 'stop', stopPayload(p));
+  check('11j Stop recognises the shifted image as already shown',
+    /^Still open from the per-edit pass: swap\.html:WCAG 1\.1\.1/m.test(open.text), open.stdout);
+}
+{
+  const p = project();
+  const original = `<main>\n${IMG}</main>\n`;
+  const r = run(p, 'post-tool-use', edit(p, 'shift.html', original, '<main>', '<main>\n<p>Labels</p>'));
+  check('11k inserting a line above a pre-existing defect stays silent in both passes',
+    silent(r) && silent(run(p, 'stop', stopPayload(p))), r.stdout);
+  const added = run(p, 'post-tool-use', edit(p, 'shift.html', `<main>\n<p>Labels</p>\n${IMG}</main>\n`, '</main>', `${IMG}</main>`));
+  check('11l identical images are counted separately and point to the added copy',
+    /^- L4 .*\[grew\] WCAG 1\.1\.1/m.test(added.text), added.stdout);
+}
+{
+  const p = project({ enabled: true, perEdit: false });
+  const original = '<input id="first" tabindex="2">\n<input id="second">\n';
+  const updated = '<input id="first">\n<input id="second" tabindex="2">\n';
+  run(p, 'post-tool-use', edit(p, 'focus.html', original, original, updated));
+  const r = run(p, 'stop', stopPayload(p));
+  check('11m Stop notices a positive tabindex moved to a different control at equal count',
+    shape(r, 'Stop') && /focus\.html:L2 .*\[new\] P12 /.test(r.text), r.stdout);
+  const reassigned = '<input id="first">\n<input id="second">\n<input id="third" tabindex="2">\n';
+  run(p, 'post-tool-use', edit(p, 'focus.html', updated, updated, reassigned));
+  const changed = run(p, 'stop', stopPayload(p));
+  check('11n an equal-count change to an already reported rule gets a fresh Stop line',
+    /focus\.html:L3 .*\[new\] P12 /.test(changed.text), changed.stdout);
+  const moved = `<p>Labels</p>\n${reassigned}`;
+  run(p, 'post-tool-use', edit(p, 'focus.html', reassigned, reassigned, moved));
+  check('11o an unrelated edit does not repeat the Stop finding', silent(run(p, 'stop', stopPayload(p))));
+  run(p, 'post-tool-use', edit(p, 'focus.html', moved, moved, `${moved}<input id="fourth" tabindex="2">\n`));
+  const grew = run(p, 'stop', stopPayload(p));
+  check('11p a growing finding at Stop points past the already reported occurrence',
+    /focus\.html:L5 .*\[grew\] P12 /.test(grew.text), grew.stdout);
+}
+
+{
+  const p = project();
+  const original = '<button class="focus:outline-none">Save</button><p>Old</p>';
+  const result = run(p, 'post-tool-use', edit(p, 'sibling.html', original, 'Old', 'New'));
+  check('11q editing a sibling leaves an existing class finding alone', silent(result), result.stdout);
+  check('11r a sibling edit remains silent at Stop', silent(run(p, 'stop', stopPayload(p))));
 }
 
 // --- 14-16, 18: caps, pause, ignore, quiet ------------------------------------------------
@@ -257,6 +310,28 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
     `${r2.text.length} chars\n${r2.text}`);
   check('14c the Stop pass has its own budget: the many-findings message runs past the per-edit cap',
     r2.text.length > MAX_CHARS, `${r2.text.length} chars`);
+  const q = project({ enabled: true, stop: false });
+  const a = run(q, 'post-tool-use', writeCreate(q, 'many.html', many));
+  const b = run(q, 'post-tool-use', edit(q, 'many.html', many, '</body>', '\n</body>'));
+  check('14d with Stop disabled, overflow points to a manual review and the next edit reports unseen findings',
+    a.text.includes('more') && a.text.includes('review-ui') && !a.text.includes('stop pass')
+    && shape(b, 'PostToolUse') && b.text.split('\n').some((line) => line.startsWith('- L') && !a.text.includes(line)),
+    `${a.text}\n${b.text}`);
+}
+{
+  const p = project();
+  for (let i = 0; i <= MAX_LINES; i += 1) {
+    run(p, 'post-tool-use', writeCreate(p, `item-${i}.html`, `${IMG}<input tabindex="2">\n`));
+  }
+  const first = run(p, 'stop', stopPayload(p));
+  const next = run(p, 'stop', stopPayload(p));
+  const all = `${first.text}\n${next.text}`;
+  check('14e Stop remembers only displayed finding lines and retries every omitted location once',
+    first.text.includes('more') && shape(next, 'Stop') && new Set(all.match(/item-\d+\.html:L2/g)).size === MAX_LINES + 1
+    && (all.match(/ P12 /g) || []).length === MAX_LINES + 1, all);
+  check('14f omitted still-open names survive the cap and do not repeat once delivered',
+    new Set(all.match(/item-\d+\.html:WCAG 1\.1\.1/g)).size === MAX_LINES + 1
+    && (all.match(/:WCAG 1\.1\.1/g) || []).length === MAX_LINES + 1 && silent(run(p, 'stop', stopPayload(p))), all);
 }
 {
   const p = project();
@@ -330,9 +405,12 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
   check('21 a .ts file with html`` markup -> not scanned per edit', silent(r1), r1.stdout);
   const generics = 'export async function load(ids: Array<number>): Promise<void> {\n  const leverage: Map<string, number> = new Map();\n  if (ids.length < 3 && ids.length > 0) leverage.set("a", 1);\n}\n';
   run(p, 'post-tool-use', writeCreate(p, 'logic.ts', generics));
+  run(p, 'post-tool-use', writeCreate(p, 'avatar.ts', 'export const avatar = `<img hidden src="avatar.png">`;\n'));
   const r2 = run(p, 'stop', stopPayload(p));
   check('21b the html`` .ts file is listed at Stop', shape(r2, 'Stop') && r2.text.includes('card.ts:L1'), r2.stdout);
   check('21c a .ts file with only generics is never listed', !r2.text.includes('logic.ts'), r2.stdout);
+  check('21d a boolean attribute before src still qualifies plain script markup at Stop',
+    /avatar\.ts:L1 .*WCAG 1\.1\.1/.test(r2.text), r2.stdout);
 }
 {
   const p = project();
@@ -350,6 +428,21 @@ const CLEAN = '<!doctype html>\n<html lang="en"><head><meta name="viewport" cont
   const q = project({ enabled: true, stop: false });
   run(q, 'post-tool-use', writeCreate(q, 'a.html', IMG));
   check('23c stop:false -> silent at Stop', silent(run(q, 'stop', stopPayload(q))));
+}
+{
+  const p = project({ enabled: true, perEdit: false });
+  for (let i = 0; i <= STOP_MAX_FILES; i += 1) {
+    const content = i === 0 || i === STOP_MAX_FILES ? '<input tabindex="2">\n' : CLEAN;
+    run(p, 'post-tool-use', writeCreate(p, `field-${i}.html`, content));
+  }
+  const first = run(p, 'stop', stopPayload(p));
+  check('23d a session past the file cap checks the latest edit and discloses the unscanned file',
+    STOP_MAX_FILES === 20 && first.text.includes('over 20 file(s)') && first.text.includes('field-20.html:L1')
+    && first.text.includes('1 file(s) queued') && !first.text.includes('field-0.html:L1'), first.stdout);
+  const next = run(p, 'stop', stopPayload(p));
+  check('23e queued files get priority at the next Stop and delivered findings stay silent',
+    next.text.includes('field-0.html:L1') && !next.text.includes('field-20.html:L1')
+    && silent(run(p, 'stop', stopPayload(p))), next.stdout);
 }
 
 {

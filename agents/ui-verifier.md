@@ -31,6 +31,8 @@ What follows is what that file leaves to you.
 
 **Check each catalogue attribution.** Apply § False-positive filters across all roles. In Verification Notes give the trigger and evidence behind any code you add, dispute or receive without its source. Preserve independently supported findings even when removing a code.
 
+**Check prior findings and measurements.** Review delta candidates with both readings by `references/review/08-shared-review-steps.md` § Delta semantics. Merge confirmed regressions before setting any token or flag. Keep unverified resolutions open.
+
 **Settle the cause.** Check each `Origin:` against the base revision. Before a CRITICAL or HIGH leaves you, find the other sites of its cause and place each by § Cross-dimension deduplication.
 
 ## The findings

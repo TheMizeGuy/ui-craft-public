@@ -18,11 +18,13 @@ FLOWS IN SCOPE:
 (or "single component, no multi-step flow in scope")
 ```
 
+For a mixed page, name each region, its unique container selector, files and class. When a class is unknown use `content` for both the scanner and density and state `surface: assumed content`.
+
 ## Doctrine audit
 
 A repo's own rules, pin tests and word-count floors can revert a correct fix. Find the ones that would. Without a project, use only the supplied constraints and mark project checks unavailable.
 
-On an audit of a whole surface with a repository, run `node "<kit>/scripts/audit_doctrine.mjs" <repo-root> --format json`. Its hits are candidates: keep one only when the cited line is a rule in force, about the UI, that applies to the paths in scope; release notes, audit logs and superseded decisions are history. On a diff, skip the script. Either way read what a grep cannot see: the applicable UI instructions, including `AGENTS.md` and `CLAUDE.md` where present, `design/*.md`, the theme README, and the tests and lint rules beside the files in scope that pin a visual value or a minimum amount of text.
+On an audit of a whole surface with a repository, run `node "<kit>/scripts/audit_doctrine.mjs" <repo-root> --format json`. Report a read error, no files scanned or `summary.truncated` as incomplete coverage. Its hits are candidates, so keep one only when the cited line is a rule in force, about the UI, that applies to the paths in scope; release notes, audit logs and superseded decisions are history. On a diff, skip the script. Either way read what a grep cannot see: the applicable UI instructions, including `AGENTS.md` and `CLAUDE.md` where present, `design/*.md`, the theme README, and the tests and lint rules beside the files in scope that pin a visual value or a minimum amount of text.
 
 On a diff, keep only the rules that touch a changed file or would revert a fix you propose. On an audit of a whole surface, each kept rule that enforces **flatness** (it forbids edges, badges, elevation or accent use) or **text volume** (a word-count or heading-count floor) is also a finding: `id` `visual-doctrine-<slug>`, `dimension` `visual`, title beginning `Doctrine: `, MEDIUM, located at the rule, with keep-or-retire put to the owner as the recommended change.
 
@@ -50,7 +52,9 @@ filed as an open question naming the conflict.
 
 ## Delta semantics
 
-Match a prior finding to a current one on `id` + `file`. Then:
+Match a prior finding on `id` + project-relative `file`, accounting for a proven rename. Keep separate causes distinct even under one catalogue code. Before verification, compare evidence from the same route, region, class, state, viewport, scale, locale, theme and settle point with equivalent content and instrumentation. Link both source readings. A width alone supplies no such link. Without provenance or comparable readings, report the gap and skip that comparison.
+
+Send candidates to the verifier before deriving tokens and flags. Resolve each against the applicable floor, a documented product decision or a demonstrated effect on the task. A lower value still within budget can be harmless. Use the confirmed defect's severity and origin. Group findings only after verification.
 
 | Bucket | Condition |
 |---|---|
@@ -59,15 +63,15 @@ Match a prior finding to a current one on `id` + `file`. Then:
 | **STILL OPEN** | Present in both at the same severity |
 | **REGRESSED** | Present in both at a higher severity now |
 | **IMPROVED** | Present in both at a lower severity now |
-| **SUBSTANCE REGRESSED** | The prior ledger carries `measurements` for a width this run also measured, and this run's `accentChroma`, `accentRoles`, `surfaceLevels` or `imagesPerSection` is lower, or its `wordsBeforePrimary`, `orphanParagraphs` or `textOnlySections` is higher, or `utilisation` fell below 60%. Reported with both numbers and filed as a `visual` finding titled `Substance: regressed since <prior timestamp>` at HIGH |
-| **Carried forward** | A prior entry this run did not re-check, because its dimension or its file was out of scope: neither RESOLVED nor STILL OPEN |
+| **SUBSTANCE REGRESSED** | Verified loss of useful accent, hierarchy, imagery or room for the task. Check falls in `accentChroma`, `accentRoles`, `surfaceLevels` or `imagesPerSection`, rises in `wordsBeforePrimary`, `orphanParagraphs` or `textOnlySections`, and crossing below 60% utilisation where that floor applies. Quote both readings on the relevant finding. |
+| **Carried forward** | A prior item whose file, dimension, state or outcome was left unchecked, including missing or inconclusive evidence |
 
 ## Refresh the ledger
 
 After presenting the report, refresh `.claude/ui-craft/last-review.json` in the reviewed repo when writes are allowed. With no project, no stable file identifiers, or an explicit read-only request, report the delta inline and leave the ledger alone.
 
 ```json
-{"schemaVersion": 3, "timestamp": "<ISO 8601>", "scope": "<resolved scope, URL verbatim if supplied>",
+{"schemaVersion": 3, "timestamp": "<ISO 8601>", "scope": "<resolved scope, safe route and measurement context when known>",
  "commit": "<git sha if available>",
  "dimensions": ["<each dimension actually reviewed this run>"],
  "findings": [{"id": "<dimension>-<kebab-slug>", "dimension": "...", "severity": "...",
@@ -76,9 +80,20 @@ After presenting the report, refresh `.claude/ui-craft/last-review.json` in the 
                             "imagesPerSection": 0.6, "wordsBeforePrimary": 22, "orphanParagraphs": 0, "textOnlySections": 0}}}
 ```
 
-`findings` holds the already-there ones too, so a later run can recognise a repeat. `measurements` is optional and keyed by width: the numbers the two scripts printed, copied verbatim, with no estimates; a width not measured again keeps its earlier numbers. It is what lets the next run report **SUBSTANCE REGRESSED**.
+Keep every open finding, including pre-existing, deferred, partial, unresolved and `not shown` items. Preserve all unchecked entries across scopes. On a diff, mark an earlier finding resolved only if the change fixed it and the check proved it. After authorized edits reconcile again against the final files and results, dropping only confirmed fixes and adding verified regressions. Leave the original report intact. Before replacing a ledger, check for concurrent changes and merge those entries or report the conflict.
 
-Carry forward, unchanged, every prior entry this run did not re-check (its dimension is absent from `dimensions`, or its file was not read), whether or not the skill loaded the ledger as a baseline, so a narrow review never erases a wider one. On a diff, an earlier finding is resolved only when this change touched and fixed it.
+`measurements` is optional. Each width can describe only one context. Use the recorded scope and matching saved readings to identify it. Keep detailed readings per screen in evidence. With incompatible or ambiguous contexts, retain the original measurements with their supporting evidence and skip ambiguous comparisons. A performance-only pass preserves the measurements. Use these scalar values from the scripts, omitting unavailable values rather than inventing zeroes.
+
+| Ledger field | Reading |
+|---|---|
+| `utilisation` | Density `utilisation`, including the percent sign |
+| `wordsBeforePrimary` | Density `wordsBeforePrimary` |
+| `orphanParagraphs` | Density `orphanParagraphs.count` |
+| `textOnlySections` | Density `sectionRows.textOnlySections` |
+| `accentChroma` | Substance `accent.chroma` when present. Check loss of a previously visible accent separately. |
+| `accentRoles` | Substance `accentRoles.length` |
+| `surfaceLevels` | Substance `surfaceLevels` |
+| `imagesPerSection` | Substance `imagesPerSection` when sections exist |
 
 ## Save a verified learning
 

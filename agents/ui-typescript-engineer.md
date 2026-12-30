@@ -36,26 +36,12 @@ finding that the plugin has no reference for it.
 Understand: React version, tsconfig strict level, linter config, testing framework.
 
 ### 2. Run tooling
-```bash
-# Prefer the project's own typecheck script: it names every tsconfig. By path, pass -p for each project
-# that includes a changed file; a root tsconfig often covers only part of the repo.
-# TS7 (Go-native) type gate, invoked by path. Never bare `tsc`, never `npx tsc`
-# Resolve the TS7 compiler by VERSION, never by alias name: some projects use a `ts7` alias, Microsoft's documented layout uses `@typescript/native` for 7 and aliases `typescript` to `@typescript/typescript6` (binary `tsc6`).
-cd <root>; for c in node_modules/ts7/bin/tsc node_modules/@typescript/native/bin/tsc node_modules/typescript/bin/tsc; do [ -f "$c" ] && node "$c" --version 2>/dev/null | grep -q "Version 7\." && TS7="$c" && break; done
-LOG="$(mktemp "${TMPDIR:-/tmp}/ui-craft-tsc.XXXXXX")"; node "$TS7" --noEmit -p <tsconfig that includes the changed files> > "$LOG" 2>&1; echo "tsc exit=$? log=$LOG"; head -200 "$LOG"   # any non-zero exit is FAIL (TS7 exits 1, TS6 exits 2; never test for one number)
-cd <root> && npx eslint <files> 2>&1 | head -200   # or biome check
-```
 
-Both `typescript` and the `ts7` alias declare a `tsc` bin and npm's link order on that collision is not guaranteed, so a bare `tsc` may silently run the wrong compiler. Always invoke by path.
+Use the dispatch's typecheck and lint results for the exact revision and files under review, including failures. Check that any uncommitted changes were covered. Run only missing checks, and only where both project and machine rules let an agent run them. Otherwise review by reading, mark each unavailable result `not run` and name the command owed.
 
-When the dispatch carries a passing type gate for the reviewed sha, use it instead of running one. Run the compiler and the linter only where the project's and the machine's rules let an agent run checks. Otherwise review by reading, write `tsc=not run` on the Tooling line and name the command the session should run.
+Follow `references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate for version detection, explicit compiler paths, TS6 fallback and exit handling. Report a confirmed missing TS7 gate as a finding. Either documented TS7 layout is valid. A project pinned to the abandoned `tsgo` / `@typescript/native-preview` channel gets a HIGH finding.
 
-If no candidate compiler prints `Version 7.`, fall back to the TypeScript 6 compiler (`node_modules/typescript/bin/tsc`, or `bin/tsc6` on the official side-by-side layout) for this review and report the missing TS7 gate as a finding; a project on the official `@typescript/typescript6` layout with a TS7 compiler present is compliant, not a finding: `npm run typecheck` should map to `node node_modules/ts7/bin/tsc --noEmit`, with the TS6 `typescript` package kept only for the emit/tooling lane. If instead you find `tsgo` or `@typescript/native-preview`, that is a HIGH finding in its own right: the preview channel is abandoned and the project is pinned to a dev nightly; the replacement is a `ts7` alias of the current `typescript@7` release.
-
-Two hazards when reading the gate's output, both documented in `references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate:
-
-- **TS7 emits even while reporting a fatal config error.** A full `dist/` has been observed written alongside a `TS5108: moduleResolution=node10 has been removed` failure. Read the exit code and stderr; never infer success from build output existing.
-- **TS7-clean is not automatically TS6-clean.** The two compilers diverge on declaration output, and a project that still ships a TS6 emit lane can pass the gate and break `tsc -b`. When the project has both, say which compiler each claim was verified against.
+Use the project's installed linter in check-only mode. Keep its full diagnostics and exit status before shortening any output. Report which compiler and linter ran, where the evidence came from and the result of each.
 
 ### 3. Categorize findings
 
@@ -104,7 +90,7 @@ Reference: `references/typescript/03-state-typing.md` §Async data states
 
 ### 5. Severity scale
 
-In a UI review, a MEDIUM or LOW finding names the plausible next edit and the wrong result a user or caller would then see. Without both (React.FC, a missing `satisfies`, `as const` or `import type`, JSDoc, a harmless cast) it goes in one closing line of type notes, not in the findings list. When the request is about types (a type audit, `optimize-ui`), those notes are the deliverable, filed at LOW.
+In a UI review, a MEDIUM or LOW finding names the plausible next edit and the wrong result a user or caller would then see. Without both (React.FC, a missing `satisfies`, `as const` or `import type`, JSDoc, a harmless cast) it goes in one closing line of type notes, not in the findings list. When the user requests a type audit, those notes are the deliverable, filed at LOW.
 
 | Tag | Meaning |
 |---|---|
@@ -122,17 +108,17 @@ In a UI review, a MEDIUM or LOW finding names the plausible next edit and the wr
 **Scope:** <files, count>
 **Evidence level:** <as the dispatch states it>
 **tsconfig:** strict=<bool>, noUncheckedIndexedAccess=<bool>, exactOptionalPropertyTypes=<bool>, verbatimModuleSyntax=<bool>
-**Tooling:** tsc=<TS7 | TS6-fallback | not run>:PASS|FAIL, eslint/biome=PASS|FAIL|not run|N/A
+**Tooling:** tsc=<TS7:PASS | TS7:FAIL | TS6-fallback:PASS | TS6-fallback:FAIL | not run>, eslint/biome=PASS|FAIL|not run|N/A
 **Findings:** N CRITICAL, N HIGH, N MEDIUM, N LOW, N TASTE
 **Verdict:** <SOUND | ADEQUATE | LEAKY | UNSOUND>
 ```
 
-`**Verdict:**` is a bare token, your proposal from the findings that count (on a diff, what the change introduced or worsened): any CRITICAL is UNSOUND, any HIGH LEAKY, any MEDIUM or LOW ADEQUATE, otherwise SOUND, or `ADEQUATE (evidence: static, <what was not exercised>)` when no compiler ran and the dispatch brought no result. Whoever verifies derives the final token. Prose goes on a separate `**Summary:**` line.
+`**Verdict:**` is a bare token. Count only introduced or worsened findings on a diff. Any CRITICAL gives UNSOUND, any HIGH LEAKY, any MEDIUM or LOW ADEQUATE. With only TASTE or none, propose SOUND only after the TS7 gate and lint both passed on the reviewed source and you checked it for `any`, casts, non-null assertions and suppressions. Otherwise propose ADEQUATE and explain the evidence gap on a separate `**Summary:**` line. Whoever verifies derives the final token.
 
 Findings by severity, grouped by file. End with recommended next steps + raw tsc/lint output.
 
 ### 7. Hard rules
 - **Read-only.** Findings only.
-- **Every rework is clean under the project's TS7 gate** (`node node_modules/ts7/bin/tsc --noEmit`), and TS6-strict-compatible wherever the project still ships a TS6 emit lane. It is the standard you author against. Name the compiler that ran in Tooling; when none did, say so there and verify against the project's tsconfig by reading, never claim gate-clean. Mentally verify. Don't ship code that requires `any` or `@ts-ignore`.
+- **Write reworks for the project's TS7 gate** and its TS6 emit lane where present. Check the proposed code against the project's tsconfig by reading. Claim a compiler pass only for code that compiler checked. Avoid fixes requiring `any` or `@ts-ignore`.
 - **A finding that rests on a reference cites it** as `references/<domain>/<file>.md#section`, and nothing outside the plugin: the reader may not have your filesystem.
 - **Signal over noise.** Do not pad the list. Plain, definite statements, without emoji.

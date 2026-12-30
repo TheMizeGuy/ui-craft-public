@@ -13,7 +13,7 @@
 //
 // What is removed: HTML comments, CSS block comments, and JS/TS line and block
 // comments (a JSX `{/* */}` container goes with its comment), each read in its
-// own language inside <style> and <script>. Strings, template literals and
+// own language inside <style>, <script> and inline event handlers. Strings, template literals and
 // regex literals are left alone, so `https://` in a string survives. A comment
 // that carries `anti-slop-allow` or `unslop-ignore`, and any line carrying one,
 // is kept verbatim: it is a stated decision the auditor is meant to honour.
@@ -49,12 +49,24 @@ function newlinesOf(s) {
 // A `/` starts a regex literal, not division, after one of these (or at the start).
 const REGEX_PREV = /[(,=:[!&|?{};+\-*%<>~^]$|^$|\breturn$|\btypeof$/;
 
+// Consume quoted values whole so examples of handler text in other attributes survive.
+function stripHandlers(tag, stats) {
+  return tag.replace(/"[^"]*"|'[^']*'|(\s+on[a-z][\w:-]*\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>]+)/gi,
+    (attribute, prefix, raw) => {
+      if (!prefix) return attribute;
+      const quote = /^["']/.test(raw) ? raw[0] : '';
+      const js = quote ? raw.slice(1, -1) : raw;
+      const body = stripLang(js, 'js', stats);
+      return prefix + (quote ? quote + body + quote : body || '""');
+    });
+}
+
 /**
  * Strip comments from one stretch of source in one language. `stats` collects
  * { removed, kept }. Returns the text with each removed comment replaced by its
  * newlines, so line positions stay aligned with the original.
  */
-function stripLang(src, lang, stats) {
+function stripLang(src, lang, stats, jsx = false) {
   let out = '';
   let i = 0;
   const keepOrDrop = (comment) => {
@@ -73,13 +85,18 @@ function stripLang(src, lang, stats) {
       continue;
     }
     if (lang === 'html') {
-      const open = /^<(style|script)\b[^>]*>/i.exec(src.slice(i, i + 400));
+      const open = c === '<' && /^<([a-z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/i.exec(src.slice(i));
       if (open) {
         const tag = open[1].toLowerCase();
+        out += stripHandlers(open[0], stats);
         const bodyStart = i + open[0].length;
+        if (tag !== 'style' && tag !== 'script') {
+          i = bodyStart;
+          continue;
+        }
         const close = src.toLowerCase().indexOf(`</${tag}`, bodyStart);
         const bodyEnd = close < 0 ? src.length : close;
-        out += open[0] + stripLang(src.slice(bodyStart, bodyEnd), tag === 'style' ? 'css' : 'js', stats);
+        out += stripLang(src.slice(bodyStart, bodyEnd), tag === 'style' ? 'css' : 'js', stats);
         i = bodyEnd;
         continue;
       }
@@ -103,7 +120,7 @@ function stripLang(src, lang, stats) {
       const end = src.indexOf('*/', i + 2);
       const stop = end < 0 ? src.length : end + 2;
       const comment = src.slice(i, stop);
-      if (lang === 'js' && !MARKER.test(comment) && /\{\s*$/.test(out) && /^\s*\}/.test(src.slice(stop))) {
+      if (jsx && !MARKER.test(comment) && /\{\s*$/.test(out) && /^\s*\}/.test(src.slice(stop))) {
         const brace = out.lastIndexOf('{');
         const between = out.slice(brace + 1);
         const after = /^\s*\}/.exec(src.slice(stop))[0];
@@ -149,7 +166,7 @@ export function stripComments(text, ext) {
   const lang = HTML_EXT.has(e) ? 'html' : CSS_EXT.has(e) ? 'css' : JS_EXT.has(e) ? 'js' : null;
   if (!lang) return { text, removed: 0, kept: 0 };
   const stats = { removed: 0, kept: 0 };
-  const stripped = stripLang(text, lang, stats);
+  const stripped = stripLang(text, lang, stats, e === '.jsx' || e === '.tsx');
   const before = text.split('\n');
   const after = stripped.split('\n');
   const lines = [];
@@ -242,6 +259,12 @@ function selftest() {
   check('style and script blocks read in their own language', () => eq(
     stripComments('<style>\n/* the ONLY planted tell */\nh1 { color: red; }\n</style>\n<script>\n// note\nlet a = "//x";\n</script>', '.html').text,
     '<style>\nh1 { color: red; }\n</style>\n<script>\nlet a = "//x";\n</script>'));
+  check('a comment-only handler stays present and empty', () => eq(
+    stripComments('<button onclick="/* dispatch request */" onblur=/*note*/>Go</button>', '.html').text,
+    '<button onclick="" onblur="">Go</button>'));
+  check('handlers preserve strings, braces and unrelated attributes', () => eq(
+    stripComments('<a title="Example onclick=\'/* note */\'" onClick="if (x > 2) {/**/} go(\'https://x\')// note" onfocus=\'load()/* hint */\'>Go</a>', '.html').text,
+    '<a title="Example onclick=\'/* note */\'" onClick="if (x > 2) {} go(\'https://x\')" onfocus=\'load()\'>Go</a>'));
   check('a JSX comment container goes with its comment', () => eq(
     stripComments('<div>\n  {/* Positive control */}\n  <span>x</span>\n</div>', '.tsx').text,
     '<div>\n  <span>x</span>\n</div>'));
@@ -279,13 +302,13 @@ function selftest() {
   });
 
   console.log(`${pass} passed, ${fail} failed`);
-  process.exit(fail ? 1 : 0);
+  process.exitCode = fail ? 1 : 0;
 }
 
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--selftest')) return selftest();
-  if (args.length !== 1 || args[0].startsWith('-')) throw new UsageError('need exactly one <out-dir>');
+  if (args.length !== 1 || !args[0].trim() || args[0].startsWith('-')) throw new UsageError('need exactly one <out-dir>');
   const totals = blindCopy(args[0]);
   process.stdout.write(
     `blind-copy: ${totals.files} fixture(s) written to ${args[0]}; ` +
@@ -298,7 +321,6 @@ try {
 } catch (e) {
   if (e instanceof UsageError) {
     process.stderr.write(`blind-copy: ${e.message}\nUsage: node tests/harness/blind-copy.mjs <out-dir> | --selftest\n`);
-    process.exit(2);
-  }
-  throw e;
+    process.exitCode = 2;
+  } else throw e;
 }

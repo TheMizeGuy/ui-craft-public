@@ -68,11 +68,13 @@ detection step.
 
 ## Performance-aware design
 
-| Signal | Threshold | Why the reviewer cares |
+Apply the [Core Web Vitals](https://web.dev/articles/vitals) thresholds to field data at the 75th percentile. A laboratory trace supports a diagnosis for the conditions it recorded.
+
+| Signal | Good at p75 | Why the reviewer cares |
 |---|---|---|
-| LCP | < 2.5s | Slow first impression |
-| INP | < 200ms | Interactions feel immediate |
-| CLS | < 0.1 | Layout instability users experience as jank |
+| LCP | <= 2.5s | Slow first impression |
+| INP | <= 200ms | Interactions feel immediate |
+| CLS | <= 0.1 | Layout instability users experience as jank |
 
 ### Design choices worth flagging
 

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +77,12 @@ try {
       'scripts/audit_doctrine.mjs']) {
       assert.equal(read(kit, file), read(root, file));
     }
+    for (const script of ['ci/ui-craft-gate.sh', 'ci/selftest.sh']) {
+      assert.equal(read(kit, script), read(root, script));
+      if (process.platform !== 'win32') assert.ok(statSync(join(kit, script)).mode & 0o100, script);
+    }
+    const citations = run(join(root, 'scripts/check_references.mjs'), installed);
+    assert.equal(citations.status, 0, citations.stderr + citations.stdout);
     assert.match(read(kit, 'NOTICE.md'), /Apache License, Version 2\.0/);
     if (existsSync(join(root, 'LICENSE'))) assert.equal(read(kit, 'LICENSE'), read(root, 'LICENSE'));
     const scan = run(join(kit, 'scripts/scan_tells.mjs'), join(root, 'tests/corpus/fixtures/icon-only-button.html'),

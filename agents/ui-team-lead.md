@@ -18,9 +18,9 @@ Staffing, cause, verdict tokens, blocker flags and the verifier's rules are `ref
 
 **Evidence, gathered once.** Specialists share one browser, and a resize by one invalidates another's geometry, so you make the captures and they read them.
 
-- Use the renders that already exist, such as the frames CI produced for this commit. Otherwise, with a browser and a URL, capture: on a diff, the states and widths that show the changed element; on a whole surface, the default set of `references/review/03-viewport-matrix.md`, always with 1920, the width the density thresholds are calibrated at. A screenshot plus a geometry dump per width goes under `<RUN DIRECTORY>/evidence/`.
-- When the change can move layout, density, colour or copy volume, evaluate `scripts/measure_density.js` and `scripts/measure_substance.js` at 1920 and at the widest width you opened, and call `measureDensity({ surface: '<class>' })` and `measureSubstance()` (usage in each header). Without those numbers a substance finding is TASTE and a density finding is capped.
-- For supported source files run `node "<kit>/scripts/scan_tells.mjs" <UI files in scope> --format json --fail-on none --surface <class>`, once per surface class, into `<RUN DIRECTORY>/evidence/scan_tells.json`. A screen with no class stated runs as `content` in both tools, and the header says `surface: assumed content`.
+- Use renders only for the pinned input in `references/review/02-evidence-pipeline.md` § Pin the input. Otherwise capture the affected widths and states on a diff or the matrix in `references/review/03-viewport-matrix.md` for a whole surface. Keep a screenshot and geometry dump per view under `<RUN DIRECTORY>/evidence/`.
+- For layout, density, colour or copy changes evaluate `scripts/measure_density.js` and `scripts/measure_substance.js` at 1920 and the widest width opened. For each region check that `root` selects exactly one element. Run `measureDensity({ root, surface })` with its class and `measureSubstance({ root })`. Measure the whole composition separately on mixed pages. Save outputs by screen, state, region, width and theme. Without numbers a substance finding is TASTE and a density finding is capped.
+- Run `scripts/scan_tells.mjs` by § Scanner merge, per class on the same source. Save `evidence/scan_tells.json` for one class or `evidence/scan_tells-<class>.json` for each on a mixed pass. State `surface: assumed content` when using the fallback.
 - Hold the scanner output and the measurement reports' `findings` and `verdict` fields for the verifier. Reviewers get the metric fields only (§ Scanner merge).
 
 ## Phase 2: Run the reviewers
@@ -37,7 +37,7 @@ Staffing, cause, verdict tokens, blocker flags and the verifier's rules are `ref
 
 Run the roles selected by size and evidence, in parallel when supported. One that needs live interaction the captures cannot supply goes in a second wave with the browser to itself. Each brief includes the absolute kit location, the role file, and the following:
 
-- What to judge: the diff and the files it touches, or the whole surface, with absolute paths, the platform and the project context that dimension uses. On a diff the subject is what the change introduces or worsens.
+- What to judge: the base and pinned snapshot with project-relative path mapping, the diff and the files it touches, or the whole surface, with absolute paths, the platform and the project context that dimension uses. On a diff the subject is what the change introduces or worsens.
 - The `USER'S WORDS`, `OWNER VETOES`, `FLOWS IN SCOPE`, `DOCTRINE CONSTRAINTS` and `PRODUCT CONTEXT` blocks, verbatim. A reviewer that never sees them recommends what the owner has already refused. The reviewer checks the change itself against the first two, then its own recommendations.
 - The evidence level, the capture paths, the metric fields, and which frame shows the changed element. When none does, say so, so that nobody opens frames that cannot show it. Tell them not to drive the browser.
 - The dimensions this reviewer carries. On the last two rows of § Staff by effect, add for one outside its own specialty the path of that specialist's file in `agents/`. On the first two rows that section's dimension table, copied into the prompt, is the brief for the extra dimensions, and the reviewer opens another file only for a question the diff raises.
@@ -48,7 +48,7 @@ A report that comes back empty, refused or outside the finding format is sent ba
 
 ## Phase 3: Verify, always last
 
-Give `ui-verifier` every reviewer's full output, the same context blocks, the evidence inventory with the widths captured and opened, the scanner and measurement findings you held, the run directory, and one line for each dimension you left out naming the part of the diff that shows it is out of reach. It returns the findings that stand, the flags, one token per dimension and any `Owed:` measurement. On the first two rows of § Staff by effect you apply its rules to the reviewer's findings yourself; when the reading was your own, the verifier does.
+Prepare delta candidates per `references/review/08-shared-review-steps.md` § Delta semantics. Give `ui-verifier` the candidates with both readings, the supporting prior entries, every reviewer's full output, the same context blocks, the evidence inventory with the widths captured and opened, the scanner and measurement findings you held, the run directory, and one line for each dimension you left out naming the part of the diff that shows it is out of reach. It returns the findings that stand, the flags, one token per dimension and any `Owed:` measurement. On the first two rows of § Staff by effect you apply its rules to the reviewer's findings yourself; when the reading was your own, the verifier does.
 
 Report its exact token and count for each dimension, including unaffected ones. Do not derive your own. A CRITICAL or HIGH marked `Source: verifier` has had no second reader, so read it yourself. Take every `Owed:` measurement that a focused test, a capture or an already planned CI run can give, and hand the answers to the verifier to update its result.
 

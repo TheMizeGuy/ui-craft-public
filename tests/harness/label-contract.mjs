@@ -7,11 +7,7 @@
 //   node label-contract.mjs [--labels <path>] [--catalogue <path>] [--format text|json]
 //
 // The catalogue is the source of truth. A label that disagrees is a wrong
-// label, never a wrong table: the corpus records what the catalogue says a tell
-// is worth, and a corpus that quietly re-rates a tell makes the harness measure
-// its own opinion instead of the plugin's. Severity is informational to
-// score-review.mjs (it never enters a match), which is exactly why nothing else
-// catches a drifted label, and why this check exists.
+// label, never a wrong table. Split labels can require different severity classes.
 //
 // Exit codes: 0 = every label agrees, 1 = at least one disagrees,
 // 2 = usage error or a malformed input. Zero dependencies.

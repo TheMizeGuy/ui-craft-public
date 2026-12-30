@@ -108,16 +108,15 @@ let coveredLabelCount = 0;
 for (const fixture of LABELS.fixtures) {
   const expected = fixture.expected || [];
   if (!expected.length) continue;
-  const wanted = [...new Set(expected.map((e) => e.tellRef).filter((t) => covered.has(t)))];
+  const wanted = expected.filter(e => e.scannerRule !== null && (e.scannerRule || covered.has(e.tellRef)));
   if (!wanted.length) continue;
   const { findings } = scanFile(join(FIXTURES, fixture.file));
-  const got = new Set(findings.map((f) => f.tellRef));
-  for (const tellRef of wanted) {
+  for (const { tellRef, scannerRule } of wanted) {
     coveredLabelCount += 1;
     check(
-      `${fixture.file} reports ${tellRef}`,
-      got.has(tellRef),
-      `got [${[...got].join(', ') || 'nothing'}]`,
+      `${fixture.file} reports ${tellRef}${scannerRule ? ' via ' + scannerRule : ''}`,
+      findings.some(f => f.tellRef === tellRef && (!scannerRule || f.id === f.dimension + '-' + scannerRule)),
+      `got [${findings.map(f => f.id).join(', ') || 'nothing'}]`,
     );
   }
 }
@@ -204,6 +203,8 @@ try {
   check('exit 2 on a missing --format value', run([control, '--format']).status === 2);
   check('exit 2 on a bad --surface value', run([control, '--surface', 'poster']).status === 2);
   check('exit 2 on a bad --fail-on value', run([control, '--fail-on', 'sometimes']).status === 2);
+  check('an inherited property is not a surface', run([control, '--surface', 'constructor']).status === 2);
+  check('an inherited property is not a fail level', run([control, '--fail-on', '__proto__']).status === 2);
 
   const unsupported = join(scratch, 'notes.rtf');
   writeFileSync(unsupported, 'plain text');
@@ -289,6 +290,23 @@ try {
   check('the scannable file keeps its findings', Boolean(mixedParsed && mixedParsed.summary.files === 1 && mixedParsed.findings.length === 2));
   check('a skipped file prints one stderr line', /skipped: .*notes\.rtf/.test(mixed.stderr), mixed.stderr);
 
+  const binary = join(scratch, 'binary.css');
+  writeFileSync(binary, 'a\0b');
+  const binaryRun = run([binary]);
+  check('binary-only input exits 2 with a reason', binaryRun.status === 2 && /binary file/.test(binaryRun.stderr));
+  const withBinary = run([binary, control, '--format', 'json']);
+  const report = JSON.parse(withBinary.stdout);
+  check('binary input is skipped and excluded from the scanned file count',
+    withBinary.status === 0 && report.summary.files === 1 && report.skipped.length === 1 &&
+    report.skipped[0].file === binary && /binary/.test(report.skipped[0].reason));
+
+  const manyPath = join(scratch, 'many.css');
+  writeFileSync(manyPath, '.card { transition: all 1s; }\n'.repeat(4000));
+  const many = run([manyPath, '--format', 'json']);
+  let last;
+  try { last = JSON.parse(many.stdout).findings.find((f) => f.tellRef === 'D2')?.occurrences.at(-1); } catch { /* checked below */ }
+  check('the CLI flushes large piped JSON through the final occurrence', many.status === 1 && last?.line === 4000, many.stderr);
+
   const astro = join(scratch, 'card.astro');
   writeFileSync(astro, '---\nconst title = "Ledger";\n---\n<article class="card"><h2>{title}</h2><p>Balances reconcile nightly.</p></article>\n');
   check('an .astro file is scanned', run([astro]).status === 0);
@@ -308,6 +326,10 @@ try {
   const compText = run([component]);
   check('coverage notes go to stderr with the floor sentence once',
     /coverage: page-level rules/.test(compText.stderr) && (compText.stderr.match(/A clean result is a floor/g) || []).length === 1, compText.stderr);
+  const mdx = scanContent(join(scratch, 'Controls.mdx'), '<button><svg /></button>');
+  check('MDX runs markup checks and reports page and declared-CSS coverage',
+    mdx.findings.some((f) => f.tellRef === 'U13') && mdx.coverage.some((c) => c.rules.includes('no-viewport-meta')) &&
+    mdx.coverage.some((c) => c.rules.includes('low-contrast')) && !mdx.coverage.some((c) => c.rules.includes('icon-only-control-no-name')));
 
   // --- the rule-scoped waiver ---------------------------------------------------
   const gradientLine = /(\n)(\s*background-clip: text;)/;
@@ -421,6 +443,16 @@ try {
   // Class fingerprints read cn(), clsx and multi-line attributes, once per element.
   const cnCard = 'export const A = () => (<>\n' + '<div className={cn("rounded-full bg-blue-100 p-3", a && "ring-2")} />\n'.repeat(3) + '</>);\n';
   probe('tinted wrappers through cn()', 'cn.tsx', cnCard, 'V1', true);
+  const iconWrappers = [
+    '<span class="rounded-full bg-blue-100 p-1"><svg /></span>',
+    '<span class="rounded-md bg-red-50 p-2"><svg /></span>',
+    '<span class="rounded-xl bg-green-200 p-3"><svg /></span>',
+  ];
+  probe('three different tinted wrappers', 'icons.html', iconWrappers.join('\n'), 'V1', false);
+  const repeated = [...iconWrappers, '<span class="flex bg-blue-100 p-1 rounded-full"><svg /></span>', iconWrappers[0]].join('\n');
+  const v1 = scanContent(join(scratch, 'icons.html'), repeated).findings.find((f) => f.tellRef === 'V1');
+  check('only repeated treatments count regardless of class order', v1?.occurrences.map((o) => o.line).join() === '1,4,5');
+  probe('waiving one wrapper leaves only two identical ones', 'icons.html', '<!-- anti-slop-allow: V1 -- approved -->\n' + repeated, 'V1', false);
   probe('a ternary that never holds the whole set', 'arms.tsx', 'export const A = () => (<>\n' + '<div className={on ? "rounded-full bg-blue-100" : "p-3"} />\n'.repeat(3) + '</>);\n', 'V1', false);
   probe('one radius class on three controls', 'controls.tsx', 'export const F = () => (<form>\n' + '<button className="rounded-full px-4">Go</button>\n'.repeat(3) + '</form>);\n', 'D1', true);
 
@@ -434,6 +466,25 @@ try {
   probe('three buttons with the trio', 'buttons.css', card('.btn-primary') + card('.btn-secondary') + card('button'), 'Strongest-10 #1', false);
   probe('a hover shadow on two framed cards', 'cards-hover.css', card('.plan', '') + card('.feature', '') + '.plan:hover, .feature:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }\n', 'Strongest-10 #1', false);
 
+  probe('pre-v4 shadcn HSL tokens', 'init.css', ':root{--background:0 0% 100%;--foreground:222.2 84% 4.9%;--primary:222.2 47.4% 11.2%}', 'S1', true);
+  probe('one HSL token and a custom alpha value', 'custom.css', ':root{--background:0 0% 100%;--foreground:222.2 84% 4.9% / 50%}', 'S1', false);
+
+  probe('outline removed on keyboard focus', 'removed.css', 'button:focus-visible { outline: none; }', 'U3', true);
+  probe('a ring on a different selector', 'other.css', 'button:focus { outline: none; } a:focus-visible { outline: 2px solid teal; }', 'U3', true);
+  probe('a shadow ring in the same block', 'shadow.css', 'button:focus-visible { outline: 0; box-shadow: 0 0 0 2px teal; }', 'U3', false);
+  for (const shadow of ['0 0 0 0 transparent', '0 0 0 0 red', '0 0 0 2px #0000', 'rgba(5,6,7,0) 0 0 0 3px', 'none !important']) {
+    probe('an invisible ring ' + shadow, 'no-paint.css', `button:focus { outline: none; box-shadow: ${shadow}; }`, 'U3', true);
+  }
+  probe('a visible second ring', 'multi.css', 'button:focus { outline: none; box-shadow: 0 0 transparent, 0 0 0 2px teal; }', 'U3', false);
+  probe('a transparent border', 'border.css', 'button:focus { outline:none; border: 2px solid transparent; }', 'U3', true);
+  probe('a zero-width arbitrary ring', 'no-ring.html', '<button class="focus:outline-none focus-visible:ring-[0px]">Go</button>', 'U3', true);
+  probe('a shared keyboard ring', 'shared.css', 'a:focus, button:focus { outline: none; } :focus-visible { outline: 2px solid teal; }', 'U3', false);
+  probe('pointer-only outline reset', 'pointer.css', 'button:focus:not(:focus-visible) { outline: none; }', 'U3', false);
+  probe('a nonzero outline', 'fraction.css', 'button:focus-visible { outline: 0.25rem solid teal; }', 'U3', false);
+  probe('keyboard reset with no ring', 'visible-bare.html', '<button class="focus-visible:outline-none">Save</button>', 'U3', true);
+  probe('a zero-width ring', 'zero.html', '<button class="focus:outline-none focus-visible:ring-0">Save</button>', 'U3', true);
+  probe('a ring on a different button', 'other.html', '<button class="focus:outline-none">Save</button><button class="focus-visible:ring-2">Back</button>', 'U3', true);
+
   // Tailwind forms of U3 and P3.
   probe('focus:outline-none with nothing to replace it', 'outline.html', '<button class="focus:outline-none px-3">Save</button>\n', 'U3', true);
   probe('focus:outline-none with a focus ring', 'ring.html', '<button class="focus:outline-none focus:ring-2 px-3">Save</button>\n', 'U3', false);
@@ -446,6 +497,29 @@ try {
   probe('min-h-screen with a dvh class', 'dvh.html', '<main class="min-h-screen min-h-dvh">x</main>\n', 'P3', false);
   probe('fixed bottom nav', 'bottom.html', '<nav class="fixed inset-x-0 bottom-0 h-16">x</nav>\n', 'P3', true);
   probe('fixed bottom nav with a safe-area pad', 'bottom-safe.html', '<nav class="fixed inset-x-0 bottom-0 h-16 pb-[env(safe-area-inset-bottom)]">x</nav>\n', 'P3', false);
+
+  for (const [code, first, second] of [
+    ['P3', '.a{position:fixed;bottom:0}', '.b{position:fixed;bottom:0}'],
+    ['P1', '@media (min-width: 700px) { .tile { display: grid } }', '@media (min-width: 900px) { .tile { display: flex } }'],
+  ]) {
+    const path = join(scratch, 'responsive.css');
+    const body = first + '\n' + second;
+    const both = scanContent(path, body).findings.find((f) => f.tellRef === code);
+    check(code + ' keeps all occurrences for the hook', both?.occurrences.length === 2 &&
+      both.occurrences.every((o, i) => o.line === i + 1 && [first, second][i].startsWith(o.match, o.column - 1)));
+    const marked = scanContent(path, '/* anti-slop-allow: ' + code + ' -- approved */\n' + body);
+    const remaining = marked.findings.find((f) => f.tellRef === code);
+    check(code + ' waives only the first occurrence', marked.suppressed === 1 && remaining?.line === 3 && remaining.occurrences.length === 1);
+  }
+
+  probe('a multiline media cap', 'cap.css', '@media (min-width: 900px) {\n  .page { width: 720px; }\n}', 'L13', false);
+  probe('a multiline container cap', 'cap.css', '@container panel (min-width: 720px) {\n  .page { width: 720px; }\n}', 'L13', false);
+  probe('a width exceeding the query', 'excess.css', '@media (min-width: 700px) { .page { width: 720px; } }', 'L13', true);
+  probe('a query with an unguarded alternative', 'alternative.css', '@media (min-width: 900px), print { .page { width: 720px; } }', 'L13', true);
+  const widths = '@media (min-width: 900px) { .page { width: 720px; } } .other { width: 720px; }';
+  const shell = scanContent(join(scratch, 'shell.css'), widths).findings.find((f) => f.id === 'responsive-fixed-page-shell');
+  check('only the declaration inside the query is exempt, even on a shared line',
+    shell?.occurrences.length === 1 && shell.occurrences[0].column === widths.lastIndexOf('width: 720px') + 1);
 
   // The control lede budget is 25 words.
   const lede = (n) => `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main><h1>Ledger</h1><p>${'word '.repeat(n)}</p><table><tr><td>1</td></tr></table></main></body></html>\n`;
@@ -464,6 +538,9 @@ try {
   probe('middot runs inside a script string', 'dots-script.html', `<!doctype html><html lang="en"><body><script>const meta = '${dots}';</script><p>Ledger</p></body></html>\n`, 'T15', false);
   probe('the same middot runs on the page', 'dots-page.html', `<!doctype html><html lang="en"><body><p>${dots}</p></body></html>\n`, 'T15', true);
   probe('lorem ipsum inside a template', 'lorem-tpl.html', '<template><p>Lorem ipsum dolor sit amet.</p></template>\n<p>Ledger</p>\n', 'W1', false);
+  probe('lorem ipsum in a Vue template', 'Ledger.vue', '<template><p>Lorem ipsum</p></template>', 'W1', true);
+  probe('Vue template chrome', 'Ledger.vue', '<template>' + dots + '</template>', 'T15', true);
+  probe('Vue script copy outside the template', 'Ledger.vue', '<script setup>const text = "<h1>The future of Lorem ipsum</h1>";</script>\n<template><p>Ledger</p></template>', 'W1', false);
 
   // A raster buried under an opacity below 0.1 is not imagery.
   const icons = '<svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>';
@@ -532,6 +609,18 @@ try {
   probe('a 24px round element pulsing forever', 'dot-big.css', dot('infinite', 24), 'V11', false);
   probe('animate-ping on a rounded-full dot', 'ping.html', '<span class="h-2 w-2 rounded-full bg-green-500 animate-ping"></span>\n', 'V11', true);
 
+  const imageTags = '\n  <img\n    src="a.png"\n  />\n<img src="b.png"\n  alt="photo">';
+  const altHits = scanContent(join(scratch, 'images.html'), imageTags).findings.find((f) => f.tellRef === 'WCAG 1.1.1');
+  check('multiline image and placeholder positions use the opening tag and the alt attribute',
+    altHits?.occurrences.length === 2 && altHits.occurrences[0].line === 2 && altHits.occurrences[0].column === 3 &&
+    altHits.occurrences[0].match.startsWith('<img\n') && altHits.occurrences[1].line === 6 &&
+    altHits.occurrences[1].column === 3 && altHits.occurrences[1].match === 'alt="photo"');
+  probe('data-alt and a quoted alt string', 'data-alt.html', '<img src="a.png" data-alt="A" title="an alt=example">', 'WCAG 1.1.1', true);
+  probe('a multiline decorative image', 'decorative.html', '<img\n src="x.png" title="a > b"\n alt="">', 'WCAG 1.1.1', false);
+  probe('a Vue alt binding', 'Icon.vue', '<template><img src="x.png" :alt="photo"></template>', 'WCAG 1.1.1', false);
+  probe('a JSX arrow before a dynamic alt', 'Avatar.tsx', '<img src={src} onLoad={() => ready()}\n alt={label} />', 'WCAG 1.1.1', false);
+  probe('a scoped waiver on the tag opening', 'waived-image.html', '<!-- anti-slop-allow: missing-alt -- approved -->\n<img\n src="x.png">', 'WCAG 1.1.1', false);
+
   // P4 and P12: the blocking legs of the viewport meta, and a positive tabindex.
   const meta = (content) => `<!doctype html><html lang="en"><head><meta name="viewport" content="${content}"></head><body><p>Ledger</p></body></html>\n`;
   probe('user-scalable=no', 'zoom-no.html', meta('width=device-width, initial-scale=1, user-scalable=no'), 'P4', true);
@@ -539,6 +628,13 @@ try {
   probe('maximum-scale=5', 'zoom-max5.html', meta('width=device-width, initial-scale=1, maximum-scale=5'), 'P4', false);
   probe('maximum-scale=1.5', 'zoom-max15.html', meta('width=device-width, initial-scale=1, maximum-scale=1.5'), 'P4', false);
   probe('content before name', 'zoom-order.html', '<head><meta content="width=device-width, user-scalable=0" name="viewport"></head>\n', 'P4', true);
+  const zoomTag = '<head>\n  <meta\n    content="width=device-width, user-scalable=no"\n    name=viewport>\n</head>';
+  const zoomHits = scanContent(join(scratch, 'zoom-lines.html'), zoomTag).findings;
+  check('multiline viewport metadata is present and the lock points at the opening tag',
+    zoomHits.length === 1 && zoomHits[0].tellRef === 'P4' && zoomHits[0].line === 2 && zoomHits[0].occurrences[0].column === 3);
+  probe('a scoped waiver on the multiline viewport tag', 'zoom-waived.html', zoomTag.replace('<head>', '<head><!-- anti-slop-allow: P4 -- approved -->'), 'P4', false);
+  probe('data-name is not the viewport name', 'data-meta.html', '<meta data-name="viewport" content="user-scalable=no">', 'P4', false);
+  probe('data-content is not a viewport lock', 'data-content.html', '<meta name="viewport" data-content="maximum-scale=1">', 'P4', false);
   probe('a JSX viewport meta', 'Head.tsx', 'export const H = () => <meta name="viewport" content="width=device-width, maximum-scale=1" />;\n', 'P4', true);
   probe('the word viewport in prose before the token', 'zoom-prose.md', 'Grep the viewport meta for `user-scalable=no` and `maximum-scale=1`.\n', 'P4', false);
   probe('tabindex="2"', 'tab2.html', '<input tabindex="2">\n', 'P12', true);

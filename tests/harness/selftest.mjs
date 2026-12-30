@@ -193,6 +193,10 @@ check('--fixture with no value errors', [P, '--fixture'], 2,
   out => out.includes('requires a value') ? null : 'no missing-value message');
 check('--labels with no value errors', [P, '--labels'], 2,
   out => out.includes('requires a value') ? null : 'no missing-value message');
+check('--fixture rejects an empty shell variable', [P, '--labels', LABELS, '--fixture', ''], 2,
+  out => out.includes('--fixture requires a value') ? null : 'empty scope widened the run');
+check('--labels rejects whitespace', [P, '--labels', '  \t'], 2,
+  out => out.includes('--labels requires a value') ? null : 'blank labels path accepted');
 check('--min-recall with no value errors', [P, '--min-recall'], 2,
   out => out.includes('requires a value') ? null : 'no missing-value message');
 check('--min-recall 0 rejected', [P, '--labels', LABELS, '--min-recall', '0'], 2,
@@ -213,6 +217,10 @@ check('--format json emits parseable json', [P, '--labels', LABELS, '--format', 
     return doc.summary && doc.summary.minPrecision === 0.8 ? null : 'summary missing minPrecision';
   } catch (e) { return `not json: ${e.message}`; }
 });
+const large = [...PERFECT, finding({ id: 'visual-unrelated', dimension: 'visual', tellRef: 'Z1',
+  title: 'An unrelated finding ' + 'detail '.repeat(24000) })];
+check('a piped report drains before exit', [scratch('large.json', large), '--labels', LABELS, '--format', 'json'], 0,
+  out => out.endsWith('}\n') && out.includes('"unassigned": []') ? null : 'truncated output');
 
 // --- instances: a tell named again on a fixture that labels it once --------
 const withInstance = [...PERFECT, finding({ id: 'anti-ai-alpha-one-again', line: 19, title: 'Gradient text on the pricing heading too', evidence: 'a second bg-clip-text heading' })];
@@ -235,6 +243,42 @@ const twoClasses = [
   gamma({ id: 'anti-ai-gamma-button', title: 'White label on the honey button fails contrast' }),
   gamma({ id: 'anti-ai-gamma-tag', severity: 'LOW', title: 'Tag text just under the contrast bar' })
 ];
+const highAgain = gamma({ id: 'anti-ai-gamma-subtitle', title: 'Subtitle text fails on the dark card' });
+check('two high reports cannot cover a missing low class',
+  [scratch('missing-class.json', [twoClasses[0], highAgain]), '--labels', INSTANCE_LABELS, '--format', 'json'], 1, out => {
+    const { summary, fixtures } = JSON.parse(out);
+    return summary.totalHits === 1 && summary.instancesFolded === 1 && fixtures[0].misses[0]?.id === 'anti-ai-gamma-low'
+      ? null : 'a high instance counted as low';
+  });
+check('a late low report matches its own class',
+  [scratch('late-class.json', [twoClasses[0], highAgain, twoClasses[1]]), '--labels', INSTANCE_LABELS, '--format', 'json'], 0, out => {
+    const { hits, instances } = JSON.parse(out).fixtures[0];
+    return hits.find(h => h.id === 'anti-ai-gamma-low')?.matchedFindingId === twoClasses[1].id && instances[0]?.id === highAgain.id
+      ? null : 'findings paired by position';
+  });
+const SPLIT = scratch('split-rule-labels.json', { fixtures: [{ file: 'alpha.html', expected: [
+  { id: 'anti-ai-copy', tellRef: 'X1', severity: 'HIGH', title: 'Ambiguous link label', scannerRule: null },
+  { id: 'anti-ai-icon', tellRef: 'X1', severity: 'HIGH', title: 'Unlabelled symbol on the link', scannerRule: 'symbol-check' }
+] }] });
+check('duplicate ambiguous diagnoses cannot fill distinct labels',
+  [scratch('ambiguous.json', ['one', 'two'].map(n => finding({ id: 'anti-ai-generic-' + n,
+    title: 'Navigation fails across pages', evidence: 'Cannot determine destination' }))),
+    '--labels', SPLIT, '--format', 'json'], 1, out => {
+    const row = JSON.parse(out).fixtures[0];
+    return row.hits.length === 0 && row.misses.length === 2 ? null : 'ambiguous diagnoses mapped to distinct defects';
+  });
+check('one rule receives credit only for the defect it detects',
+  [scratch('one-rule.json', [finding({ id: 'anti-ai-symbol-check', heuristic: false, title: 'Tag has no alternative text' })]),
+    '--labels', SPLIT, '--format', 'json'], 1, out => {
+    const row = JSON.parse(out).fixtures[0];
+    return row.hits[0]?.id === 'anti-ai-icon' && row.misses[0]?.id === 'anti-ai-copy' ? null : 'scanner mapped to the first label';
+  });
+check('merged evidence retains the specific scanner rule',
+  [scratch('confirmed-rule.json', [finding({ id: 'anti-ai-summary', title: 'Link needs clearer accessible text',
+    evidence: 'Scanner: anti-ai-symbol-check at line 7' })]), '--labels', SPLIT, '--format', 'json'], 1, out => {
+    const row = JSON.parse(out).fixtures[0];
+    return row.hits[0]?.id === 'anti-ai-icon' && row.misses[0]?.id === 'anti-ai-copy' ? null : 'rule lost in merge';
+  });
 check('with two classes labelled, an instance follows its class', [scratch('two-classes.json', [...twoClasses, gamma({ id: 'anti-ai-gamma-meta', title: 'Card meta text fails contrast on navy' })]), '--labels', INSTANCE_LABELS], 0,
   out => metric(out, 'precision') === 1 && /^instances\s+1 /m.test(out) ? null : `precision ${metric(out, 'precision')}, want 1 with one instance`);
 check('with two classes labelled, a third class is a false positive', [scratch('third-class.json', [...twoClasses, gamma({ id: 'anti-ai-gamma-meta', severity: 'MEDIUM', title: 'Card meta text fails contrast on navy' })]), '--labels', INSTANCE_LABELS], null,
@@ -276,4 +320,4 @@ rmSync(SCRATCH, { recursive: true, force: true });
 
 console.log('='.repeat(60));
 console.log(`  ${pass} passed, ${fail} failed`);
-process.exit(fail === 0 ? 0 : 1);
+process.exitCode = fail === 0 ? 0 : 1;

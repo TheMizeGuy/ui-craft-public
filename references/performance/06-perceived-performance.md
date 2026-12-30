@@ -136,28 +136,15 @@ time `visible` changes and pushes `shownAt` forward, so the minimum display sile
 600ms instead of 400ms. A new request arriving while the affordance is still on screen
 correctly keeps it on screen rather than restarting the cycle.
 
-CSS-only equivalent for a Suspense fallback, where no hook can intercept:
+Keep the hook and the indicator in a component that stays mounted through completion.
+Suspense removes its fallback as soon as the boundary resolves. A CSS delay inside that
+fallback still gives a 50ms flash for a 250ms wait. When a parent has a pending signal,
+let it own the timed indicator outside the boundary and reserve the fallback's space.
+Otherwise keep the shell visible and avoid a transient spinner.
 
-```css
-/* The fallback exists in the DOM immediately but is invisible for 200ms.
-   A boundary that resolves inside 200ms therefore never paints its fallback. */
-.suspense-fallback {
-  animation: fallback-in 1ms linear 200ms forwards;
-  opacity: 0;
-}
-@keyframes fallback-in { to { opacity: 1; } }
-```
-
-There is no motion here, so this does not need a `prefers-reduced-motion` variant. It does
-need checking against one: a blanket reset of the form
-`@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }`
-kills the animation and leaves the fallback permanently at `opacity: 0`, so a reduced-motion
-user sees nothing at all while loading. If the project ships that reset, exclude this class
-from it or use the hook above instead.
-
-Reviewer cue: grep for `isLoading &&`, `isPending &&`, `{loading ?`. Every hit that renders
-a spinner or skeleton directly off a raw boolean, with no delay wrapper and no minimum
-display, is a flash defect. On a fast connection it fires on nearly every interaction.
+Reviewer cue: grep for `isLoading &&`, `isPending &&`, `{loading ?`. Check how the boolean
+is produced and whether a wrapper already handles both timings. Exercise a fast request
+and one that resolves just after the delay before claiming a measured flash.
 
 ## Reveal order for streamed content
 
@@ -238,15 +225,13 @@ A re-fetch of data that is already on screen must never blank the screen.
 | Keep interaction alive | Stale rows stay clickable. Disabling the region during a background refresh converts an invisible wait into a blocking one |
 | Errors on refresh do not destroy good data | A failed revalidate shows an inline "could not refresh" affordance above the still-valid stale data. Replacing a working table with a full-page error is a downgrade |
 
-Anti-pattern to flag on sight:
+An early `if (isFetching) return <TableSkeleton />` blanks every refresh. In a table
+with a reserved container and separate error handling, time only the initial skeleton.
 
 ```tsx
-// BAD: every filter change blanks a table the user was reading
-if (isFetching) return <TableSkeleton />;
-return <Table rows={data} />;
-
-// GOOD: pending (no data at all) shows the skeleton; fetching marks and keeps
-if (isPending) return <TableSkeleton />;
+const showSkeleton = useDelayedPending(isPending);
+if (showSkeleton) return <TableSkeleton />;
+if (isPending) return null;
 return (
   <div aria-busy={isFetching} style={{ opacity: isFetching ? 0.6 : 1 }}>
     <Table rows={data} />
@@ -256,9 +241,8 @@ return (
 
 ## Reviewer defect table
 
-These are the perceived-performance findings a review should raise. They pair with the
-design-choice flags in `references/performance/01-core-web-vitals.md` and use the same
-severity scale.
+These cues guide investigation. Apply the listed severity to a proven defect. Unmeasured
+runtime claims still follow the evidence cap in `references/review/04-verdicts-and-verification.md`.
 
 | Defect | Detection cue | Severity |
 |---|---|---|

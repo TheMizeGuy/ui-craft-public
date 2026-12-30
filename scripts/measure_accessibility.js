@@ -1,6 +1,16 @@
 // Run in the test page. The browser owner enables downloads only when policy permits.
 async function measureAccessibility({ allowDownload = false } = {}) {
   const unavailable = (reason) => ({ status: 'unavailable', reason });
+  async function bounded(task, ms) {
+    let timer;
+    try {
+      return await Promise.race([task, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Timed out')), ms);
+      })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   let source = 'page';
 
   if (typeof window.axe?.run !== 'function') {
@@ -23,14 +33,15 @@ async function measureAccessibility({ allowDownload = false } = {}) {
       url = URL.createObjectURL(await response.blob());
       if (window.axe != null) return unavailable('Page claimed the axe name during download');
       script.src = url;
-      await new Promise((resolve, reject) => {
+      await bounded(new Promise((resolve, reject) => {
         script.onload = resolve;
         script.onerror = reject;
         document.head.appendChild(script);
-      });
+      }), 12000);
     } catch {
       return unavailable('axe-core download or execution blocked, timed out or failed integrity verification');
     } finally {
+      script.onload = script.onerror = null;
       script.remove();
       if (url) URL.revokeObjectURL(url);
     }
@@ -46,10 +57,10 @@ async function measureAccessibility({ allowDownload = false } = {}) {
   }
   const summarize = ({ id, impact, help, nodes }) => ({
     id, impact, help, count: nodes.length,
-    nodes: nodes.slice(0, 5).map(({ target, failureSummary }) => ({ target, summary: failureSummary })),
+    nodes: nodes.map(({ target, failureSummary }) => ({ target, summary: failureSummary })),
   });
   try {
-    const results = await engine.run(document, { resultTypes: ['violations', 'incomplete'] });
+    const results = await bounded(engine.run(document, { resultTypes: ['violations', 'incomplete'] }), 30000);
     if (results.testEngine?.name !== 'axe-core' || results.testEngine.version !== engine.version) {
       return unavailable('Result did not identify the expected axe-core engine');
     }
@@ -59,6 +70,6 @@ async function measureAccessibility({ allowDownload = false } = {}) {
       incomplete: results.incomplete.map(summarize),
     };
   } catch {
-    return unavailable('axe-core could not finish the scan');
+    return unavailable('axe-core failed or exceeded the 30-second scan limit');
   }
 }

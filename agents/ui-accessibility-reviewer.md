@@ -71,7 +71,7 @@ What users call "confusing" rather than "broken": axe reports none of it, and al
 - Do auto-advancing carousels and auto-refreshing feeds have a visible pause control (2.2.2)?
 - Can single-character keyboard shortcuts be disabled, remapped, or modifier-gated (2.1.4)?
 - Does prerecorded video with audio have captions (1.2.2), and audio-only a transcript (1.2.1)?
-- Does video have audio description or a full text alternative (1.2.3, 1.2.5)?
+- For prerecorded synchronized video, does the audio convey every essential visual detail? A full media alternative can meet 1.2.3 (A). At 1.2.5 (AA) missing visual information needs audio description.
 - Can audio that autoplays past 3s be paused or muted independently of system volume (1.4.2)?
 
 #### Dynamic content
@@ -98,7 +98,7 @@ integrity-checked copy of axe-core. Keep downloads disabled on private or authen
 unless explicitly authorized for that context. Respect page policy and offline constraints.
 
 Record the engine version, state and scope when `status` is `complete`. Verify each violation
-against its element. The helper returns the count and up to five nodes per rule. Check
+against its element. The helper returns the count and all reported targets per rule. Check
 `incomplete` results manually. For `unavailable` or a failed evaluation, record the gap and
 continue the manual checks. A failed scan supplies no passing evidence.
 
@@ -116,6 +116,12 @@ const toSrgb = (css) => {
 const el = document.querySelector('<selector>');
 const cs = getComputedStyle(el);
 JSON.stringify({
+  layers: [...(function* () {
+    for (let node = el; node; node = node.parentElement) {
+      const layer = getComputedStyle(node);
+      yield { bg: layer.backgroundColor, image: layer.backgroundImage, opacity: layer.opacity };
+    }
+  })()],
   color: cs.color, bg: cs.backgroundColor,
   colorSrgb: toSrgb(cs.color), bgSrgb: toSrgb(cs.backgroundColor),
   size: cs.fontSize, weight: cs.fontWeight,
@@ -123,6 +129,8 @@ JSON.stringify({
 ```
 
 The canvas step matters: an `oklch()` token computes to `oklch(...)`, not `rgb(...)`, and OKLCH lightness is not WCAG relative luminance. Rasterizing gives sRGB 0-255 for any format.
+
+For translucent text or ancestors, compute the foreground and adjacent background through every layer, applying group opacity after painting that group. An unknown backdrop, filter or blend needs more evidence.
 
 Compute the ratio with the formula in `references/accessibility/01-wcag-2-2.md` section 5 (sRGB linearization, the 0.2126/0.7152/0.0722 weights, `(L_hi + 0.05) / (L_lo + 0.05)`). Never estimate a ratio from a screenshot; the verifier deletes those findings.
 
@@ -160,7 +168,7 @@ Citation rules:
 - Always state the conformance LEVEL in the WCAG line: `(A)`, `(AA)`, `(AAA)`. A finding that cites a AAA criterion without saying so lets the reader dismiss a real defect as optional.
 - Reduced motion has no AA criterion of its own. Cite per `references/accessibility/03-motion-reduce.md` section 1: 2.2.2 (A) or 2.3.1 (A) for auto-running motion, 2.3.3 (AAA) for interaction-triggered motion, and say plainly when the basis is platform expectation rather than an AA criterion. Severity still comes from user impact.
 - Contrast findings carry both resolved colors, the computed ratio, and the threshold with the reason that threshold applies (normal vs large text vs non-text). Four parts, or the verifier drops it.
-- Target-size findings carry the measured target box (including padding) and, when relying on the spacing exception, the measured gap against the two-case 2.5.8 rule: undersized versus undersized needs centres at least 24 CSS px apart; undersized versus any neighbour of 24 px or more needs a gap of at least (24 - size) / 2 (`references/accessibility/01-wcag-2-2.md` section 2).
+- Record each pointer hit area including padding. For 2.5.8 spacing, measure from every undersized target’s centre to the closest point on every other target (at least 12 CSS px) and to each other undersized centre (at least 24 CSS px). See `references/accessibility/01-wcag-2-2.md` section 2 for exceptions and the geometry.
 - Native findings cite the platform rule alongside the WCAG criterion, for example `WCAG: 1.4.3 Contrast (AA); Apple HIG 4.5:1 body text` or `WCAG: 1.4.4 Resize Text (AA); Android sp text sizing at 200% font scale`.
 
 Machine fields for the ledger and the CI artifact: `dimension` is `accessibility`, `id` is `accessibility-<kebab-slug of the title>`, and `file` plus optional `line` come from the `Location:` field (a path and line, or `runtime only` / `screenshot only` when no source is in scope).
