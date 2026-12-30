@@ -20,7 +20,7 @@ function kitFiles() {
     'RUNTIME.md', 'ARCHITECTURE.md', 'references/README.md',
     'ci/README.md', 'ci/verdict-artifact-schema.json',
     'scripts/audit_doctrine.mjs', 'scripts/scan_tells.mjs', 'scripts/lib/design-detect.mjs',
-    'scripts/measure_density.js', 'scripts/measure_substance.js',
+    'scripts/measure_accessibility.js', 'scripts/measure_density.js', 'scripts/measure_substance.js',
   ]) files.set(file, read(file));
 
   for (const [, path] of files.get('references/README.md').matchAll(/\]\((\w+\/\d\d-[\w-]+\.md)\)/g)) {

@@ -184,6 +184,7 @@ What the agents know is in [`references/`](references): 57 Markdown files in 11 
 
 - `export_skills.mjs` (Node) creates standalone skills in a new directory. No package installation is needed.
 - `scan_tells.mjs` (Node) needs no model. Its 65 rules find what source text can decide on its own: exact signatures, and what declared CSS settles, such as contrast, type floors, side stripes, focus forms and zoom lock. It reads HTML, Vue, Svelte, Astro, JSX, TSX and other script files, CSS, SCSS and Less. `anti-slop-allow: <rule or code> -- <reason>` on a line or the line above waives the rules it names. Try it in a clone: `node scripts/scan_tells.mjs <your file>`.
+- `measure_accessibility.js` runs axe-core on the test page. It prefers a local copy and supports a pinned download when permitted.
 - `measure_density.js` (evaluated in the page) reports how much of the viewport is used, page length, and how much text stands where.
 - `measure_substance.js` (evaluated in the page) reports accent color, surface levels, edges, the focal visual and imagery, and lists what it could not read.
 - `audit_doctrine.mjs` (Node) lists lines in a reviewed repository's docs, lint rules and tests that enforce flatness or a minimum of text. Its hits are candidates for a review to read.
@@ -209,6 +210,8 @@ If your repository runs a clean-tree check, add `.claude/ui-craft/` to `.gitigno
 - Node 18 or later for the exporter, scanner, project-rule audit and design hook. No npm packages. Without a runner or saved scan, the report identifies the missing check and withholds any verdict that depends on it.
 - A browser or recorded evidence for visual and runtime claims. The measurement scripts run in a page.
 - The CI gate needs `bash`, `python3` and `git`. The optional Claude Code hook needs a POSIX shell.
+
+[Optional integrations](USAGE.md#optional-integrations) include automatic GoodMem learning after verified fixes, axe-core for web accessibility and command argument hints in Claude Code. All four skills work without these integrations.
 
 ## Troubleshooting
 

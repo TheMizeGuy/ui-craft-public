@@ -1,6 +1,7 @@
 ---
 name: improve-ui
 description: Review a UI change or whole surface, verify findings and plan fixes. Apply authorized improvements and check the result. Use for a complete UI audit or a CI verdict.
+argument-hint: '[path | file | directory | url | screenshot | "staged" | "diff" | "pr" | "all"]'
 allowed-tools: Bash Read Grep Glob Edit Write Agent Artifact
 ---
 
@@ -97,6 +98,8 @@ Before building:
 **Then one closing batch, with no re-review,** for the remaining real findings the change introduced or worsened. Fold them into the blocker batch when there is one. The one exception: logic in it that is new since the first review is read once. What is still open after it is named to the user with its reason and recorded, not chased. A proven CRITICAL or HIGH keeps getting rounds until it is fixed.
 
 After a batch, run once, where the project runs them, the tests and lint for the files it touched, the type gate (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate) and `scan_tells.mjs` on those files against the first run; only findings the batch added or grew are yours to triage (`references/review/07-surgical-visual-upgrade.md` § 8). A batch that gets the finish pass also has the same widths and states recaptured into `<RUN DIRECTORY>/evidence/after/`, with the before and after numbers side by side: a fix meant to add substance that moved no number did not land. The closing batch is not recaptured.
+
+After the fix and its required checks are complete, follow `references/review/08-shared-review-steps.md` § Save a verified learning for optional GoodMem recording.
 
 ## Step 7: The CI verdict artifact
 

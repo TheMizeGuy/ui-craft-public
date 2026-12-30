@@ -1,6 +1,7 @@
 ---
 name: design-ui
 description: Design a new web screen, flow, page or component from a brief. Produce a visual direction, tokens, working code and a preview for rendered review before applying the design.
+argument-hint: '<brief description of what to design>'
 allowed-tools: Bash Read Grep Glob Edit Write Agent
 ---
 

@@ -48,6 +48,16 @@ try {
     assert.ok(skill.startsWith(`---\nname: ${name}\ndescription: `));
     assert.deepEqual(files(installed).filter((f) => f.endsWith('SKILL.md')), ['SKILL.md']);
     const native = read(root, `skills/${name}/SKILL.md`);
+    const hint = native.match(/^argument-hint: '([^']+)'$/m)?.[1];
+    assert.ok(hint, `Missing native hint for ${name}`);
+    if (name === 'design-ui') {
+      assert.match(hint, /what to design/);
+    } else {
+      for (const scope of ['path', 'url', 'diff', 'staged', 'pr', 'all']) assert.ok(hint.includes(scope));
+      assert.equal(hint.includes('screenshot'), name !== 'optimize-ui');
+    }
+    const metadata = native.split(/\r?\n/).filter((s) => /^(name|description): /.test(s));
+    assert.deepEqual(skill.split('---\n')[1].trimEnd().split('\n'), metadata);
     assert.equal(body(skill), body(native).replace('(../../RUNTIME.md)', '(kit/RUNTIME.md)'));
     const runtime = skill.match(/\]\(([^)]+RUNTIME\.md)\)/)[1];
     const kit = dirname(resolve(installed, runtime));
@@ -63,7 +73,8 @@ try {
       assert.equal(read(kit, join('references', file)), read(root, join('references', file)));
     }
     for (const file of ['ARCHITECTURE.md', 'ci/README.md', 'ci/verdict-artifact-schema.json',
-      'scripts/measure_density.js', 'scripts/measure_substance.js', 'scripts/audit_doctrine.mjs']) {
+      'scripts/measure_accessibility.js', 'scripts/measure_density.js', 'scripts/measure_substance.js',
+      'scripts/audit_doctrine.mjs']) {
       assert.equal(read(kit, file), read(root, file));
     }
     assert.match(read(kit, 'NOTICE.md'), /Apache License, Version 2\.0/);

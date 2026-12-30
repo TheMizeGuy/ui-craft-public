@@ -85,15 +85,22 @@ Severity for each category, including the Understandable, timing, and media bloc
 
 ### 3. Run automated checks
 
-**Web, with permission to drive a live page.** Use the project’s axe-core runner (for example, an installed `axe <url> --exit`), or evaluate the following with a local copy of axe-core loaded in the page. If unavailable, use the manual checks and report the missing automation.
+**Web.** Use a matching scan supplied by the browser owner first. When assigned the browser,
+prefer the project's axe runner or load an installed axe-core into the test page. If another
+role controls the browser, request the result for the relevant screen and state from that role.
+A screenshot or a source-only review needs no download.
 
-```js
-const r = await axe.run(document, { resultTypes: ['violations'] });
-JSON.stringify(r.violations.map(v => ({
-  id: v.id, impact: v.impact, help: v.help,
-  nodes: v.nodes.slice(0, 5).map(n => ({ target: n.target, summary: n.failureSummary })),
-})), null, 1);
-```
+Otherwise evaluate `scripts/measure_accessibility.js` in the test page. Call
+`await measureAccessibility()` for an already loaded copy. If no local copy is available and
+the request, host and project allow network access and third-party scripts on that page, automatically
+call `await measureAccessibility({ allowDownload: true })` instead. This uses a versioned,
+integrity-checked copy of axe-core. Keep downloads disabled on private or authenticated pages
+unless explicitly authorized for that context. Respect page policy and offline constraints.
+
+Record the engine version, state and scope when `status` is `complete`. Verify each violation
+against its element. The helper returns the count and up to five nodes per rule. Check
+`incomplete` results manually. For `unavailable` or a failed evaluation, record the gap and
+continue the manual checks. A failed scan supplies no passing evidence.
 
 Capture the accessibility tree through the browser or test driver, and the resolved colors for any element you intend to make a contrast claim about:
 
@@ -123,7 +130,7 @@ Compute the ratio with the formula in `references/accessibility/01-wcag-2-2.md` 
 
 **Native.** Apple: cite `XCUIApplication.performAccessibilityAudit(for:)` as the gate the project should run, and check the source for the specific APIs in `references/platform/02-apple-overlay.md`. Android: Compose accessibility checks / Espresso `AccessibilityChecks.enable()`, plus the source checks in `references/platform/03-android-overlay.md`.
 
-**If automation is unavailable**, proceed with static analysis, use any scan result the dispatch carries, and say "static analysis only, no axe run" on the Evidence line of each affected finding. State what you could not check.
+**If automation is unavailable**, continue with the available manual, source or capture evidence. On source-only findings say "static analysis only, no axe run". State what you could not check.
 
 ### 4. Combine automation with judgment
 

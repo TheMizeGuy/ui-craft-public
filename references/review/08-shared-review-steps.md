@@ -79,3 +79,18 @@ After presenting the report, refresh `.claude/ui-craft/last-review.json` in the 
 `findings` holds the already-there ones too, so a later run can recognise a repeat. `measurements` is optional and keyed by width: the numbers the two scripts printed, copied verbatim, with no estimates; a width not measured again keeps its earlier numbers. It is what lets the next run report **SUBSTANCE REGRESSED**.
 
 Carry forward, unchanged, every prior entry this run did not re-check (its dimension is absent from `dimensions`, or its file was not read), whether or not the skill loaded the ledger as a baseline, so a narrow review never erases a wider one. On a diff, an earlier finding is resolved only when this change touched and fixed it.
+
+## Save a verified learning
+
+After `review-ui` or `improve-ui` applies a fix, the coordinator automatically saves a non-obvious,
+reusable lesson to GoodMem Learnings once the cause and fix are verified, including any required
+independent check. Use the host's configured `write-learning` skill (sometimes listed as
+`memory:write-learning`) or an equivalent approved GoodMem learning writer. Search access alone
+does not qualify. Skip this step when the user declines memory, the writer is absent or disabled,
+or project policy disallows it.
+
+Skip audit-only, read-only, offline and local-only work. Save only a general symptom, root cause,
+fix and confirming check, stripped of project identifiers, private content, code and credentials.
+Leave out findings awaiting verification and routine fixes. Only the coordinator writes, once per
+lesson. Follow the writer's duplicate handling. If it cannot confirm the save, say so briefly and
+finish the review. Memory has no bearing on the verdict.

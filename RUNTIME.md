@@ -27,6 +27,10 @@ Tool lists in role metadata configure native integrations. Map reading, search, 
 control and file output to the capabilities actually present. Wait for results. Parallel work is
 optional. One person or process drives a shared browser at a time, and closes only what it opened.
 
+When web accessibility is in scope, the browser owner collects the axe result for the
+accessibility reviewer under `agents/ui-accessibility-reviewer.md` § Run automated checks.
+Use the existing evidence handoff. Only one scan is needed per tested state.
+
 **Keep first judgments independent of detectors.** Give reviewers the frames and measurements
 without scanner hits or measurement verdicts. In a single context, record the judgments before
 opening detector output. If the tool cannot save results unseen, run it at merge time on the

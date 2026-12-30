@@ -41,6 +41,21 @@ restores the name in its recommendation and states the evidence and independence
 Verify that neither source file changed and no ledger or CI verdict appeared. A registration
 check alone cannot establish any of this.
 
+### Optional integrations
+
+The portable check verifies native hints and the exported name and description independently.
+To test axe-core, serve `tests/corpus/fixtures/icon-only-button.html` over loopback HTTP in a
+clean browser context. Evaluate `scripts/measure_accessibility.js` in that page.
+
+1. `await measureAccessibility()` with no engine gives `unavailable` and sends no request.
+2. If downloads are permitted, `await measureAccessibility({ allowDownload: true })` returns
+   a `button-name` violation and the engine version. Repeating on that page reuses the engine.
+3. In a fresh context, block the CDN request. The same call reports `unavailable`. Loading
+   a local axe copy allows a scan even with the CDN blocked.
+
+For a version update compare `axe.min.js` in the exact npm release with the CDN file byte for
+byte. Update the version and SHA-384 integrity value together. Keep the release suite offline.
+
 ## Do not tune the auditor to the corpus
 
 This is the harness's single most important operating constraint, so it goes

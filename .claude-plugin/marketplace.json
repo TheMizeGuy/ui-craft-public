@@ -10,7 +10,7 @@
       "name": "ui-craft",
       "description": "Four portable skills for UI design, review, improvement and performance. Use the same specialist instructions in one session or with independent workers. Reviews cover web, Apple and Android interfaces and include evidence, severity and concrete fixes.",
       "source": "./",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "category": "ui-design",
       "keywords": [
         "ui",

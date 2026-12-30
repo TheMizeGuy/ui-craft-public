@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.1 — 2026-12-30
+
+Three optional integrations are available across the existing workflows.
+
+- Claude Code shows argument hints for all four commands. Standalone skill folders keep
+  only the standard name and description in their metadata.
+- After applying and verifying a non-obvious fix, `review-ui` and `improve-ui` can save the
+  general lesson automatically through an authorized GoodMem writer. Read-only, audit-only,
+  offline and local-only work skips the save. Say “skip memory” to opt out.
+- Web accessibility reviews use local axe-core first. When permitted, a missing engine can
+  load from a pinned, integrity-checked download. Say “local axe only” to disable downloads.
+  A failed scan is reported as unavailable and manual checks continue.
+
+The standalone skills are in `ui-craft-skills.zip`. Keep each `kit/` folder with its `SKILL.md`.
+
 ## 0.10.0 — 2026-12-30
 
 All four UI Craft skills now run from a checkout or a standalone skill folder. The Claude Code

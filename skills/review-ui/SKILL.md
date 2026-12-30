@@ -1,6 +1,7 @@
 ---
 name: review-ui
 description: Review a UI diff, page, flow, URL or screenshot for usability, visual quality, accessibility, responsive layout, motion and AI defaults. Return prioritized findings with evidence and fixes. Use improve-ui for a verified CI verdict.
+argument-hint: '[path | file | directory | url | screenshot | "diff" | "staged" | "pr" | "all"]'
 allowed-tools: Bash Read Grep Glob Edit Write Agent Artifact
 ---
 
@@ -178,3 +179,5 @@ After applying:
 - Re-run `scan_tells.mjs` on the touched files and compare with `evidence/scan_tells.json`: findings the change added or grew are triaged by `references/review/07-surgical-visual-upgrade.md` § 8; older ones are not fixed unasked.
 - Run the TypeScript 7 gate on a TypeScript project (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck gate) and the project's lint. An error the change introduced is fixed, or reported with that finding counted as not applied; older errors are reported as pre-existing.
 - When the batch fixed a CRITICAL or HIGH or restructured a surface, recapture the before set's widths and states into `<run dir>/evidence/after/` under the same file names when a browser is available, run an independent `ui-verifier` in FINISH MODE (`references/review/04-verdicts-and-verification.md` § Finish pass) and report its disposition word. Smaller batches get no re-review.
+
+After the fix and its required checks are complete, follow `references/review/08-shared-review-steps.md` § Save a verified learning for optional GoodMem recording.

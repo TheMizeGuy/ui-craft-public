@@ -54,6 +54,12 @@ Return the scores, regressions and disposition. Leave the project untouched.
 An incomplete check stays visible. A solo pass cannot certify its own fixes.
 Ask for a read-only run to keep even the report and ledger out of your working tree.
 
+## Optional integrations
+
+- **Command hints.** The Claude Code plugin shows a brief prompt for `design-ui` and the accepted scopes for the three review commands. Use the standalone archive for loaders that require only standard skill metadata.
+- **GoodMem.** With an authorized GoodMem learning writer enabled, `review-ui` and `improve-ui` automatically save a reusable lesson after applying and verifying a non-obvious fix. The coordinator saves only a general symptom, cause, fix and check. Read-only reviews, audits and local-only projects skip this step. Say “skip memory” to opt out for a run.
+- **Web accessibility.** The browser owner uses an existing scan or a project copy of axe-core first. If neither is available, the skill can load a pinned copy from jsDelivr in the test page when policy allows. The browser checks the file against its expected hash. An authenticated or private page needs explicit authorization for this download. Say “local axe only” to disable it. If automation is unavailable, the review reports the limitation and continues with manual checks.
+
 ## Design new UI with `design-ui`
 
 **You type:**

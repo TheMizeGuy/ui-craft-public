@@ -43,8 +43,9 @@ ui-craft/
 │   ├── performance/{01-core-web-vitals, 02-react-19-perf, 03-css-perf, 04-bundle-loading, 05-measurement, 06-perceived-performance, 07-runtime-engine-patterns}.md
 │   ├── typescript/{01-ts6-essentials, 02-component-typing, 03-state-typing, 04-branded-primitives}.md
 │   └── architecture/{01-component-patterns, 02-state-architecture, 03-styling-architecture}.md
-├── scripts/                    zero-dependency tools: Node programs, and the two measure_* scripts evaluated in the page
+├── scripts/                    zero-dependency tools: Node programs, and the measure_* scripts evaluated in the page
 │   ├── export_skills.mjs      exports one complete kit per skill to a new directory
+│   ├── measure_accessibility.js  runs a page-local axe-core or a permitted, integrity-checked download
 │   ├── measure_density.js      viewport utilisation / width distribution / page length / copy volume and placement
 │   ├── measure_substance.js    the substance floor: accent, surface levels, boundaries, focal visual, imagery, hierarchy
 │   ├── audit_doctrine.mjs      the reviewed repo's own docs, lints and tests that may enforce flatness or text volume, as candidates for the review to read
@@ -70,9 +71,11 @@ When writes are permitted, all hosts share the same paths in the reviewed reposi
 
 ## Loading the kit
 
-In a checkout or plugin, each skill follows `../../RUNTIME.md` from its own directory. In an exported skill the link is `kit/RUNTIME.md`. The containing directory anchors the roles, references, scripts and CI contract. The target project remains the working directory. The exporter strips native tool permissions and role metadata, includes the notices and any license, and takes the references from their index. It copies no project data or hook registrations.
+In a checkout or plugin, each skill follows `../../RUNTIME.md` from its own directory. In an exported skill the link is `kit/RUNTIME.md`. The containing directory anchors the roles, references, scripts and CI contract. The target project remains the working directory. The exporter strips native argument hints, tool permissions and role metadata, includes the notices and any license, and takes the references from their index. It copies no project data or hook registrations.
 
 The coordinator can use registered roles, supply the same role bodies to general workers or follow them sequentially. It passes the resolved kit location and permitted outputs in each brief. Roles without write access return complete contents for the coordinator. A single session identifies self-checks and hands off outstanding independent checks to a fresh reader before claiming verification. Explicit read-only requests leave even the ledger alone.
+
+The browser owner runs the optional axe check and shares the result with the accessibility reviewer. The review coordinator alone can save a verified lesson through an authorized GoodMem writer. See `agents/ui-accessibility-reviewer.md` § Run automated checks and `references/review/08-shared-review-steps.md` § Save a verified learning. Each uses only permissions already available.
 
 ## Skill to agent mapping
 

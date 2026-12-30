@@ -1,6 +1,7 @@
 ---
 name: optimize-ui
 description: Audit UI performance, including Core Web Vitals, bundle size, images, hydration, rendering and native scroll jank. Measure first and verify approved optimizations.
+argument-hint: '[path | file | directory | url | "staged" | "diff" | "pr" | "all"]'
 allowed-tools: Bash Read Grep Glob Edit Write Agent
 ---
 
