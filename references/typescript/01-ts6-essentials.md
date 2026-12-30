@@ -155,7 +155,7 @@ The `ts7` alias arrangement installs both under distinct names:
 ```jsonc
 // package.json
 "devDependencies": {
-  "ts7": "npm:typescript@~7.0.2",   // TS7 Go-native type gate. `~` = patch-only, on purpose
+  "ts7": "npm:typescript@~7.x.y",   // TS7 Go-native type gate: the current 7 release. `~` = patch-only, on purpose
   "typescript": "^6.0.3"            // API provider: typescript-eslint, ts-jest, editors, emit
 }
 ```
@@ -185,7 +185,7 @@ Two hazards when running the TS7 compiler:
 - **It emits even while reporting a fatal config error.** A full `dist/` has been observed written alongside a `TS5108: moduleResolution=node10 has been removed` failure. Never infer success from the existence of build output. Check the exit code and read stderr.
 - **Its declaration output differs from TS6's.** A `tsc -b` run with the wrong binary silently rewrites committed `dist/` type shapes.
 
-Adoption on an existing project: promote per surface. Run the TS7 gate against each tsconfig; a surface that fails for TS7 capability reasons (verify by reading the errors, don't assume) stays on the TS6 check while the green set grows, and the TS6 gate is retired once every surface is green. The `ts7` alias disappears at TypeScript 7.1, when `typescript` itself moves to 7.x and the ecosystem's API consumers follow.
+Adoption on an existing project: promote per surface. Run the TS7 gate against each tsconfig; a surface that fails for TS7 capability reasons (verify by reading the errors, don't assume) stays on the TS6 check while the green set grows, and the TS6 gate is retired once every surface is green. Keep the `ts7` alias until typescript-eslint and the project's other API consumers accept TypeScript 7.
 
 This section is the plugin's single source of truth for the compiler channel. Any guidance anywhere that still names `tsgo` or `@typescript/native-preview` as the way to run the Go-native compiler predates the 7.0 GA release and is wrong; the GA gate is `node node_modules/ts7/bin/tsc --noEmit`, invoked by path.
 

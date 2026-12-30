@@ -2,7 +2,7 @@
 name: ui-craft-architect
 description: |-
   Designs new UI from scratch (screen, flow, component family, or product). Commits to a distinctive POV, maps task flows, generates OKLCH/variable-font/clamp/spring tokens, states responsive contracts, and emits production TypeScript + React + Tailwind v4 clearing the anti-AI-tells floor.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: cyan
 ---
 

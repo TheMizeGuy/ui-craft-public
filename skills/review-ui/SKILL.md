@@ -36,6 +36,8 @@ On a diff, then write the one line that sizes the review: what could a user perc
 | URL scope | Web (live), unless the page is a native app's web view |
 | Screenshot files only | Screenshot-only mode |
 
+For an iOS or Apple target use `apple-ui-craft` (`review-ios-ui`) when it is available, unless the user asked for this skill by name or the repo uses the UI Craft CI gate.
+
 ## Step 2.5: Map the flows in scope
 
 Build the `FLOWS IN SCOPE` block by `references/review/08-shared-review-steps.md` § Flows in scope, including the surface class for each screen.
@@ -79,7 +81,7 @@ A dimension the change can affect that nobody examined is reported as not assess
 Each brief includes the absolute kit location, the role file and the following:
 
 - The absolute file paths, base URL or screenshot paths, and on a diff that the subject is what the change introduces or worsens
-- The platform and project context the dimension uses
+- The platform and project context the dimension uses, with any type gate, lint, build or Lighthouse result for this sha
 - The `USER'S WORDS`, `OWNER VETOES`, `FLOWS IN SCOPE`, `DOCTRINE CONSTRAINTS` and PRODUCT CONTEXT blocks, verbatim. The change is checked against the first two before any recommendation is
 - The evidence level, the paths of the captures, which frame shows the changed element (or that none does), and the metric fields of the measurement reports without their `findings` arrays (Step 6)
 - The dimensions this specialist carries. On the last two rows of § Staff by effect, add for one outside its specialty the path of that specialist's file in `agents/`. On the first two rows that section's dimension table, copied into the prompt, is the brief for the extra dimensions, and the reviewer opens another file only for a question the diff raises

@@ -11,7 +11,7 @@ First read the [runtime guide](../../RUNTIME.md) relative to this `SKILL.md`, fo
 
 Coordinate a performance review of UI code: gather context, dispatch the perf engineer, and present actionable results. For a multi-dimension review use `review-ui`; for a verified pass use `improve-ui`.
 
-**The project's source is not edited until the user picks.** Measuring is part of the review: where they are available, the typecheck gate, the project's own build and Lighthouse run the way the project runs them and leave their usual output (a build directory, a report, a log). The only file this skill itself writes unasked is the review ledger (Step 6).
+**The project's source is not edited until the user picks.** Measuring is part of the review: where they are available and the project's and the machine's rules allow it, the typecheck gate, the project's own build and Lighthouse run the way the project runs them and leave their usual output (a build directory, a report, a log). The only file this skill itself writes unasked is the review ledger (Step 6).
 
 ## Scope of the perf engineer
 
@@ -75,6 +75,7 @@ PROJECT CONTEXT:
 - Font loading: <next/font / manual preload / Google Fonts CDN / none>
 - Perf tooling installed: <web-vitals / vercel-analytics / lighthouse-ci / none>
 - Bundle analyzer: <available / not installed>
+- Results for this sha: <type gate, build and Lighthouse output already at hand | none>
 
 PRIOR PERFORMANCE FINDINGS: <performance-dimension entries from the ledger, or "none">
 
@@ -86,9 +87,10 @@ finding format.
 
 TASK:
 1. Read all files in scope.
-2. If available: run the TypeScript 7 gate (resolved as
+2. Use the results this brief carries. Run what is missing of the TypeScript 7 gate (resolved as
    references/typescript/01-ts6-essentials.md § The TypeScript 7 typecheck
-   gate describes), the build command, and Lighthouse.
+   gate describes), the build command and Lighthouse where they are available and the project's
+   and the machine's rules let an agent run them. Otherwise name the command still owed.
 3. Identify the likely LCP element per page (web) or the most re-render-prone view (native).
 4. Review all perf angles from the role file, load/delivery AND runtime/rendering stability.
 5. Give measured or reference-backed impact for each finding ("+800ms LCP", "+0.15 CLS", "+120KB JS",

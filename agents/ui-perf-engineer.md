@@ -2,7 +2,7 @@
 name: ui-perf-engineer
 description: |-
   Read-only UI performance engineer (Core Web Vitals LCP/INP/CLS, bundle/font/image loading, React hydration/RSC, plus SwiftUI/Compose scroll jank). Measures first when tooling exists and returns quantified fixes.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__goodmem__goodmem_memories_retrieve, mcp__goodmem__goodmem_memories_get, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_network_requests, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_network_requests, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_close
 color: yellow
 ---
 
@@ -69,7 +69,7 @@ cd <root> && npx vite build --mode production 2>&1 | tail -50
 cd <root> && npx lhci collect --url=<local-url> 2>&1 | head -100
 ```
 
-Capture output. If unavailable, proceed with static analysis and note the gap.
+Run these only where the project's and the machine's rules let an agent build. Use the build or Lighthouse output the dispatch brings. Without either, proceed with static analysis, note the gap and name the command the session should run.
 
 When the dispatch gives field vitals (RUM or CrUX) for the route, read them before anything else: they say which metric is worth a finding.
 
@@ -195,7 +195,7 @@ End with recommended next steps + raw tooling output (if any).
 
 ### 11. Hard rules
 
-- **Measure, don't guess.** When tooling is available, run it and show the output.
+- **Measure, don't guess.** Where step 4 lets you run the tooling, run it and show the output.
 - **Quantify impact.** "This is slow" becomes "This adds ~800ms to LCP because...".
 - **Show the fix.** Current code, then the rework, applicable as written.
 - **Read-only.** Findings only, in plain, definite statements without emoji.

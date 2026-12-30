@@ -145,15 +145,15 @@ The same review with a verifier behind it, and a fix plan in order of priority. 
 Use optimize-ui on src/app/page.tsx.
 ```
 
-Core Web Vitals, bundle, rendering and hydration on the web, with notes for SwiftUI and Compose. It uses the type check, your build and Lighthouse where available. Each finding gives a measured or sourced impact, or describes the risk and what to measure next.
+Core Web Vitals, bundle, rendering and hydration on the web, with notes for SwiftUI and Compose. It uses the type check, your build and Lighthouse where they are available and your rules let an agent run them. Each finding gives a measured or sourced impact, or describes the risk and what to measure next.
 
 ### What to pass
 
 The three review skills take the same scope: nothing or `diff` (uncommitted and staged changes), `staged`, `pr` (against main), a file, a directory, a URL or `all`. `review-ui` and `improve-ui` also take a screenshot. `design-ui` takes a brief: say what to build, not where to look.
 
-On a TypeScript project the type check runs TypeScript 7 by path and finds the compiler by version, so both the `ts7` alias (`"ts7": "npm:typescript@~7.0.2"`) and Microsoft's `@typescript/native` layout work. Without a TypeScript 7 compiler the report says that the check fell back to TypeScript 6 or was skipped. The layouts are in [the TypeScript reference](references/typescript/01-ts6-essentials.md#the-typescript-7-typecheck-gate).
+On a TypeScript project the type check runs TypeScript 7 by path and finds the compiler by version, so both a `ts7` alias of the current `typescript@7` release and Microsoft's `@typescript/native` layout work. Without a TypeScript 7 compiler the report says that the check fell back to TypeScript 6 or was skipped. The layouts are in [the TypeScript reference](references/typescript/01-ts6-essentials.md#the-typescript-7-typecheck-gate).
 
-For native iOS design see [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public). UI Craft itself reviews both Apple and Android screens.
+For native iOS design see [apple-ui-craft](https://github.com/TheMizeGuy/apple-ui-craft-public). UI Craft reviews both Apple and Android screens. With apple-ui-craft installed it leaves Apple reviews to that plugin, unless you name the skill or the repo uses the UI Craft CI gate.
 
 ## The agents
 

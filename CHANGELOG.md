@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.2 — 2026-12-30
+
+Reviews follow your rules on running checks, and a second design round is sized to what changed.
+The anti-slop auditor, the visual reviewer, the scanner, the catalogue, the schemas and the CI gate are unchanged.
+
+- **Checks run only where they may.** The TypeScript and performance reviewers use the type gate,
+  build and Lighthouse results the brief brings. They run what is missing only where the
+  project's and the machine's rules let an agent do so. Otherwise they review by reading and name
+  the command that is still owed.
+- **iOS and Apple reviews go to `apple-ui-craft`** when it is installed. `review-ui` and
+  `improve-ui` still review Apple screens when you name the skill, or when the repo uses the
+  UI Craft CI gate.
+- **Second design round.** After a `fix`, `design-ui` sends the reviewers the rework concerns, and
+  always the visual one. After a `rebuild` every reviewer the design calls for reads it again. The
+  new draft is rendered and measured in both cases.
+- **TypeScript 7.** The advice names the current `typescript@7` release instead of an old minor
+  version, and says to keep the `ts7` alias until typescript-eslint and the project's other API
+  consumers accept TypeScript 7.
+- **Leaner roles.** Eight roles no longer list GoodMem search tools.
+
 ## 0.10.1 — 2026-12-30
 
 Three optional integrations are available across the existing workflows.

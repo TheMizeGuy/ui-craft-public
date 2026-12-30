@@ -30,8 +30,8 @@ show the format; the projects and findings in them are made up. Findings from re
 5. **Strongest first run**: give the reviewers something to look at. With a browser tool, a running
    app, or full-size captures your CI renders, spatial findings arrive at their real severity;
    from source alone, one nobody has measured is marked `[unverified: geometry measurement needed]`
-   and capped at MEDIUM. On a TypeScript project, `"ts7": "npm:typescript@~7.0.2"` in
-   devDependencies is what makes the typecheck gate run for real.
+   and capped at MEDIUM. On a TypeScript project, a `ts7` alias of the current
+   `typescript@7` release in devDependencies is what makes the typecheck gate run for real.
 
 ## Running the examples
 
@@ -358,8 +358,9 @@ Use optimize-ui on src/app/page.tsx
    (TypeScript 7 resolved by version: the first of `node_modules/ts7/bin/tsc`,
    `node_modules/@typescript/native/bin/tsc`, `node_modules/typescript/bin/tsc` whose `--version`
    prints `Version 7.`; never bare `tsc`, since with two compilers installed the link is arbitrary), the project's build, and Lighthouse when
-   the project has it configured. The real TS7 gate needs a TypeScript 7 compiler installed (the
-   `"ts7": "npm:typescript@~7.0.2"` alias or Microsoft's `@typescript/native` layout) (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck
+   the project has it configured. Each runs only where your project's and machine's rules let an
+   agent run it; otherwise the report names the command still owed. The real TS7 gate needs a TypeScript 7 compiler installed (a
+   `ts7` alias of the current `typescript@7` release or Microsoft's `@typescript/native` layout) (`references/typescript/01-ts6-essentials.md` § The TypeScript 7 typecheck
    gate); without it the tooling line below reads as a fallback or a skip, never a silent pass.
 
 **You get:**

@@ -23,9 +23,11 @@ Resolve the argument, the file rules and the prior ledger with `references/revie
 
 **Then size the pass, before gathering context or dispatching anyone.** On a diff, read it and write one line: what could a user perceive differently because of it? Nothing, words, an existing component's look, an interaction, or a new or restructured surface. Staff to that answer by `references/review/04-verdicts-and-verification.md` § Staff by effect. A wording or tiny visual change is one reader's work. The six verdicts the CI artifact needs never mean six agents: a dimension the diff cannot move gets its passing token with a one-line reason. A page, directory or URL with no diff is a whole surface.
 
+For an iOS or Apple target use `apple-ui-craft` (`review-ios-ui`) when it is available, unless the user asked for this skill by name or the repo uses the UI Craft CI gate.
+
 ## Step 2: Context
 
-Gather what the dimensions in play will use and nothing more: platform and evidence level (§ Run setup), root and commit sha, framework and versions, token system, and, where a reviewer needs them, tsconfig strictness, linter, font and icon sources, perf tooling and the route inventory. PRODUCT.md and DESIGN.md are read by § Product context files of the same reference.
+Gather what the dimensions in play will use and nothing more: platform and evidence level (§ Run setup), root and commit sha, framework and versions, token system, and, where a reviewer needs them, tsconfig strictness, linter, font and icon sources, perf tooling, the route inventory and any type gate, lint, build or Lighthouse result for this sha. PRODUCT.md and DESIGN.md are read by § Product context files of the same reference.
 
 ### Step 2a: The user's words
 
